@@ -59,7 +59,7 @@ h1,h2,h3,p{margin:0}
 .prow:last-child{border-bottom:0}
 .pmeta .pn{font-weight:700;font-size:16px}
 .pmeta .ps{font-size:11px;color:var(--muted)}
-.sc{display:flex;gap:6px;direction:ltr}
+.sc{display:flex;gap:6px}
 .sbtn{width:38px;height:38px;border-radius:12px;background:#f1f5f2;color:#6d8378;font-weight:700;font-size:15px;border:1.5px solid transparent;display:grid;place-items:center}
 .sbtn.on{color:#fff}
 .sbtn.on.s3{background:var(--s3)}.sbtn.on.s2{background:var(--s2)}.sbtn.on.s1{background:var(--s1);color:#17412e}.sbtn.on.s0{background:var(--s0)}
@@ -144,7 +144,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .wd button{flex:1;padding:8px 0;border-radius:10px;background:#f1f5f2;font-size:11px;font-weight:600}
 .wd button.on{background:var(--green);color:#fff}
 .hint{font-size:11px;color:var(--muted);margin-top:4px}
-.toast{position:fixed;bottom:88px;inset-inline:0;margin:auto;width:max-content;max-width:80%;background:#12241c;color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;z-index:60;opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none}
+.toast{position:fixed;top:14px;bottom:auto;inset-inline:0;margin:auto;width:max-content;max-width:80%;background:#12241c;color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;z-index:60;opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none}
 .toast.on{opacity:1;transform:none}
 </style>
 </head>
@@ -158,7 +158,7 @@ textarea.inp{min-height:76px;resize:vertical}
 'use strict';
 
 /* ============ constants ============ */
-var PRAYERS=[{k:'fajr',n:'الفجر'},{k:'dhuhr',n:'الظهر'},{k:'asr',n:'العصر'},{k:'maghrib',n:'المغرب'},{k:'isha',n:'العشاء'}];
+var PRAYERS=[{k:'fajr',n:'الفجر',s:'فجر'},{k:'dhuhr',n:'الظهر',s:'ظهر'},{k:'asr',n:'العصر',s:'عصر'},{k:'maghrib',n:'المغرب',s:'مغرب'},{k:'isha',n:'العشاء',s:'عشاء'}];
 var SCORE={3:'جماعة + تكبيرة الإحرام',2:'جماعة بدون تكبيرة',1:'منفرد في الوقت',0:'خارج الوقت'};
 var DAYS=['أحد','إتنين','تلات','أربع','خميس','جمعة','سبت'];
 var DAYS_FULL=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -299,7 +299,7 @@ function viewPrayers(){
   out+='<div class="phead"><h1>'+head+'</h1></div>';
   out+=dayStrip();
   out+='<div class="card"><div class="sumrow"><div><div class="lbl">مجموع اليوم</div>'+
-    '<div class="big">'+total+' <span class="of">/ 15</span></div></div>'+
+    '<div class="big">'+total+' <span class="of">من 15</span></div></div>'+
     '<div class="muted" style="font-size:12px;max-width:150px;text-align:left">كل فرض من 3</div></div>'+
     '<div class="bar"><i style="width:'+Math.round(total/15*100)+'%"></i></div>'+
     '<div class="legend">'+
@@ -429,9 +429,11 @@ function viewReports(){
       if(typeof v!=='number')return '<td><div class="cell e">–</div></td>';
       return '<td><div class="cell s'+v+'">'+v+'</div></td>';
     }).join('');
+    var has=PRAYERS.some(function(p){return typeof s[p.k]==='number';});
     var cls=tot>=13?'good':(tot>=8?'mid':'bad');
+    var totCell=has?'<span class="tot '+cls+'">'+tot+'</span>':'<span class="tot" style="color:#c2cdc6">–</span>';
     return '<tr><td class="dcol">'+DAYS_FULL[d.getDay()]+'<small>'+d.getDate()+' '+MONTHS[d.getMonth()]+'</small></td>'+
-      cells+'<td><span class="tot '+cls+'">'+tot+'</span></td></tr>';
+      cells+'<td>'+totCell+'</td></tr>';
   }).join('');
   var out='<div class="phead"><h1>التقارير</h1></div>';
   out+='<div class="chips">'+ps.map(function(p){
@@ -439,7 +441,7 @@ function viewReports(){
   }).join('')+'</div>';
   out+='<div class="muted" style="font-size:12px;margin:0 2px 8px">'+fmtDay(r.start)+' — '+fmtDay(r.end)+' · '+days.length+' يوم</div>';
   out+='<div class="card"><table class="grid"><thead><tr><th></th>'+
-    PRAYERS.map(function(p){return '<th>'+p.n.replace('ال','').slice(0,3)+'</th>';}).join('')+'<th>المجموع</th></tr></thead>'+
+    PRAYERS.map(function(p){return '<th>'+p.s+'</th>';}).join('')+'<th>المجموع</th></tr></thead>'+
     '<tbody>'+rows+'</tbody></table></div>';
   out+='<div class="legend" style="margin:0 4px">'+
     '<span><i class="dot" style="background:var(--s3)"></i>3</span>'+
