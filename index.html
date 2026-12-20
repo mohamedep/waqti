@@ -373,6 +373,44 @@ function playTick(){
   }catch(e){}
 }
 
+/* ============ notification tones ============ */
+var TONES=[
+ ['soft','نغمة هادية'],
+ ['bell','جرس'],
+ ['double','دبل تيك'],
+ ['chime','كلايم'],
+ ['none','بدون صوت']
+];
+function toneId(){var ui=Store.get('settings','ui');return (ui&&ui.tone)||'soft';}
+function saveTone(id){
+  var ui=Store.get('settings','ui');
+  if(ui)Store.update('settings','ui',{tone:id});else Store.add('settings',{id:'ui',tone:id});
+}
+function playTone(id){
+  id=id||toneId();
+  if(id==='none')return;
+  try{
+    var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    if(!AC)AC=new C();
+    if(AC.state==='suspended'&&AC.resume)AC.resume();
+    var t0=AC.currentTime;
+    function beep(freq,start,dur,vol,type){
+      var o=AC.createOscillator(),g=AC.createGain();
+      o.type=type||'sine';
+      o.frequency.setValueAtTime(freq,t0+start);
+      g.gain.setValueAtTime(0.0001,t0+start);
+      g.gain.exponentialRampToValueAtTime(vol||0.18,t0+start+0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001,t0+start+dur);
+      o.connect(g);g.connect(AC.destination);
+      o.start(t0+start);o.stop(t0+start+dur+0.02);
+    }
+    if(id==='soft'){beep(880,0,0.18,0.13);beep(660,0.16,0.22,0.11);}
+    else if(id==='bell'){beep(1046,0,0.5,0.14,'triangle');beep(1568,0.02,0.4,0.07,'sine');}
+    else if(id==='double'){beep(1180,0,0.10,0.16);beep(1180,0.16,0.10,0.16);}
+    else if(id==='chime'){beep(784,0,0.25,0.12);beep(988,0.18,0.25,0.12);beep(1318,0.36,0.35,0.10);}
+  }catch(e){}
+}
+
 /* ============ shared pieces ============ */
 function itemsTxt(n){
   if(!n)return 'مفيش عناصر';
@@ -820,7 +858,15 @@ function viewSettings(){
   out+='</div>';
   out+='<div class="gtitle">الصوت</div><div class="card"><div class="srow">'+
     '<span class="srow-l">صوت التعليم<span class="srow-s">تن قصير لما تحدد حاجة إنها تمت</span></span>'+
-    '<button class="sw'+(soundOn()?' on':'')+'" data-act="toggle-sound" role="switch" aria-checked="'+(soundOn()?'true':'false')+'" aria-label="صوت التعليم"><i></i></button></div></div>';
+    '<button class="sw'+(soundOn()?' on':'')+'" data-act="toggle-sound" role="switch" aria-checked="'+(soundOn()?'true':'false')+'" aria-label="صوت التعليم"><i></i></button></div>'+
+    '<div class="srow" style="display:block"><span class="srow-l">نغمة الإشعارات</span>'+
+      TONES.map(function(tn){
+        return '<div style="display:flex;align-items:center;gap:8px;margin-top:8px">'+
+          '<button class="opt" style="margin:0;flex:1" data-act="set-tone" data-v="'+tn[0]+'"><span style="flex:1">'+tn[1]+'</span>'+(toneId()===tn[0]?ico('check'):'')+'</button>'+
+          (tn[0]==='none'?'':'<button class="editbtn" data-act="preview-tone" data-v="'+tn[0]+'">تجربة</button>')+
+        '</div>';
+      }).join('')+
+    '</div></div>';
   return out;
 }
 
@@ -1533,6 +1579,8 @@ document.addEventListener('click',function(e){
       savePrefs({defDue:v2==='today'?todayKey():v2==='tomorrow'?keyOf(addDays(new Date(),1)):''});
       render(true);break;
     }
+    case 'set-tone':{saveTone(t.dataset.v);render(true);break;}
+    case 'preview-tone':{playTone(t.dataset.v);break;}
     case 'toggle-sound':{
       var sui=Store.get('settings','ui');
       var son=soundOn();
@@ -1875,6 +1923,7 @@ function dueReminders(){
 }
 function showReminder(kind,item){
   if(!item)return;
+  if(!document.hidden)playTone();
   var nm=kind==='task'?item.text:item.name;
   var qt=kind==='task'?(item.desc||''):(item.quote||'');
   openSheet('<div class="rmring"><div class="rmico">'+(kind==='habit'?esc(item.icon||'✓'):ico('check'))+'</div></div>'+
