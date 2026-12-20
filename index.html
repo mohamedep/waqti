@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-20 19:53';</script>
+<script>var BUILD='2026-12-20 21:31';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -39,7 +39,11 @@ h1,h2,h3,p{margin:0}
 .w-sub{font-size:14px;color:var(--muted);margin:2px 0 26px}
 .w-text{font-size:17px;line-height:2.05;color:#1b2430;margin:0}
 .w-src{font-size:12px;color:var(--muted);margin-top:14px}
-.w-btn{margin-top:36px;width:100%;padding:13px;border-radius:14px;background:#fff;border:1.5px solid var(--pri);color:var(--pri);font-weight:700;font-size:16px}
+.w-btn{margin-top:12px;width:100%;padding:13px;border-radius:14px;background:#fff;border:1.5px solid var(--pri);color:var(--pri);font-weight:700;font-size:16px}
+.w-gsi{margin-top:26px;display:flex;justify-content:center;min-height:44px}
+.w-gsi:empty{display:none}
+.w-acct{display:none;margin-top:26px;text-align:center;font-size:13px;font-weight:700;color:var(--pri)}
+.w-note{font-size:11px;color:var(--muted);margin-top:10px;text-align:center;line-height:1.7}
 .appname{font-size:13px;font-weight:700;color:var(--muted);margin:4px 4px 8px;letter-spacing:.2px}
 .phead{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 12px}
 .phead h1{font-size:20px;font-weight:800;letter-spacing:-.2px;color:var(--pri)}
@@ -248,7 +252,10 @@ textarea.inp{min-height:76px;resize:vertical}
 <div class="w-sub">فيمَ أفنيت عمرك؟</div>
 <p class="w-text">السَّنَةُ شَجَرَةٌ، والشهورُ فروعُها، والأيامُ أغصانُها، والساعاتُ أوراقُها، والأنفاسُ ثمرُها. فمن كانت أنفاسُه في طاعةٍ فثمرةُ شجرته طيبةٌ، ومن كانت في معصيةٍ فثمرتُه حنظلٌ، وإنما يكون الحَصادُ يومَ المعاد، فعند الحصاد يتبيَّن حُلوُ الثمار من مُرِّها.</p>
 <div class="w-src">ابن القيم، الفوائد</div>
+<div class="w-acct" id="wacct"></div>
+<div class="w-gsi" id="wgsi"></div>
 <button class="w-btn" id="w-start">ابدأ</button>
+<div class="w-note">بياناتك بتتحفظ على جهازك، والتسجيل مش بيعمل نسخة سحابية.</div>
 </div></div>
 <script>try{if(sessionStorage.getItem('waqti.welcomed')){document.getElementById('welcome').style.display='none';}}catch(e){}</script>
 <div id="app"><main id="view"></main></div>
@@ -820,8 +827,74 @@ function viewReports(){
 }
 
 /* ============ view: settings ============ */
+/* ============ google sign-in (identity only, data stays on the device) ============ */
+var GCID='794659993548-13kasme9bm3iri6nmfau9thu6lmja336.apps.googleusercontent.com';
+var gsiReady=false,gsiLoading=false;
+function acctGet(){return Store.get('settings','account');}
+function acctSet(a){
+  var ex=Store.get('settings','account');
+  if(!a){if(ex)Store.remove('settings','account');return;}
+  if(ex)Store.update('settings','account',a);else Store.add('settings',Object.assign({id:'account'},a));
+}
+function b64d(s){
+  s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length%4)s+='=';
+  var bin=atob(s),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  try{return new TextDecoder('utf-8').decode(bytes);}catch(e){return bin;}
+}
+function jwtPayload(t){
+  var part=String(t||'').split('.')[1];
+  if(!part)return null;
+  try{return JSON.parse(b64d(part));}catch(e){return null;}
+}
+function firstName(n){return String(n||'').trim().split(' ')[0]||'';}
+function onCred(resp){
+  var p=jwtPayload(resp&&resp.credential);
+  if(!p||!p.sub){toast('التسجيل مافيش نجح، جرّب تاني');return;}
+  acctSet({sub:p.sub,email:p.email||'',name:p.name||'',picture:p.picture||'',at:Date.now()});
+  try{sessionStorage.setItem('waqti.welcomed','1');}catch(e){}
+  var w=document.getElementById('welcome');if(w)w.style.display='none';
+  render();
+  toast(firstName(p.name)?('أهلاً '+firstName(p.name)):'اتسجّلت');
+}
+function loadGsi(cb){
+  if(gsiReady){if(cb)cb();return;}
+  if(gsiLoading)return;
+  if(navigator.onLine===false){if(cb)cb();return;}
+  gsiLoading=true;
+  var sc=document.createElement('script');
+  sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+  sc.onload=function(){
+    gsiLoading=false;
+    try{
+      google.accounts.id.initialize({client_id:GCID,callback:onCred,ux_mode:'popup',auto_select:false});
+      gsiReady=true;if(cb)cb();
+    }catch(e){}
+  };
+  sc.onerror=function(){gsiLoading=false;};
+  document.head.appendChild(sc);
+}
+function gsiButton(containerId){
+  var g=document.getElementById(containerId);
+  if(!g||!gsiReady)return;
+  try{google.accounts.id.renderButton(g,{theme:'outline',size:'large',text:'signin_with',shape:'pill',width:260,locale:'ar'});}catch(e){}
+}
+function acctCardHtml(){
+  var a=acctGet();
+  if(a){
+    return '<div class="srow" style="align-items:center"><span class="srow-l">'+esc(a.name||'حساب جوجل')+
+      '<span class="srow-s">'+esc(a.email||'')+'</span></span>'+
+      (a.picture?'<img src="'+esc(a.picture)+'" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line)">':'')+'</div>'+
+      '<button class="btn sec" data-act="acct-out" style="margin-top:10px">تسجيل خروج</button>';
+  }
+  return '<div class="srow"><span class="srow-l">مش مسجّل دخول<span class="srow-s">بياناتك على جهازك، والتسجيل مش بيعمل نسخة سحابية</span></span></div>'+
+    '<div id="sgbtn" style="display:flex;justify-content:center;min-height:44px;margin-top:4px"></div>';
+}
+
 function viewSettings(){
   var out='<div class="phead"><h1>الإعدادات</h1></div>';
+  out+='<div class="gtitle">الحساب</div><div class="card">'+acctCardHtml()+'</div>';
   out+='<div class="gtitle">أسماء التابات</div><div class="card">';
   TABS.forEach(function(t){
     if(t[0]==='settings')return;
@@ -1560,6 +1633,7 @@ function render(keepScroll){
   var html=state.tab==='prayers'?viewPrayers():state.tab==='habits'?viewHabits():state.tab==='inbox'?viewInbox():state.tab==='settings'?viewSettings():viewReports();
   el('view').innerHTML=html;
   renderTabs();
+  if(document.getElementById('sgbtn'))gsiButton('sgbtn');
   if(keepScroll===true)window.scrollTo(0,y);else window.scrollTo(0,0);
 }
 
@@ -1621,6 +1695,10 @@ document.addEventListener('click',function(e){
 
   switch(a){
     case 'tab': state.tab=t.dataset.tab;render();break;
+    case 'acct-out':{
+      try{if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect();}catch(err){}
+      acctSet(null);render();toast('اتسجّل خروج');break;
+    }
     case 'pick-day': state.date=t.dataset.key;render();break;
     case 'period': state.period=t.dataset.p;render();break;
 
@@ -2215,6 +2293,11 @@ function shiftTab(step){
 })();
 (function(){
   var w=document.getElementById('welcome'),b=document.getElementById('w-start');
+  if(w&&w.style.display!=='none'){
+    var ac=acctGet(),slot=document.getElementById('wgsi'),line=document.getElementById('wacct');
+    if(ac&&line){line.style.display='block';line.textContent='أهلاً '+firstName(ac.name)+'، حسابك مسجّل';}
+    else if(slot){loadGsi(function(){gsiButton('wgsi');});}
+  }
   if(b)b.addEventListener('click',function(){
     w.style.display='none';
     try{sessionStorage.setItem('waqti.welcomed','1');}catch(e){}
