@@ -1319,10 +1319,56 @@ function openBulkSheet(kind){
       '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
   }
 }
+function tplList(){
+  var sg=Store.get('settings','tpl');
+  return ((sg&&sg.list)||[]).slice();
+}
+function saveTplList(list){
+  var sg=Store.get('settings','tpl');
+  if(sg)Store.update('settings','tpl',{list:list});else Store.add('settings',{id:'tpl',list:list});
+}
+function renderTplSheet(){
+  var box=el('tplbox');if(!box)return;
+  var list=tplList();
+  box.innerHTML='<div class="sheet-title">القوالب</div>'+
+    (list.length?list.map(function(tp){
+      return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'+
+        '<button class="opt" style="margin:0;flex:1" data-act="tpl-use" data-v="'+tp.id+'"><span style="flex:1;text-align:right">'+esc(tp.text)+'</span></button>'+
+        '<button class="editbtn" data-act="tpl-del" data-v="'+tp.id+'">✕</button></div>';
+    }).join(''):'<div class="muted" style="font-size:12px;padding:4px 2px 10px">مفيش قوالب محفوظة لسه</div>')+
+    '<div class="row2" style="margin-top:10px"><button class="btn" data-act="tpl-save">حفظ اللي في المربع كقالب</button></div>'+
+    '<div class="row2 acts"><button class="btn sec" data-act="sheet-close">إغلاق</button></div>';
+}
+function openTplSheet(){
+  openSheet('<div id="tplbox"></div>');
+  renderTplSheet();
+}
+function saveComposerAsTpl(){
+  var inp=el('cinbox');
+  var v=((inp&&inp.value)||'').trim();
+  if(!v){toast('اكتب حاجة في المربع الأول');return;}
+  var list=tplList();
+  if(list.some(function(x){return x.text===v;})){toast('القالب موجود بالفعل');return;}
+  list.push({id:'tp'+Date.now(),text:v});
+  saveTplList(list);
+  if(inp)inp.value='';
+  renderTplSheet();render(true);toast('اتحفظ كقالب');
+}
+function useTpl(id){
+  var tp=tplList().filter(function(x){return x.id===id;})[0];
+  if(!tp)return;
+  closeSheet();
+  var inp=el('cinbox');
+  if(inp){inp.value=tp.text;try{inp.focus();}catch(e){}}
+  render(true);
+  var ni=el('cinbox');
+  if(ni){ni.value=tp.text;try{ni.focus();}catch(e){}}
+  toast('القالب اتحط في المربع');
+}
 function openMoreMenu(){
   openSheet('<div class="sheet-title">المزيد</div>'+
     '<button class="opt" data-act="more-image"><span style="flex:1">صورة</span>'+ico('plus')+'</button>'+
-    '<button class="opt" data-act="more-template"><span style="flex:1">قالب</span>'+ico('check')+'</button>'+
+    '<button class="opt" data-act="more-template"><span style="flex:1">قالب'+(tplList().length?' ('+tplList().length+')':'')+'</span>'+ico('pencil')+'</button>'+
     '<button class="opt" data-act="more-note"><span style="flex:1">تحويل إلى ملاحظة</span>'+ico('pencil')+'</button>'+
     '<button class="opt" data-act="more-full"><span style="flex:1">شاشة كاملة</span>'+ico('arrow')+'</button>'+
     '<button class="opt" data-act="more-settings"><span style="flex:1">الإعدادات</span>'+ico('cal')+'</button>'+
@@ -1712,7 +1758,13 @@ document.addEventListener('click',function(e){
     case 'inbox-menu': openInboxMenu();break;
     case 'more-menu': openMoreMenu();break;
     case 'more-image': closeSheet();openTaskSheet();break;
-    case 'more-template': closeSheet();toast('مفيش قوالب محفوظة لسه');break;
+    case 'more-template': openTplSheet();break;
+    case 'tpl-save':{saveComposerAsTpl();break;}
+    case 'tpl-use':{useTpl(t.dataset.v);break;}
+    case 'tpl-del':{
+      saveTplList(tplList().filter(function(x){return x.id!==t.dataset.v;}));
+      renderTplSheet();render(true);toast('اتمسح');break;
+    }
     case 'more-note': saveNoteFromComposer();break;
     case 'more-full': closeSheet();openTaskSheet();break;
     case 'more-settings': closeSheet();state.tab='settings';render();break;
