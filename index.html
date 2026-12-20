@@ -152,6 +152,10 @@ h1,h2,h3,p{margin:0}
 .sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto;animation:up .18s ease-out}
 @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
 .sheet-title{font-size:17px;font-weight:800;margin-bottom:12px}
+@keyframes slideL{from{opacity:.35;transform:translateX(34px)}to{opacity:1;transform:none}}
+@keyframes slideR{from{opacity:.35;transform:translateX(-34px)}to{opacity:1;transform:none}}
+#view.slide-l{animation:slideL .22s ease-out}
+#view.slide-r{animation:slideR .22s ease-out}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}
 .inp{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fbf9f4;outline:none}
@@ -397,14 +401,24 @@ function viewPrayers(){
 /* ============ custom sections on the prayers screen ============ */
 function groupsOf(){return Store.readAll().groups||[];}
 function itemsOf(gid){return (Store.readAll().gitems||[]).filter(function(x){return x.groupId===gid;});}
-function itemActive(it,d){var days=it&&it.days;if(!days||!days.length)return true;return days.indexOf(d.getDay())>-1;}
+function itemRepeat(it){
+  var r=it&&it.repeat;
+  if(r&&r.type)return r;
+  var dd=it&&it.days;
+  return {type:'daily',days:(dd&&dd.length?dd.slice():[0,1,2,3,4,5,6])};
+}
+function itemGoal(it){return Math.max(1,parseInt(it&&it.goal,10)||1);}
+function itemActive(it,d){
+  if(it&&it.start&&keyOf(d)<it.start)return false;
+  return repeatActive(itemRepeat(it),it&&it.start,d);
+}
 function itemsToday(gid,k){var d=parseKey(k);return itemsOf(gid).filter(function(it){return itemActive(it,d);});}
 function customBlock(k){
   var gs=groupsOf();
   var out='';
   gs.forEach(function(g){
     var items=itemsToday(g.id,k);
-    var done=items.filter(function(x){return logCount(k,x.id)>0;}).length;
+    var done=items.filter(function(x){return logCount(k,x.id)>=itemGoal(x);}).length;
     out+='<div class="card"><div class="ghead"><span class="gname">'+esc(g.name)+'</span>'+
       '<span class="gcnt">'+(items.length?done+' من '+items.length:'')+'</span>'+
       '<button class="gadd" data-act="group-add-item" data-id="'+g.id+'" aria-label="عنصر جديد">+</button>'+
@@ -413,9 +427,9 @@ function customBlock(k){
       out+='<div class="muted" style="font-size:12px">لسه مفيش عناصر — دوس + وتضيف</div>';
     }else{
       out+=items.map(function(it){
-        var on=logCount(k,it.id)>0;
+        var cnt=logCount(k,it.id),gl=itemGoal(it),on=cnt>=gl;
         return '<div class="gitem"><button class="chk'+(on?' on':'')+'" data-act="check-item" data-id="'+it.id+'">'+(on?'✓':'')+'</button>'+
-          '<span class="giname">'+esc(it.name)+'</span>'+
+          '<span class="giname">'+esc(it.name)+(gl>1?' <span class="muted" style="font-size:11px">'+cnt+'/'+gl+'</span>':'')+'</span>'+
           '<button class="dots" data-act="item-menu" data-id="'+it.id+'">⋮</button></div>';
       }).join('');
     }
@@ -426,25 +440,39 @@ function customBlock(k){
 }
 
 /* ============ habits ============ */
-function habitActive(h,d){
-  if(h.start&&keyOf(d)<h.start)return false;
-  var r=h.repeat||{type:'daily',days:[0,1,2,3,4,5,6]};
+function repeatActive(r,startKey,d){
+  r=r||{type:'daily',days:[0,1,2,3,4,5,6]};
   if(r.type==='daily')return (r.days||[]).indexOf(d.getDay())>-1;
   if(r.type==='weekly')return true;
   if(r.type==='interval'){
-    var diff=dayDiff(keyOf(d),h.start||keyOf(d));
+    var diff=dayDiff(keyOf(d),startKey||keyOf(d));
     return diff>=0&&diff%(r.every||1)===0;
   }
   return true;
 }
-function repeatText(h){
-  var r=h.repeat||{type:'daily',days:[0,1,2,3,4,5,6]},t='';
+function habitActive(h,d){
+  if(h.start&&keyOf(d)<h.start)return false;
+  return repeatActive(h.repeat,h.start,d);
+}
+function repeatLabel(r,goal){
+  r=r||{type:'daily',days:[0,1,2,3,4,5,6]};var t='';
   if(r.type==='daily'){
     var days=r.days||[];
-    t=days.length===7?'كل يوم':days.slice().sort().map(function(i){return DAYS[i];}).join('، ');
-  }else if(r.type==='weekly'){t=r.count+' مرات في الأسبوع';}
+    t=days.length===7?'كل يوم':(days.length?days.slice().sort().map(function(i){return DAYS[i];}).join('، '):'كل يوم');
+  }else if(r.type==='weekly'){t=(r.count||1)+' مرات في الأسبوع';}
   else if(r.type==='interval'){t='كل '+(r.every===2?'يومين':(r.every||1)+' أيام');}
-  if((h.goal||1)>1)t+=' · الهدف '+(h.goal)+' في اليوم';
+  if((goal||1)>1)t+=' · الهدف '+goal+' في اليوم';
+  return t;
+}
+function repeatText(h){return repeatLabel(h.repeat,h.goal);}
+function repeatShort(r,goal){
+  r=r||{type:'daily',days:[0,1,2,3,4,5,6]};var t='';
+  if(r.type==='daily'){
+    var days=(r.days||[]).slice().sort();
+    t=days.length===7?'كل يوم':days.length?days.slice(0,2).map(function(i){return DAYS[i];}).join('، ')+(days.length>2?' +'+(days.length-2):''):'كل يوم';
+  }else if(r.type==='weekly'){t=(r.count||1)+' مرات/أسبوع';}
+  else if(r.type==='interval'){t='كل '+(r.every===2?'يومين':(r.every||1)+' أيام');}
+  if((goal||1)>1)t+=' · هدف '+goal;
   return t;
 }
 function weekDone(h,k){
@@ -668,27 +696,32 @@ function openHabitEditor(id){
   if(!draft.repeat)draft.repeat={type:'daily',days:[0,1,2,3,4,5,6]};
   renderHabitEditor();
 }
-function renderHabitEditor(){
-  var d=draft,r=d.repeat,secs=Store.readAll().sections;
-  var repBlock='';
+function repeatBlockHTML(r){
   if(r.type==='daily'){
     var days=r.days||[];
-    repBlock='<div class="wd">'+[0,1,2,3,4,5,6].map(function(i){
+    return '<div class="wd">'+[0,1,2,3,4,5,6].map(function(i){
       return '<button class="'+(days.indexOf(i)>-1?'on':'')+'" data-act="wd" data-i="'+i+'">'+DAYS[i]+'</button>';
     }).join('')+'</div>';
-  }else if(r.type==='weekly'){
-    repBlock='<div class="field"><label>كام مرة في الأسبوع</label><input class="inp" type="number" min="1" max="7" data-field="weekCount" value="'+(r.count||3)+'"></div>';
-  }else{
-    repBlock='<div class="field"><label>كل كام يوم</label><input class="inp" type="number" min="1" max="60" data-field="every" value="'+(r.every||2)+'"></div>';
   }
+  if(r.type==='weekly'){
+    return '<div class="field"><label>كام مرة في الأسبوع</label><input class="inp" type="number" min="1" max="7" data-field="weekCount" value="'+(r.count||3)+'"></div>';
+  }
+  return '<div class="field"><label>كل كام يوم</label><input class="inp" type="number" min="1" max="60" data-field="every" value="'+(r.every||2)+'"></div>';
+}
+function repeatPickerHTML(r){
+  return '<div class="field"><label>التكرار</label><div class="mini">'+
+    [['daily','يومي'],['weekly','أسبوعي'],['interval','كل كام يوم']].map(function(x){
+      return '<button class="'+(r.type===x[0]?'on':'')+'" data-act="rep" data-t="'+x[0]+'">'+x[1]+'</button>';
+    }).join('')+'</div><div style="height:8px"></div>'+repeatBlockHTML(r)+'</div>';
+}
+function rerenderRepeat(){if(draft&&draft.mode==='irep')renderItemRepeat();else renderHabitEditor();}
+function renderHabitEditor(){
+  var d=draft,r=d.repeat,secs=Store.readAll().sections;
   openSheet('<div class="sheet-title">'+(d.id?'تعديل العادة':'عادة جديدة')+'</div>'+
     '<div class="field"><label>الاسم</label><input class="inp" data-field="name" value="'+esc(d.name)+'" placeholder="مثال: أذكار الصباح"></div>'+
     '<div class="field"><label>الأيقونة</label><div class="icons">'+
       ICONS.map(function(ic){return '<button class="'+(d.icon===ic?'on':'')+'" data-act="icon" data-i="'+ic+'">'+ic+'</button>';}).join('')+'</div></div>'+
-    '<div class="field"><label>التكرار</label><div class="mini">'+
-      [['daily','يومي'],['weekly','أسبوعي'],['interval','كل كام يوم']].map(function(x){
-        return '<button class="'+(r.type===x[0]?'on':'')+'" data-act="rep" data-t="'+x[0]+'">'+x[1]+'</button>';
-      }).join('')+'</div><div style="height:8px"></div>'+repBlock+'</div>'+
+    repeatPickerHTML(r)+
     '<div class="row2"><div class="field" style="flex:1"><label>الهدف في اليوم</label><input class="inp" type="number" min="1" max="20" data-field="goal" value="'+(d.goal||1)+'"></div>'+
     '<div class="field" style="flex:1"><label>تاريخ البداية</label><input class="inp" type="date" data-field="start" value="'+(d.start||todayKey())+'"></div></div>'+
     '<div class="field"><label>القسم</label><select class="inp" data-field="sectionId">'+
@@ -756,35 +789,29 @@ function openGroupMenu(id){
     '<button class="opt" data-act="del-group" data-id="'+id+'"><span style="flex:1">حذف القسم</span>'+ico('trash')+'</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
-function itemDaysTxt(it){
-  var d=it&&it.days;
-  if(!d||!d.length||d.length===7)return 'كل يوم';
-  if(d.length===1)return DAYS_FULL[d[0]];
-  return d.length+' أيام';
-}
 function openItemMenu(id){
   var it=Store.get('gitems',id);if(!it)return;
   openSheet('<div class="sheet-title">'+esc(it.name)+'</div>'+
     '<button class="opt" data-act="edit-item" data-id="'+id+'"><span style="flex:1">تعديل الاسم</span>'+ico('pencil')+'</button>'+
-    '<button class="opt" data-act="item-days" data-id="'+id+'"><span style="flex:1">أيام الأسبوع</span><span class="muted" style="font-size:12px">'+itemDaysTxt(it)+'</span>'+ico('cal')+'</button>'+
+    '<button class="opt" data-act="item-repeat" data-id="'+id+'"><span style="flex:1">التكرار</span><span class="muted" style="font-size:12px">'+esc(repeatShort(itemRepeat(it),itemGoal(it)))+'</span>'+ico('cal')+'</button>'+
     '<button class="opt" data-act="item-reminder" data-id="'+id+'"><span style="flex:1">تذكير</span><span class="muted" style="font-size:12px">'+(it.reminder?esc(it.reminder):'مفيش')+'</span>'+ico('bell')+'</button>'+
     '<button class="opt" data-act="del-item" data-id="'+id+'"><span style="flex:1">حذف العنصر</span>'+ico('trash')+'</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
-function openItemDays(id){
+function openItemRepeat(id){
   var it=Store.get('gitems',id);if(!it)return;
-  draft={id:id,mode:'days',days:(it.days&&it.days.length?it.days.slice():[0,1,2,3,4,5,6])};
-  renderItemDays();
+  var r=itemRepeat(it);
+  draft={id:id,mode:'irep',goal:itemGoal(it),
+    repeat:{type:r.type,days:(r.days||[0,1,2,3,4,5,6]).slice(),count:r.count||3,every:r.every||2}};
+  renderItemRepeat();
 }
-function renderItemDays(){
-  var it=Store.get('gitems',draft.id),days=draft.days||[];
-  openSheet('<div class="sheet-title">أيام الأسبوع</div>'+
+function renderItemRepeat(){
+  var it=Store.get('gitems',draft.id),r=draft.repeat||{type:'daily',days:[0,1,2,3,4,5,6]};
+  openSheet('<div class="sheet-title">التكرار</div>'+
     (it?'<div class="hint" style="margin-bottom:10px">'+esc(it.name)+'</div>':'')+
-    '<div class="wd">'+[0,1,2,3,4,5,6].map(function(i){
-      return '<button class="'+(days.indexOf(i)>-1?'on':'')+'" data-act="item-day" data-i="'+i+'">'+DAYS[i]+'</button>';
-    }).join('')+'</div>'+
-    '<div class="hint" style="margin-top:8px">من غير ما تختار حاجة، العنصر بيظهر كل يوم.</div>'+
-    '<div class="row2"><button class="btn" data-act="save-item-days">حفظ</button>'+
+    repeatPickerHTML(r)+
+    '<div class="field"><label>الهدف في اليوم</label><input class="inp" type="number" min="1" max="20" data-field="goal" value="'+(draft.goal||1)+'"></div>'+
+    '<div class="row2"><button class="btn" data-act="save-item-repeat">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 function openItemReminder(id){
@@ -867,17 +894,17 @@ document.addEventListener('click',function(e){
     case 'edit-group': openGroupSheet(Store.get('groups',id));break;
     case 'group-add-item': openGroupItemSheet(id);break;
     case 'edit-item':{var _it=Store.get('gitems',id);if(_it)openGroupItemSheet(_it.groupId,_it);break;}
-    case 'item-days': openItemDays(id);break;
+    case 'item-repeat': openItemRepeat(id);break;
     case 'item-reminder': openItemReminder(id);break;
-    case 'item-day':{
-      var i2=Number(t.dataset.i),dd=(draft.days||[]).slice(),at=dd.indexOf(i2);
-      if(at>-1)dd.splice(at,1);else dd.push(i2);
-      draft.days=dd;renderItemDays();break;
-    }
-    case 'save-item-days':{
-      var sd=(draft.days||[]).slice().sort();
-      Store.update('gitems',draft.id,{days:sd});
-      closeSheet();render();toast('اتحفظ');break;
+    case 'save-item-repeat':{
+      var d2=draft,r2=Object.assign({type:'daily',days:[0,1,2,3,4,5,6]},d2.repeat||{});
+      if(r2.type==='weekly')r2.count=Math.max(1,parseInt(d2.weekCount,10)||r2.count||3);
+      if(r2.type==='interval')r2.every=Math.max(1,parseInt(d2.every,10)||r2.every||2);
+      var it0=Store.get('gitems',d2.id)||{};
+      var upd={repeat:r2,days:(r2.type==='daily'?(r2.days||[]).slice().sort():[0,1,2,3,4,5,6]),goal:Math.max(1,parseInt(d2.goal,10)||1)};
+      if(!it0.start)upd.start=todayKey();
+      Store.update('gitems',d2.id,upd);
+      closeSheet();render(true);toast('اتحفظ');break;
     }
     case 'save-item-reminder':{
       var rr=(draft.reminder||'').trim();
@@ -892,9 +919,10 @@ document.addEventListener('click',function(e){
     case 'group-menu': openGroupMenu(id);break;
     case 'item-menu': openItemMenu(id);break;
     case 'check-item':{
-      var wasOn=logCount(state.date,id)>0;
-      setLog(state.date,id,wasOn?0:1);
-      if(!wasOn)playTick();
+      var ic0=Store.get('gitems',id)||{},gc=itemGoal(ic0),cc=logCount(state.date,id);
+      var nx=cc>=gc?0:cc+1;
+      setLog(state.date,id,nx);
+      if(nx>0&&nx>=gc)playTick();
       render(true);break;
     }
     case 'save-group':{
@@ -907,7 +935,7 @@ document.addEventListener('click',function(e){
       var iname=(draft.name||'').trim();
       if(!iname){toast('اكتب اسم العنصر');return;}
       if(draft.id){Store.update('gitems',draft.id,{name:iname});}
-      else{Store.add('gitems',{name:iname,groupId:draft.groupId,order:Date.now(),days:[0,1,2,3,4,5,6],reminder:''});}
+      else{Store.add('gitems',{name:iname,groupId:draft.groupId,order:Date.now(),days:[0,1,2,3,4,5,6],repeat:{type:'daily',days:[0,1,2,3,4,5,6]},goal:1,start:todayKey(),reminder:''});}
       closeSheet();render();toast(draft.id?'اتعدل':'اتضاف');break;
     }
     case 'del-group': openConfirm('groups',id,'القسم');break;
@@ -956,13 +984,13 @@ document.addEventListener('click',function(e){
       if(r.type==='daily'&&!r.days)r.days=[0,1,2,3,4,5,6];
       if(r.type==='weekly')r.count=Math.max(1,parseInt(draft.weekCount,10)||r.count||3);
       if(r.type==='interval')r.every=Math.max(1,parseInt(draft.every,10)||r.every||2);
-      draft.repeat=r;renderHabitEditor();break;
+      draft.repeat=r;rerenderRepeat();break;
     }
     case 'wd':{
       var i=Number(t.dataset.i),days=(draft.repeat.days||[]).slice();
       var at=days.indexOf(i);
       if(at>-1)days.splice(at,1);else days.push(i);
-      draft.repeat.days=days;renderHabitEditor();break;
+      draft.repeat.days=days;rerenderRepeat();break;
     }
     case 'icon': draft.icon=t.dataset.i;renderHabitEditor();break;
     case 'save-habit':{
@@ -1053,11 +1081,66 @@ function checkReminders(){
   (Store.readAll().gitems||[]).forEach(function(it){
     if(!it.reminder||it.reminder!==hm)return;
     if(!itemActive(it,now))return;
-    if(logCount(k,it.id)>0)return;
+    if(logCount(k,it.id)>=itemGoal(it))return;
     var fk2=it.id+'@'+k+'@'+hm;if(fired[fk2])return;fired[fk2]=1;
     try{new Notification('فيمَ أفنيت؟',{body:it.name});}catch(err){}
   });
 }
+
+/* ============ swipe between days ============ */
+function shiftDay(step){
+  state.date=keyOf(addDays(parseKey(state.date),step));
+  render();
+  var v=el('view');
+  if(!v)return;
+  v.classList.remove('slide-l','slide-r');
+  void v.offsetWidth;
+  v.classList.add(step>0?'slide-l':'slide-r');
+}
+(function(){
+  var sx=0,sy=0,st=0,active=false,axis='';
+  function blocked(t){
+    if(sheetOpen)return true;
+    if(state.tab!=='prayers'&&state.tab!=='habits')return true;
+    var n=t;
+    while(n&&n.nodeType===1&&n!==document.body){
+      var tag=(n.tagName||'').toLowerCase();
+      if(tag==='input'||tag==='select'||tag==='textarea')return true;
+      if(n.getAttribute&&n.getAttribute('data-noswipe')!==null)return true;
+      n=n.parentNode;
+    }
+    return false;
+  }
+  document.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1){active=false;return;}
+    if(blocked(e.target)){active=false;return;}
+    var t=e.touches[0];
+    sx=t.clientX;sy=t.clientY;st=Date.now();active=true;axis='';
+  },{passive:true});
+  document.addEventListener('touchmove',function(e){
+    if(!active||e.touches.length!==1)return;
+    var t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+    if(!axis){
+      if(Math.abs(dx)<9&&Math.abs(dy)<9)return;
+      axis=Math.abs(dx)>Math.abs(dy)*1.4?'x':'y';
+      if(axis!=='x'){active=false;return;}
+    }
+    if(e.cancelable)e.preventDefault();
+  },{passive:false});
+  document.addEventListener('touchend',function(e){
+    if(!active)return;
+    active=false;
+    if(axis!=='x')return;
+    var t=e.changedTouches&&e.changedTouches[0];
+    if(!t)return;
+    var dx=t.clientX-sx,dy=t.clientY-sy,dt=Date.now()-st;
+    if(dt>900)return;
+    if(Math.abs(dx)<60)return;
+    if(Math.abs(dx)<Math.abs(dy)*1.4)return;
+    shiftDay(dx<0?1:-1);
+  },{passive:true});
+  document.addEventListener('touchcancel',function(){active=false;},{passive:true});
+})();
 
 /* ============ start ============ */
 (function(){
