@@ -761,6 +761,21 @@ function viewSettings(){
   }
   out+='</div>';
   out+='<div class="hint" style="margin:6px 4px 0">أقسامك بتظهر تحت الفروض، ومش بتتحسب في مجموع الـ15.</div>';
+  var ip=inboxPrefs();
+  out+='<div class="gtitle">صندوق الوارد</div><div class="card">';
+  out+='<div class="srow"><span class="srow-l">التعرّف الذكي<span class="srow-s">يستخرج التاريخ والوقت من الكلام (بكرة، 9:30)</span></span>'+
+    '<button class="sw'+(ip.smart?' on':'')+'" data-act="toggle-smart" role="switch" aria-checked="'+(ip.smart?'true':'false')+'"><i></i></button></div>';
+  out+='<div class="srow"><span class="srow-l">الأولوية الافتراضية</span><div class="mini">'+
+    [[0,'بدون'],[1,'منخفضة'],[2,'متوسطة'],[3,'عالية']].map(function(x){
+      return '<button class="'+((ip.defPri||0)===x[0]?'on':'')+'" data-act="set-defpri" data-p="'+x[0]+'">'+x[1]+'</button>';
+    }).join('')+'</div></div>';
+  out+='<div class="srow"><span class="srow-l">التاريخ الافتراضي</span><div class="mini">'+
+    [['','بدون'],['today','النهاردة'],['tomorrow','بكرة']].map(function(x){
+      var cur=ip.defDue?(ip.defDue===todayKey()?'today':'tomorrow'):'';
+      return '<button class="'+(cur===x[0]?'on':'')+'" data-act="set-defdue" data-v="'+x[0]+'">'+x[1]+'</button>';
+    }).join('')+'</div></div>';
+  out+='<div class="srow"><span class="srow-l">تذكير افتراضي</span><input class="inp" type="time" style="width:110px" data-act="none" onchange="document.dispatchEvent(new CustomEvent(\'defrem\',{detail:this.value}))" value="'+(ip.defRem||'')+'"></div>';
+  out+='</div>';
   out+='<div class="gtitle">الصوت</div><div class="card"><div class="srow">'+
     '<span class="srow-l">صوت التعليم<span class="srow-s">تن قصير لما تحدد حاجة إنها تمت</span></span>'+
     '<button class="sw'+(soundOn()?' on':'')+'" data-act="toggle-sound" role="switch" aria-checked="'+(soundOn()?'true':'false')+'" aria-label="صوت التعليم"><i></i></button></div></div>';
@@ -999,11 +1014,36 @@ function repeatNextTask(t){
   if(end.type==='count')c.repeat.end.count=(end.count||1)-1;
   return c;
 }
+function inboxPrefs(){
+  var p=Store.get('settings','inbox');
+  return Object.assign({smart:true,defPri:0,defDue:'',defRem:''},p||{});
+}
+function savePrefs(patch){
+  var cur=inboxPrefs();
+  var next=Object.assign(cur,patch);
+  var ex=Store.get('settings','inbox');
+  if(ex)Store.update('settings','inbox',next);else Store.add('settings',Object.assign({id:'inbox'},next));
+}
+function smartParse(txt){
+  var due='',time='';
+  if(/بعد\s*بكرة/.test(txt))due=keyOf(addDays(new Date(),2));
+  else if(/بكرة/.test(txt))due=keyOf(addDays(new Date(),1));
+  else if(/النهاردة|اليوم/.test(txt))due=todayKey();
+  var m=txt.match(/(\d{1,2})[:.](\d{2})/);
+  if(m&&Number(m[1])<24)time=pad(Number(m[1]))+':'+m[2];
+  else{
+    var m2=txt.match(/(?:الساعة|الساعه|الساعة|الساعه)\s*(\d{1,2})/);
+    if(m2&&Number(m2[1])<24)time=pad(Number(m2[1]))+':00';
+  }
+  return {due:due,time:time};
+}
 function quickAddInbox(){
   var inp=el('cinbox');
   var v=((inp&&inp.value)||'').trim();
   if(!v){if(inp)inp.focus();return;}
-  Store.add('tasks',{text:v,desc:'',quadrant:'',sectionId:'',done:false,created:todayKey(),order:Date.now(),priority:0,due:'',tags:[]});
+  var pf=inboxPrefs(),sp=pf.smart?smartParse(v):{due:'',time:''};
+  Store.add('tasks',{text:v,desc:'',quadrant:'',sectionId:'',done:false,created:todayKey(),order:Date.now(),
+    priority:pf.defPri||0,due:sp.due||pf.defDue||'',dueTime:sp.time||'',reminders:(sp.time||pf.defRem)?[(sp.time||pf.defRem)]:[],tags:[]});
   render(true);
   var ni=el('cinbox');
   if(ni){try{ni.focus();}catch(e){}}
@@ -1207,6 +1247,7 @@ function onField(e){
   draft[f.dataset.field]=f.value;
 }
 document.addEventListener('input',onField);
+document.addEventListener('defrem',function(e){savePrefs({defRem:e.detail||''});});
 document.addEventListener('keydown',function(e){
   if(e.key!=='Enter')return;
   var f=e.target;
@@ -1305,6 +1346,13 @@ document.addEventListener('click',function(e){
     }
 
     /* tab names */
+    case 'toggle-smart':{var sp2=inboxPrefs();savePrefs({smart:!sp2.smart});render(true);break;}
+    case 'set-defpri':{savePrefs({defPri:Number(t.dataset.p)||0});render(true);break;}
+    case 'set-defdue':{
+      var v2=t.dataset.v;
+      savePrefs({defDue:v2==='today'?todayKey():v2==='tomorrow'?keyOf(addDays(new Date(),1)):''});
+      render(true);break;
+    }
     case 'toggle-sound':{
       var sui=Store.get('settings','ui');
       var son=soundOn();
