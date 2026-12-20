@@ -174,6 +174,11 @@ textarea.inp{min-height:76px;resize:vertical}
 .btn.danger{background:#fbeae7;color:#a8483f}
 .btn[disabled]{opacity:.5}
 .row2{display:flex;gap:8px}
+.tsrow{border:1.5px solid var(--line);border-radius:14px;margin-bottom:8px;background:#fff;overflow:hidden}
+.tshead{display:flex;align-items:center;gap:8px;width:100%;padding:12px;background:none;border:0;font-family:inherit;font-size:14px;font-weight:700;color:var(--ink)}
+.tsl{white-space:nowrap}
+.tss{flex:1;text-align:left;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsbody{padding:0 12px 12px}
 .sheet .row2.acts{position:sticky;bottom:0;background:#fff;padding-top:8px;margin-top:2px;z-index:3}
 .composer{display:flex;gap:8px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:7px 8px 7px 12px;margin-bottom:8px}
 .composer input{flex:1;border:0;background:none;outline:none;font-family:inherit;font-size:15px;color:var(--ink);min-width:0}
@@ -321,7 +326,7 @@ var Store=(function(){
 })();
 
 /* ============ app state ============ */
-var state={tab:'prayers',date:todayKey(),period:'w',inboxDoneOpen:false,sort:'due',sortDir:1,group:'none',sel:null,notesOpen:false,listId:'',pendingTags:[],cf:false};
+var state={tab:'prayers',date:todayKey(),period:'w',inboxDoneOpen:false,sort:'due',sortDir:1,group:'none',sel:null,notesOpen:false,listId:'',pendingTags:[],cf:false,tsOpen:''};
 var draft=null,afterNewSection=false;
 
 /* day record helpers (prayer scores live on one record per day) */
@@ -974,6 +979,7 @@ function openTaskSheet(sectionId,existing){
     :{id:null,text:'',desc:'',quadrant:'',sectionId:sectionId||'',priority:0,due:'',dueTime:'',duration:0,reminders:[],tags:[],repeat:null};
   t.reminders=(t.reminders||[]).slice();t.tags=(t.tags||[]).slice();
   draft=t;
+  state.tsOpen='';
   renderTaskSheet();
 }
 function repLabel(r){
@@ -1059,6 +1065,13 @@ function renderTaskDate(){
     '<div class="row2 acts"><button class="btn" data-act="ts-date-done">تم</button>'+
     '<button class="btn sec" data-act="ts-date-clear">مسح الموعد</button></div>');
 }
+function tsRow(key,label,sum,body){
+  var open=state.tsOpen===key;
+  return '<div class="tsrow'+(open?' open':'')+'">'+
+    '<button class="tshead" data-act="ts-row" data-k="'+key+'"><span class="tsl">'+label+'</span>'+
+      '<span class="tss">'+sum+'</span><span class="chev">'+(open?'▾':'▸')+'</span></button>'+
+    (open?'<div class="tsbody">'+body+'</div>':'')+'</div>';
+}
 function renderTaskSheet(){
   var t=draft,secs=Store.readAll().sections;
   var secName=(secs.filter(function(s){return s.id===t.sectionId;})[0]||{}).name||'';
@@ -1088,32 +1101,33 @@ function renderTaskSheet(){
     (function(){
       var ck=t.check||[];
       var dn=ck.filter(function(c){return c.done;}).length;
-      return '<div class="field"><label>عناصر تحقق'+(ck.length?' ('+dn+'/'+ck.length+')':'')+'</label>'+
+      return tsRow('check','عناصر تحقق',(ck.length?(dn+'/'+ck.length+' عنصر'):'مفيش'),
         (ck.length?'<div class="chips" style="margin-top:0">'+ck.map(function(c,i){
           return '<span class="chip'+(c.done?'':'')+'"><button data-act="ts-check-toggle" data-i="'+i+'" style="font-weight:700">'+(c.done?'✓ ':'○ ')+'</button>'+esc(c.text)+
             ' <button data-act="ts-check-del" data-i="'+i+'" style="font-weight:700">✕</button></span>';
         }).join('')+'</div>':'<div class="muted" style="font-size:12px">مفيش عناصر</div>')+
         '<div class="row2" style="margin-top:8px"><input class="inp" data-field="newCheck" placeholder="عنصر جديد" style="flex:1">'+
-        '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="ts-check-add">أضف</button></div></div>';
+        '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="ts-check-add">أضف</button></div>');
     })()+
-    '<div class="field"><label>القسم</label>'+
-      '<button class="opt" data-act="ts-sections"><span style="flex:1">'+esc(secName||'صندوق الوارد')+'</span>'+ico('plus')+'</button></div>'+
-    '<div class="field"><label>الموعد</label>'+
-      '<button class="opt" data-act="ts-date"><span style="flex:1">'+esc(dueSummary(t))+'</span>'+ico('cal')+'</button></div>'+
-    '<div class="field"><label>الأولوية</label><div class="mini">'+
-      PRI.map(function(x){
+    tsRow('sec','القسم',esc(secName||'صندوق الوارد'),
+      '<button class="opt" data-act="ts-sections"><span style="flex:1">'+esc(secName||'صندوق الوارد')+'</span>'+ico('plus')+'</button>')+
+    tsRow('due','الموعد',esc(dueSummary(t)),
+      '<button class="opt" data-act="ts-date"><span style="flex:1">'+esc(dueSummary(t))+'</span>'+ico('cal')+'</button>')+
+    tsRow('pri','الأولوية',esc(PRI.filter(function(x){return Number(x[0])===(t.priority||0);})[0]?PRI.filter(function(x){return Number(x[0])===(t.priority||0);})[0][1]:'عادي'),
+      '<div class="mini">'+PRI.map(function(x){
         return '<button class="'+((t.priority||0)===Number(x[0])?'on':'')+'" data-act="ts-pri" data-p="'+x[0]+'">'+x[1]+'</button>';
-      }).join('')+'</div></div>'+
+      }).join('')+'</div>')+
     (function(){
       var at=t.attachments||[];
-      return '<div class="field"><label>مرفقات</label>'+
+      return tsRow('att','مرفقات',(at.length?at.length+' مرفق':'مفيش'),
         (at.length?'<div class="chips" style="margin-top:0">'+at.map(function(a,i){
           return '<span class="chip tag">'+esc(a.name)+' <button data-act="ts-att-del" data-i="'+i+'" style="font-weight:700">✕</button></span>';
         }).join('')+'</div>':'<div class="muted" style="font-size:12px">مفيش مرفقات</div>')+
         '<div style="margin-top:8px"><input type="file" id="tsfile" data-act="none" style="font-size:12px"></div>'+
-        '<div class="hint" style="margin-top:4px">صور أو ملفات صغيرة (أقل من ١.٥ ميجا)</div></div>';
+        '<div class="hint" style="margin-top:4px">صور أو ملفات صغيرة (أقل من ١.٥ ميجا)</div>');
     })()+
-    '<div class="field"><label>وسوم</label><div style="display:flex;gap:8px;align-items:center"><input class="inp" data-field="tagsTxt" value="'+esc((t.tags||[]).join('، '))+'"><button class="editbtn" data-act="open-task-tags">اختيار</button></div></div>'+
+    tsRow('tags','وسوم',esc((t.tags||[]).length?(t.tags||[]).join('، '):'مفيش'),
+      '<div style="display:flex;gap:8px;align-items:center"><input class="inp" data-field="tagsTxt" value="'+esc((t.tags||[]).join('، '))+'"><button class="editbtn" data-act="open-task-tags">اختيار</button></div>')+
     '<div class="row2 acts"><button class="btn" data-act="save-task">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
@@ -1710,6 +1724,7 @@ document.addEventListener('click',function(e){
       break;
     }
     case 'open-task-tags':{openTagPicker('task');break;}
+    case 'ts-row':{var tk2=t.dataset.k;state.tsOpen=(state.tsOpen===tk2?'':tk2);renderTaskSheet();break;}
     case 'toggle-smart':{var sp2=inboxPrefs();savePrefs({smart:!sp2.smart});render(true);break;}
     case 'set-defpri':{savePrefs({defPri:Number(t.dataset.p)||0});render(true);break;}
     case 'set-defdue':{
@@ -1893,8 +1908,8 @@ document.addEventListener('click',function(e){
         if(rr2.end.type==='count')rr2.end.count=Math.max(1,parseInt(draft.endCount,10)||1);
         if(rr2.end.type==='date')rr2.end.date=draft.endDate||'';
       }
-      var tagsTxt=(draft.tagsTxt||'').trim();
-      var tags=tagsTxt?tagsTxt.split(/[،,]/).map(function(x){return x.trim();}).filter(Boolean):[];
+      var tagsTxt=(draft.tagsTxt===undefined?null:String(draft.tagsTxt));
+      var tags=tagsTxt===null?(draft.tags||[]).slice():(tagsTxt.trim()?tagsTxt.split(/[،,]/).map(function(x){return x.trim();}).filter(Boolean):[]);
       var payload={text:txt,desc:(draft.desc||'').trim(),quadrant:draft.quadrant||'',
         priority:Number(draft.priority)||0,due:draft.due||'',dueTime:draft.dueTime||'',
         duration:Math.max(0,parseInt(draft.duration,10)||0),
