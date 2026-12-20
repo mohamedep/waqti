@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-20 18:03';</script>
+<script>var BUILD='2026-12-20 19:51';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -625,8 +625,8 @@ function dueLabel(k){
 function taskCard(t){
   var pr=t.priority||0,chips='';
   var PRC={4:['#fdecea','#c0392b'],3:['#e9f6ee','#2f855a'],2:['#fdf4e0','#9a6b12'],1:['#eef0f3','#5c6672'],0:['#ffffff','#6b7280']};
-  if(pr||pr===0){var pc=PRC[pr]||PRC[0];
-    chips+='<span class="chip pri" style="background:'+pc[0]+';color:'+pc[1]+';border:1px solid '+(pr===0?'var(--line)':pc[1]+'33')+'">'+(pr?'<span class="pflag p'+pr+'" style="vertical-align:-2px;margin-inline-end:4px">'+ICON.flag+'</span>':'')+PRI_SHORT[pr]+'</span>';
+  if(pr){var pc=PRC[pr]||PRC[4];
+    chips+='<span class="chip pri" style="background:'+pc[0]+';color:'+pc[1]+';border:1px solid '+pc[1]+'33"><span class="pflag p'+pr+'" style="vertical-align:-2px;margin-inline-end:4px">'+ICON.flag+'</span>'+PRI_SHORT[pr]+'</span>';
   }
   if(t.due)chips+='<span class="chip due">'+esc(dueLabel(t.due))+(t.dueTime?' '+esc(t.dueTime):'')+'</span>';
   (t.tags||[]).forEach(function(tg){chips+='<span class="chip tag">#'+esc(tg)+'</span>';});
