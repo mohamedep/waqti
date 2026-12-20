@@ -385,11 +385,13 @@ function viewPrayers(){
 /* ============ custom sections on the prayers screen ============ */
 function groupsOf(){return Store.readAll().groups||[];}
 function itemsOf(gid){return (Store.readAll().gitems||[]).filter(function(x){return x.groupId===gid;});}
+function itemActive(it,d){var days=it&&it.days;if(!days||!days.length)return true;return days.indexOf(d.getDay())>-1;}
+function itemsToday(gid,k){var d=parseKey(k);return itemsOf(gid).filter(function(it){return itemActive(it,d);});}
 function customBlock(k){
   var gs=groupsOf();
   var out='';
   gs.forEach(function(g){
-    var items=itemsOf(g.id);
+    var items=itemsToday(g.id,k);
     var done=items.filter(function(x){return logCount(k,x.id)>0;}).length;
     out+='<div class="card"><div class="ghead"><span class="gname">'+esc(g.name)+'</span>'+
       '<span class="gcnt">'+(items.length?done+' من '+items.length:'')+'</span>'+
@@ -723,11 +725,21 @@ function openGroupSheet(existing){
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 function openGroupItemSheet(gid,existing){
-  var g=Store.get('groups',gid);
-  draft={id:existing?existing.id:null,groupId:gid,name:existing?existing.name:''};
-  openSheet('<div class="sheet-title">'+(existing?'اسم العنصر':'عنصر جديد')+'</div>'+
+  draft={id:existing?existing.id:null,groupId:gid,name:existing?existing.name:'',
+    days:existing&&existing.days?existing.days.slice():[0,1,2,3,4,5,6],
+    reminder:existing?existing.reminder||'':''};
+  renderItemSheet();
+}
+function renderItemSheet(){
+  var d=draft,g=Store.get('groups',d.groupId),days=d.days||[];
+  openSheet('<div class="sheet-title">'+(d.id?'تعديل العنصر':'عنصر جديد')+'</div>'+
     (g?'<div class="hint" style="margin-bottom:10px">في قسم: '+esc(g.name)+'</div>':'')+
-    '<div class="field"><label>اسم العنصر</label><input class="inp" data-field="name" value="'+esc(draft.name)+'" placeholder="مثال: أذكار الصباح" autofocus></div>'+
+    '<div class="field"><label>اسم العنصر</label><input class="inp" data-field="name" value="'+esc(d.name)+'" placeholder="مثال: أذكار الصباح" autofocus></div>'+
+    '<div class="field"><label>بيظهر في أي أيام</label><div class="wd">'+[0,1,2,3,4,5,6].map(function(i){
+      return '<button class="'+(days.indexOf(i)>-1?'on':'')+'" data-act="item-day" data-i="'+i+'">'+DAYS[i]+'</button>';
+    }).join('')+'</div>'+
+    '<div class="hint" style="margin-top:6px">من غير ما تختار حاجة، العنصر بيظهر كل يوم.</div></div>'+
+    '<div class="field"><label>تذكير (اختياري)</label><input class="inp" type="time" data-field="reminder" value="'+esc(d.reminder||'')+'"></div>'+
     '<div class="row2"><button class="btn" data-act="save-gitem">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
@@ -742,7 +754,7 @@ function openGroupMenu(id){
 function openItemMenu(id){
   var it=Store.get('gitems',id);if(!it)return;
   openSheet('<div class="sheet-title">'+esc(it.name)+'</div>'+
-    '<button class="opt" data-act="edit-item" data-id="'+id+'"><span style="flex:1">تعديل الاسم</span><span class="muted">✏️</span></button>'+
+    '<button class="opt" data-act="edit-item" data-id="'+id+'"><span style="flex:1">تعديل (الأيام والتذكير)</span><span class="muted">✏️</span></button>'+
     '<button class="opt" data-act="del-item" data-id="'+id+'"><span style="flex:1">حذف العنصر</span><span class="muted">🗑</span></button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
@@ -812,6 +824,11 @@ document.addEventListener('click',function(e){
     case 'edit-group': openGroupSheet(Store.get('groups',id));break;
     case 'group-add-item': openGroupItemSheet(id);break;
     case 'edit-item':{var _it=Store.get('gitems',id);if(_it)openGroupItemSheet(_it.groupId,_it);break;}
+    case 'item-day':{
+      var i2=Number(t.dataset.i),dd=(draft.days||[]).slice(),at=dd.indexOf(i2);
+      if(at>-1)dd.splice(at,1);else dd.push(i2);
+      draft.days=dd;renderItemSheet();break;
+    }
     case 'group-menu': openGroupMenu(id);break;
     case 'item-menu': openItemMenu(id);break;
     case 'check-item':{
@@ -829,8 +846,9 @@ document.addEventListener('click',function(e){
     case 'save-gitem':{
       var iname=(draft.name||'').trim();
       if(!iname){toast('اكتب اسم العنصر');return;}
-      if(draft.id){Store.update('gitems',draft.id,{name:iname});}
-      else{Store.add('gitems',{name:iname,groupId:draft.groupId,order:Date.now()});}
+      var idays=(draft.days||[]).slice().sort(),irem=(draft.reminder||'').trim();
+      if(draft.id){Store.update('gitems',draft.id,{name:iname,days:idays,reminder:irem});}
+      else{Store.add('gitems',{name:iname,groupId:draft.groupId,order:Date.now(),days:idays,reminder:irem});}
       closeSheet();render();toast(draft.id?'اتعدل':'اتضاف');break;
     }
     case 'del-group': openConfirm('groups',id,'القسم');break;
@@ -972,6 +990,13 @@ function checkReminders(){
     if(logCount(k,h.id)>=(h.goal||1))return;
     var fk=h.id+'@'+k+'@'+hm;if(fired[fk])return;fired[fk]=1;
     try{new Notification('فيمَ أفنيت؟',{body:h.name});}catch(err){}
+  });
+  (Store.readAll().gitems||[]).forEach(function(it){
+    if(!it.reminder||it.reminder!==hm)return;
+    if(!itemActive(it,now))return;
+    if(logCount(k,it.id)>0)return;
+    var fk2=it.id+'@'+k+'@'+hm;if(fired[fk2])return;fired[fk2]=1;
+    try{new Notification('فيمَ أفنيت؟',{body:it.name});}catch(err){}
   });
 }
 
