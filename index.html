@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-20 21:34';</script>
+<script>var BUILD='2026-12-20 21:36';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -41,6 +41,10 @@ h1,h2,h3,p{margin:0}
 .w-src{font-size:12px;color:var(--muted);margin-top:14px}
 .w-btn{margin-top:12px;width:100%;padding:13px;border-radius:14px;background:#fff;border:1.5px solid var(--pri);color:var(--pri);font-weight:700;font-size:16px}
 .w-gsi{margin-top:26px;display:flex;justify-content:center;min-height:44px}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:11px 18px;border-radius:99px;background:#fff;border:1.5px solid #dadce0;color:#3c4043;font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:700;font-size:14px;line-height:1.2;box-shadow:0 1px 2px rgba(20,36,59,.06)}
+.gbtn:active{background:#f6f6f6}
+.gbtn-g{display:inline-flex;width:18px;height:18px;flex:none}
+.gbtn-g svg{width:18px;height:18px;display:block}
 .w-gsi:empty{display:none}
 .w-acct{display:none;margin-top:26px;text-align:center;font-size:13px;font-weight:700;color:var(--pri)}
 .w-note{font-size:11px;color:var(--muted);margin-top:10px;text-align:center;line-height:1.7}
@@ -836,53 +840,59 @@ function acctSet(a){
   if(!a){if(ex)Store.remove('settings','account');return;}
   if(ex)Store.update('settings','account',a);else Store.add('settings',Object.assign({id:'account'},a));
 }
-function b64d(s){
-  s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');
-  while(s.length%4)s+='=';
-  var bin=atob(s),bytes=new Uint8Array(bin.length);
-  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-  try{return new TextDecoder('utf-8').decode(bytes);}catch(e){return bin;}
-}
-function jwtPayload(t){
-  var part=String(t||'').split('.')[1];
-  if(!part)return null;
-  try{return JSON.parse(b64d(part));}catch(e){return null;}
-}
 function firstName(n){return String(n||'').trim().split(' ')[0]||'';}
-function onCred(resp){
-  var p=jwtPayload(resp&&resp.credential);
-  if(!p||!p.sub){toast('التسجيل مافيش نجح، جرّب تاني');return;}
-  acctSet({sub:p.sub,email:p.email||'',name:p.name||'',picture:p.picture||'',at:Date.now()});
+function signedIn(u){
+  if(!u||!u.sub){toast('التسجيل مافيش نجح، جرّب تاني');return;}
+  acctSet({sub:u.sub,email:u.email||'',name:u.name||'',picture:u.picture||'',at:Date.now()});
   try{sessionStorage.setItem('waqti.welcomed','1');}catch(e){}
   var w=document.getElementById('welcome');if(w)w.style.display='none';
   render();
-  toast(firstName(p.name)?('أهلاً '+firstName(p.name)):'اتسجّلت');
+  toast(firstName(u.name)?('أهلاً '+firstName(u.name)):'اتسجّلت');
 }
+var gsiWait=[];
 function loadGsi(cb){
   if(gsiReady){if(cb)cb();return;}
-  if(gsiLoading)return;
-  if(navigator.onLine===false){setTimeout(gsiFallback,400);if(cb)cb();return;}
-  gsiLoading=true;
+  if(gsiLoading){if(cb)gsiWait.push(cb);return;}
+  if(navigator.onLine===false){toast('محتاج نت عشان تسجيل جوجل');return;}
+  gsiLoading=true;if(cb)gsiWait.push(cb);
   var sc=document.createElement('script');
   sc.src='https://accounts.google.com/gsi/client';sc.async=true;
   sc.onload=function(){
-    gsiLoading=false;
-    try{
-      google.accounts.id.initialize({client_id:GCID,callback:onCred,ux_mode:'popup',auto_select:false});
-      gsiReady=true;if(cb)cb();
-    }catch(e){}
+    gsiLoading=false;gsiReady=true;
+    var q=gsiWait;gsiWait=[];
+    q.forEach(function(f){try{if(f)f();}catch(e){}});
   };
-  sc.onerror=function(){gsiLoading=false;gsiFallback();};
+  sc.onerror=function(){gsiLoading=false;gsiWait=[];toast('تسجيل جوجل مش شغال هنا');};
   document.head.appendChild(sc);
 }
-function gsiFallback(){
-  var g=document.getElementById('sgbtn');
-  if(g&&!g.children.length)g.innerHTML='<div class="muted" style="font-size:12px;text-align:center;padding:10px 0">محتاج نت عشان تسجيل جوجل</div>';
+var tokenClient=null;
+function startSignIn(){
+  if(navigator.onLine===false){toast('محتاج نت عشان تسجيل جوجل');return;}
+  loadGsi(function(){
+    try{
+      if(!tokenClient){
+        tokenClient=google.accounts.oauth2.initTokenClient({
+          client_id:GCID,
+          scope:'openid email profile',
+          callback:function(resp){
+            if(!resp||!resp.access_token){toast('التسجيل مافيش نجح، جرّب تاني');return;}
+            fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+resp.access_token}})
+              .then(function(r){if(!r.ok)throw 0;return r.json();})
+              .then(signedIn)
+              .catch(function(){toast('معرفناش نجيب بيانات الحساب');});
+          },
+          error_callback:function(err){
+            if(err&&err.type!=='popup_closed')toast('التسجيل مافيش نجح، جرّب تاني');
+          }
+        });
+      }
+      tokenClient.requestAccessToken({prompt:'select_account'});
+    }catch(e){toast('تسجيل جوجل مش شغال هنا');}
+  });
 }
-function gsiButton(containerId){
-  var g=document.getElementById(containerId);
-  if(!g||!gsiReady)return;
-  try{google.accounts.id.renderButton(g,{theme:'outline',size:'large',text:'signin_with',shape:'pill',width:260,locale:'ar'});}catch(e){}
+var GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.3h12.6c-.3 2.1-1.6 5.2-4.6 7.3l7.7 6c4.5-4.2 6.4-10.2 6.4-17.5z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-7.9-6.2C.9 16.2 0 19.9 0 24s.9 7.8 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.4 0 11.8-2.1 15.7-5.8l-7.7-6c-2.1 1.4-4.8 2.4-8 2.4-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
+function googleBtnHtml(){
+  return '<button class="gbtn" type="button" data-act="google-in"><span class="gbtn-g">'+GLOGO+'</span><span class="gbtn-t">تسجيل الدخول باستخدام Google</span></button>';
 }
 function acctCardHtml(){
   var a=acctGet();
@@ -893,7 +903,7 @@ function acctCardHtml(){
       '<button class="btn sec" data-act="acct-out" style="margin-top:10px">تسجيل خروج</button>';
   }
   return '<div class="srow"><span class="srow-l">مش مسجّل دخول<span class="srow-s">بياناتك على جهازك، والتسجيل مش بيعمل نسخة سحابية</span></span></div>'+
-    '<div id="sgbtn" style="display:flex;justify-content:center;min-height:44px;margin-top:4px"></div>';
+    '<div style="display:flex;justify-content:center;margin-top:8px">'+googleBtnHtml()+'</div>';
 }
 
 function viewSettings(){
@@ -1637,7 +1647,6 @@ function render(keepScroll){
   var html=state.tab==='prayers'?viewPrayers():state.tab==='habits'?viewHabits():state.tab==='inbox'?viewInbox():state.tab==='settings'?viewSettings():viewReports();
   el('view').innerHTML=html;
   renderTabs();
-  if(document.getElementById('sgbtn')){if(gsiReady)gsiButton('sgbtn');else loadGsi(function(){gsiButton('sgbtn');setTimeout(gsiFallback,2500);});}
   if(keepScroll===true)window.scrollTo(0,y);else window.scrollTo(0,0);
 }
 
@@ -1699,6 +1708,7 @@ document.addEventListener('click',function(e){
 
   switch(a){
     case 'tab': state.tab=t.dataset.tab;render();break;
+    case 'google-in': startSignIn();break;
     case 'acct-out':{
       try{if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect();}catch(err){}
       acctSet(null);render();toast('اتسجّل خروج');break;
@@ -2300,7 +2310,7 @@ function shiftTab(step){
   if(w&&w.style.display!=='none'){
     var ac=acctGet(),slot=document.getElementById('wgsi'),line=document.getElementById('wacct');
     if(ac&&line){line.style.display='block';line.textContent='أهلاً '+firstName(ac.name)+'، حسابك مسجّل';}
-    else if(slot){loadGsi(function(){gsiButton('wgsi');});}
+    else if(slot){slot.innerHTML=googleBtnHtml();}
   }
   if(b)b.addEventListener('click',function(){
     w.style.display='none';
