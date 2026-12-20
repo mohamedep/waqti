@@ -1114,7 +1114,7 @@ function renderTaskSheet(){
         '<div style="margin-top:8px"><input type="file" id="tsfile" data-act="none" style="font-size:12px"></div>'+
         '<div class="hint" style="margin-top:4px">صور أو ملفات صغيرة (أقل من ١.٥ ميجا)</div></div>';
     })()+
-    '<div class="field"><label>وسوم (بفاصلة)</label><input class="inp" data-field="tagsTxt" value="'+esc((t.tags||[]).join('، '))+'"></div>'+
+    '<div class="field"><label>وسوم</label><div style="display:flex;gap:8px;align-items:center"><input class="inp" data-field="tagsTxt" value="'+esc((t.tags||[]).join('، '))+'"><button class="editbtn" data-act="open-task-tags">اختيار</button></div></div>'+
     '<div class="row2 acts"><button class="btn" data-act="save-task">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
@@ -1254,9 +1254,21 @@ function rememberTag(name){
   if(list.indexOf(name)<0){list.push(name);}
   if(sg)Store.update('settings','tags',{list:list});else Store.add('settings',{id:'tags',list:list});
 }
+var tagTarget='composer';
+function pickerSel(){
+  if(tagTarget==='task'){
+    var txt=((draft&&draft.tagsTxt)||'').trim();
+    return txt?txt.split(/[،,]/).map(function(x){return x.trim();}).filter(Boolean):[];
+  }
+  return (state.pendingTags||[]).slice();
+}
+function pickerSet(arr){
+  if(tagTarget==='task'){if(draft)draft.tagsTxt=arr.join('، ');}
+  else state.pendingTags=arr;
+}
 function renderTagPicker(){
   var box=el('tagpick');if(!box)return;
-  var sel=state.pendingTags||[],list=allTags();
+  var sel=pickerSel(),list=allTags();
   box.innerHTML='<div class="sheet-title">التصنيفات</div>'+
     (list.length?list.map(function(tg){
       return '<button class="opt" data-act="tag-toggle" data-v="'+esc(tg)+'"><span style="flex:1">#'+esc(tg)+'</span>'+(sel.indexOf(tg)>=0?ico('check'):'')+'</button>';
@@ -1265,7 +1277,8 @@ function renderTagPicker(){
       '<button class="btn" data-act="tag-create" style="width:auto;padding:0 16px">إضافة</button></div>'+
     '<div class="row2 acts"><button class="btn" data-act="tag-done">تم</button></div>';
 }
-function openTagPicker(){
+function openTagPicker(target){
+  tagTarget=target||'composer';
   openSheet('<div id="tagpick"></div>');
   renderTagPicker();
 }
@@ -1274,10 +1287,11 @@ function createTagFromInput(){
   var v=((inp&&inp.value)||'').trim().replace(/^#/,'');
   if(!v){if(inp)inp.focus();return;}
   rememberTag(v);
-  state.pendingTags=(state.pendingTags||[]).slice();
-  if(state.pendingTags.indexOf(v)<0)state.pendingTags.push(v);
+  var cur=pickerSel();
+  if(cur.indexOf(v)<0)cur.push(v);
+  pickerSet(cur);
   renderTagPicker();
-  render(true);
+  if(tagTarget!=='task')render(true);
   var ni=el('newtagin');if(ni){try{ni.focus();}catch(e){}}
 }
 function openSortMenu(){
@@ -1667,9 +1681,11 @@ document.addEventListener('click',function(e){
     }
     case 'open-tags':{openTagPicker();break;}
     case 'tag-toggle':{
-      var tv=t.dataset.v,pt=(state.pendingTags||[]).slice(),ix=pt.indexOf(tv);
+      var tv=t.dataset.v,pt=pickerSel(),ix=pt.indexOf(tv);
       if(ix>=0)pt.splice(ix,1);else pt.push(tv);
-      state.pendingTags=pt;renderTagPicker();render(true);break;
+      pickerSet(pt);renderTagPicker();
+      if(tagTarget!=='task')render(true);
+      break;
     }
     case 'tag-unpick':{
       var uv=t.dataset.v;
@@ -1677,7 +1693,12 @@ document.addEventListener('click',function(e){
       render(true);break;
     }
     case 'tag-create':{createTagFromInput();break;}
-    case 'tag-done':{closeSheet();render(true);break;}
+    case 'tag-done':{
+      if(tagTarget==='task'){tagTarget='composer';renderTaskSheet();}
+      else{closeSheet();render(true);}
+      break;
+    }
+    case 'open-task-tags':{openTagPicker('task');break;}
     case 'toggle-smart':{var sp2=inboxPrefs();savePrefs({smart:!sp2.smart});render(true);break;}
     case 'set-defpri':{savePrefs({defPri:Number(t.dataset.p)||0});render(true);break;}
     case 'set-defdue':{
