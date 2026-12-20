@@ -321,7 +321,7 @@ var Store=(function(){
 })();
 
 /* ============ app state ============ */
-var state={tab:'prayers',date:todayKey(),period:'w',inboxDoneOpen:false,sort:'due',sortDir:1,group:'none',sel:null,notesOpen:false,listId:'',pendingTags:[]};
+var state={tab:'prayers',date:todayKey(),period:'w',inboxDoneOpen:false,sort:'due',sortDir:1,group:'none',sel:null,notesOpen:false,listId:'',pendingTags:[],cf:false};
 var draft=null,afterNewSection=false;
 
 /* day record helpers (prayer scores live on one record per day) */
@@ -696,8 +696,7 @@ function viewInbox(){
     '<h1 style="flex:1;text-align:right;margin:0">'+esc(title)+'</h1>'+
     '<span class="cntc">'+open.length+'</span>'+
     '<button class="dots" data-act="inbox-menu">⋮</button></div>';
-  out+='<div class="composer"><input id="cinbox" data-enter="inbox-quick-add" placeholder="اكتب أي حاجة في دماغك…" autocomplete="off">'+
-    '<button class="csend" data-act="inbox-quick-add" aria-label="إضافة">'+ICON.arrow+'</button></div>';
+  out+='<div class="composer"><input id="cinbox" data-enter="inbox-quick-add" placeholder="اكتب أي حاجة في دماغك…" autocomplete="off"></div>';
   var ipf=inboxPrefs();
   if(ipf.composer!=='simple'){
     var toolMap={
@@ -706,7 +705,7 @@ function viewInbox(){
       tag:'<button class="ctool" data-act="open-tags" aria-label="وسم" style="position:relative">'+ico('plus')+((state.pendingTags||[]).length?'<span style="position:absolute;top:1px;left:2px;font-size:9px;font-weight:700;color:var(--gold-d);background:none">'+state.pendingTags.length+'</span>':'')+'</button>',
       more:'<button class="ctool" data-act="more-menu" aria-label="المزيد"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></span></button>'
     };
-    /* toolbar row removed: date / priority / tag live inside the task sheet */
+    out+='<div class="ctools" id="ctools" style="display:'+(state.cf?'flex':'none')+'">'+(ipf.tools||[]).map(function(k){return toolMap[k]||'';}).join('')+'</div>';
   }
   if((state.pendingTags||[]).length){
     out+='<div class="chips" style="margin:2px 0 8px">'+state.pendingTags.map(function(tg){
@@ -1575,6 +1574,18 @@ document.addEventListener('keydown',function(e){
   quickAddInbox();
 });
 document.addEventListener('change',onField);
+document.addEventListener('focusin',function(e){
+  if(e.target&&e.target.id==='cinbox'){state.cf=true;var c=el('ctools');if(c)c.style.display='flex';}
+});
+document.addEventListener('focusout',function(e){
+  if(e.target&&e.target.id==='cinbox'){
+    setTimeout(function(){
+      var a=document.activeElement;
+      if(a&&a.closest&&a.closest('#ctools'))return;
+      state.cf=false;var c2=el('ctools');if(c2)c2.style.display='none';
+    },220);
+  }
+});
 
 /* ============ actions ============ */
 document.addEventListener('click',function(e){
