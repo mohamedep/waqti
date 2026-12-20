@@ -1201,7 +1201,7 @@ function shiftTab(step){
   var i=keys.indexOf(state.tab),n=i+step,v=el('view');
   if(v)v.style.transform='';
   if(i<0||n<0||n>=keys.length){
-    if(v){v.classList.remove('slide-l','slide-r');void v.offsetWidth;v.classList.add(step>0?'slide-l':'slide-r');}
+    if(v){v.classList.remove('slide-l','slide-r');void v.offsetWidth;v.classList.add(step>0?'slide-r':'slide-l');}
     return;
   }
   state.tab=keys[n];
@@ -1210,7 +1210,7 @@ function shiftTab(step){
   if(!v)return;
   v.classList.remove('slide-l','slide-r');
   void v.offsetWidth;
-  v.classList.add(step>0?'slide-l':'slide-r');
+  v.classList.add(step>0?'slide-r':'slide-l');
 }
 (function(){
   var sx=0,sy=0,st=0,act=false,ax='',pv=null;
@@ -1257,7 +1257,7 @@ function shiftTab(step){
     if(dt>1200)return;
     if(Math.abs(dx)<48)return;
     if(Math.abs(dx)<Math.abs(dy)*1.2)return;
-    shiftTab(dx<0?1:-1);
+    shiftTab(dx<0?-1:1);
   },{passive:true});
   document.addEventListener('touchcancel',function(){act=false;if(pv)pv.style.transform='';},{passive:true});
 })();
