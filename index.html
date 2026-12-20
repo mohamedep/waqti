@@ -199,6 +199,8 @@ textarea.inp{min-height:76px;resize:vertical}
 .selbar button{color:#fff;font-size:12px;font-weight:700;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.12)}
 .icard.sel{border-color:var(--gold);background:#fffdf7}
 .ghead2{font-size:12px;font-weight:800;color:var(--muted);margin:12px 4px 6px}
+.cntc{min-width:22px;height:22px;border-radius:50%;background:var(--pri-l);color:var(--pri);font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;flex:none}
+.sechead .gadd{width:26px;height:26px;border-radius:50%;background:var(--gold-l);color:var(--gold-d);font-size:17px;font-weight:800;display:grid;place-items:center;flex:none;line-height:1}
 .donehead{display:flex;align-items:center;gap:8px;width:100%;text-align:right;padding:10px 2px;color:var(--muted);font-size:13px;font-weight:700}
 .rmring{width:132px;height:132px;border-radius:50%;border:3px solid var(--gold-l);display:grid;place-items:center;margin:2px auto 14px}
 .rmico{width:66px;height:66px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:28px}
@@ -669,9 +671,11 @@ function viewInbox(){
   secs.forEach(function(s){
     var items=tasks.filter(function(t){return t.sectionId===s.id;});
     var o=items.filter(function(t){return !t.done;}).length;
-    out+='<div class="card" style="margin-top:10px"><button class="sechead" data-act="toggle-sec" data-id="'+s.id+'">'+
-      '<span class="chev">'+(s.collapsed?'▸':'▾')+'</span><span style="flex:1">'+esc(s.name)+'</span>'+
-      '<span class="cnt">'+o+'</span></button>';
+    out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
+      '<button class="chev" data-act="toggle-sec" data-id="'+s.id+'">'+(s.collapsed?'▸':'▾')+'</button>'+
+      '<button style="flex:1;text-align:right;font-weight:700" data-act="toggle-sec" data-id="'+s.id+'">'+esc(s.name)+'</button>'+
+      '<span class="cntc">'+o+'</span>'+
+      '<button class="gadd" data-act="add-task" data-sec="'+s.id+'" aria-label="مهمة جديدة">+</button></div>';
     if(!s.collapsed){
       if(!items.length){
         out+='<div class="muted" style="font-size:12px;padding:6px 2px">مفيش حاجة في القسم ده</div>';
@@ -684,7 +688,6 @@ function viewInbox(){
             '<button class="dots" data-act="task-menu" data-id="'+t.id+'">⋮</button></div>';
         }).join('');
       }
-      out+='<button class="btn sec" style="margin-top:10px;padding:9px" data-act="add-task" data-sec="'+s.id+'">+ مهمة في '+esc(s.name)+'</button>';
     }
     out+='</div>';
   });
