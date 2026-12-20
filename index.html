@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="فيم أفنيت">
@@ -149,11 +149,12 @@ h1,h2,h3,p{margin:0}
 .tab svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* sheet */
 .backdrop{position:fixed;inset:0;background:rgba(20,36,59,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(1px)}
-.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto;animation:up .18s ease-out}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:92%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;animation:up .18s ease-out}
 @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
 .sheet-title{font-size:17px;font-weight:800;margin-bottom:12px}
 @keyframes slideL{from{opacity:.35;transform:translateX(34px)}to{opacity:1;transform:none}}
 @keyframes slideR{from{opacity:.35;transform:translateX(-34px)}to{opacity:1;transform:none}}
+#view{touch-action:pan-y}
 #view.slide-l{animation:slideL .22s ease-out}
 #view.slide-r{animation:slideR .22s ease-out}
 .field{margin-bottom:12px}
@@ -166,6 +167,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .btn.danger{background:#fbeae7;color:#a8483f}
 .btn[disabled]{opacity:.5}
 .row2{display:flex;gap:8px}
+.sheet .row2.acts{position:sticky;bottom:0;background:#fff;padding-top:8px;margin-top:2px;z-index:3}
 .choice{display:block;width:100%;text-align:right;padding:14px;border:1.5px solid var(--line);border-radius:14px;margin-bottom:10px}
 .choice b{display:block;font-size:15px}
 .choice span{font-size:12px;color:var(--muted)}
@@ -626,8 +628,31 @@ var sheetOpen=false,backSkip=false;
 function openSheet(html){
   el('sheet-root').innerHTML='<div class="backdrop" data-act="sheet-close"><div class="sheet">'+html+'</div></div>';
   sheetOpen=true;
+  sheetFit();
   try{history.pushState({sheet:1},'');}catch(e){}
 }
+function sheetFit(){
+  var b=document.querySelector('.backdrop'),vv=window.visualViewport;
+  if(!b)return;
+  if(!vv){b.style.top='';b.style.height='';b.style.bottom='';return;}
+  b.style.top=Math.round(vv.offsetTop)+'px';
+  b.style.height=Math.round(vv.height)+'px';
+  b.style.bottom='auto';
+}
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',sheetFit);
+  window.visualViewport.addEventListener('scroll',sheetFit);
+}
+window.addEventListener('resize',sheetFit);
+window.addEventListener('orientationchange',sheetFit);
+document.addEventListener('focusin',function(e){
+  var f=e.target;
+  if(!f||!f.closest||!f.closest('.sheet'))return;
+  setTimeout(function(){
+    sheetFit();
+    try{f.scrollIntoView({block:'center',behavior:'smooth'});}catch(err){try{f.scrollIntoView();}catch(e2){}}
+  },260);
+});
 function closeSheetNow(){el('sheet-root').innerHTML='';draft=null;sheetOpen=false;}
 function closeSheet(){
   closeSheetNow();
@@ -656,7 +681,7 @@ function openNewSection(){
   draft={name:''};
   openSheet('<div class="sheet-title">قسم جديد</div>'+
     '<div class="field"><label>اسم القسم</label><input class="inp" data-field="name" placeholder="مثال: الشغل" autofocus></div>'+
-    '<div class="row2"><button class="btn" data-act="save-section">حفظ</button>'+
+    '<div class="row2 acts"><button class="btn" data-act="save-section">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 
@@ -685,7 +710,7 @@ function openTaskSheet(sectionId,existing){
     '<div class="field"><label>المربع (اختياري)</label><div class="mini" id="quads">'+
       Object.keys(QUAD).map(function(q){return '<button class="'+(t.quadrant===q?'on':'')+'" data-act="quad" data-q="'+q+'">'+QUAD[q]+'</button>';}).join('')+
       '<button class="'+(t.quadrant?'':'on')+'" data-act="quad" data-q="">بدون</button></div></div>'+
-    '<div class="row2"><button class="btn" data-act="save-task">حفظ</button>'+
+    '<div class="row2 acts"><button class="btn" data-act="save-task">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 
@@ -729,9 +754,9 @@ function renderHabitEditor(){
       secs.map(function(s){return '<option value="'+s.id+'"'+(d.sectionId===s.id?' selected':'')+'>'+esc(s.name)+'</option>';}).join('')+
     '</select>'+(secs.length?'':'<div class="hint">الأقسام بتتعمل من صندوق الورد</div>')+'</div>'+
     '<div class="field"><label>تذكير (اختياري)</label><input class="inp" type="time" data-field="reminder" value="'+(d.reminder||'')+'"></div>'+
-    '<div class="row2"><button class="btn" data-act="save-habit">حفظ</button>'+
-    '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>'+
-    (d.id?'<div style="height:8px"></div><button class="btn danger" data-act="del-habit">حذف العادة</button>':''));
+    (d.id?'<button class="btn danger" data-act="del-habit">حذف العادة</button><div style="height:8px"></div>':'')+
+    '<div class="row2 acts"><button class="btn" data-act="save-habit">حفظ</button>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 
 function openHabitMenu(id){
@@ -751,14 +776,14 @@ function openTaskMenu(id){
 function openConfirm(kind,id,label){
   openSheet('<div class="sheet-title">حذف '+esc(label)+'؟</div>'+
     '<p class="muted" style="margin-bottom:14px">ده هيمسحه من على الجهاز.</p>'+
-    '<div class="row2"><button class="btn danger" data-act="do-delete" data-kind="'+kind+'" data-id="'+id+'">امسح</button>'+
+    '<div class="row2 acts"><button class="btn danger" data-act="do-delete" data-kind="'+kind+'" data-id="'+id+'">امسح</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 function openQuoteSheet(){
   draft={text:''};
   openSheet('<div class="sheet-title">جملة تبعتها</div>'+
     '<div class="field"><label>الآية أو الذكر أو الجملة</label><textarea class="inp" data-field="text" placeholder="اكتبها هنا" autofocus></textarea></div>'+
-    '<div class="row2"><button class="btn" data-act="save-quote">حفظ</button>'+
+    '<div class="row2 acts"><button class="btn" data-act="save-quote">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 
@@ -766,7 +791,7 @@ function openGroupSheet(existing){
   draft={id:existing?existing.id:null,name:existing?existing.name:''};
   openSheet('<div class="sheet-title">'+(existing?'اسم القسم':'قسم جديد')+'</div>'+
     '<div class="field"><label>اسم القسم</label><input class="inp" data-field="name" value="'+esc(draft.name)+'" placeholder="مثال: الأوراد" autofocus></div>'+
-    '<div class="row2"><button class="btn" data-act="save-group">حفظ</button>'+
+    '<div class="row2 acts"><button class="btn" data-act="save-group">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 function openGroupItemSheet(gid,existing){
@@ -778,7 +803,7 @@ function renderItemSheet(){
   openSheet('<div class="sheet-title">'+(d.id?'تعديل الاسم':'عنصر جديد')+'</div>'+
     (g?'<div class="hint" style="margin-bottom:10px">في قسم: '+esc(g.name)+'</div>':'')+
     '<div class="field"><label>اسم العنصر</label><input class="inp" data-field="name" value="'+esc(d.name)+'" placeholder="مثال: أذكار الصباح" autofocus></div>'+
-    '<div class="row2"><button class="btn" data-act="save-gitem">حفظ</button>'+
+    '<div class="row2 acts"><button class="btn" data-act="save-gitem">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 function openGroupMenu(id){
@@ -811,7 +836,7 @@ function renderItemRepeat(){
     (it?'<div class="hint" style="margin-bottom:10px">'+esc(it.name)+'</div>':'')+
     repeatPickerHTML(r)+
     '<div class="field"><label>الهدف في اليوم</label><input class="inp" type="number" min="1" max="20" data-field="goal" value="'+(draft.goal||1)+'"></div>'+
-    '<div class="row2"><button class="btn" data-act="save-item-repeat">حفظ</button>'+
+    '<div class="row2 acts"><button class="btn" data-act="save-item-repeat">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 function openItemReminder(id){
@@ -824,16 +849,16 @@ function renderItemReminder(){
   openSheet('<div class="sheet-title">تذكير</div>'+
     (it?'<div class="hint" style="margin-bottom:10px">'+esc(it.name)+'</div>':'')+
     '<div class="field"><label>وقت التذكير</label><input class="inp" type="time" data-field="reminder" value="'+esc(draft.reminder||'')+'"></div>'+
-    '<div class="row2"><button class="btn" data-act="save-item-reminder">حفظ</button>'+
-    '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>'+
-    '<button class="opt" style="margin-top:8px" data-act="clear-item-reminder"><span style="flex:1">مسح التذكير</span>'+ico('bell')+'</button>');
+    '<button class="opt" data-act="clear-item-reminder"><span style="flex:1">مسح التذكير</span>'+ico('bell')+'</button>'+
+    '<div class="row2 acts"><button class="btn" data-act="save-item-reminder">حفظ</button>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 function openTabRename(key,def){
   draft={key:key,name:tabName(key,def)};
   openSheet('<div class="sheet-title">اسم التاب</div>'+
     '<div class="field"><label>الاسم اللي يظهر تحت</label><input class="inp" data-field="name" value="'+esc(draft.name)+'" placeholder="'+esc(def)+'" autofocus></div>'+
     '<div class="hint" style="margin:-4px 0 12px">سيبه فاضي وترجّع الاسم الأصلي: '+esc(def)+'</div>'+
-    '<div class="row2"><button class="btn" data-act="save-tabname">حفظ</button>'+
+    '<div class="row2 acts"><button class="btn" data-act="save-tabname">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 
@@ -1089,16 +1114,18 @@ function checkReminders(){
 
 /* ============ swipe between days ============ */
 function shiftDay(step){
+  var v=el('view');
+  if(v)v.style.transform='';
   state.date=keyOf(addDays(parseKey(state.date),step));
   render();
-  var v=el('view');
+  v=el('view');
   if(!v)return;
   v.classList.remove('slide-l','slide-r');
   void v.offsetWidth;
   v.classList.add(step>0?'slide-l':'slide-r');
 }
 (function(){
-  var sx=0,sy=0,st=0,active=false,axis='';
+  var sx=0,sy=0,st=0,act=false,ax='',pv=null;
   function blocked(t){
     if(sheetOpen)return true;
     if(state.tab!=='prayers'&&state.tab!=='habits')return true;
@@ -1112,34 +1139,40 @@ function shiftDay(step){
     return false;
   }
   document.addEventListener('touchstart',function(e){
-    if(e.touches.length!==1){active=false;return;}
-    if(blocked(e.target)){active=false;return;}
+    if(e.touches.length!==1){act=false;return;}
+    if(blocked(e.target)){act=false;return;}
     var t=e.touches[0];
-    sx=t.clientX;sy=t.clientY;st=Date.now();active=true;axis='';
+    sx=t.clientX;sy=t.clientY;st=Date.now();act=true;ax='';pv=el('view');
+    if(pv)pv.style.transition='none';
   },{passive:true});
   document.addEventListener('touchmove',function(e){
-    if(!active||e.touches.length!==1)return;
-    var t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-    if(!axis){
-      if(Math.abs(dx)<9&&Math.abs(dy)<9)return;
-      axis=Math.abs(dx)>Math.abs(dy)*1.4?'x':'y';
-      if(axis!=='x'){active=false;return;}
+    if(!act||e.touches.length!==1)return;
+    var t=e.touches[0],dx=t.clientX-sx,dy=t.clientY-sy,adx=Math.abs(dx),ady=Math.abs(dy);
+    if(ax==='x'){
+      if(e.cancelable)e.preventDefault();
+      if(pv)pv.style.transform='translateX('+Math.round(dx*0.4)+'px)';
+      return;
     }
-    if(e.cancelable)e.preventDefault();
+    if(ax==='y'){
+      if(adx>ady*1.5&&adx>30){ax='x';if(e.cancelable)e.preventDefault();if(pv)pv.style.transform='translateX('+Math.round(dx*0.4)+'px)';}
+      return;
+    }
+    if(adx>9&&adx>ady*1.05){ax='x';if(e.cancelable)e.preventDefault();if(pv)pv.style.transform='translateX('+Math.round(dx*0.4)+'px)';}
+    else if(ady>16&&ady>adx*1.2){ax='y';}
   },{passive:false});
   document.addEventListener('touchend',function(e){
-    if(!active)return;
-    active=false;
-    if(axis!=='x')return;
+    if(!act)return;
+    act=false;
+    if(pv)pv.style.transform='';
     var t=e.changedTouches&&e.changedTouches[0];
-    if(!t)return;
+    if(!t||ax!=='x')return;
     var dx=t.clientX-sx,dy=t.clientY-sy,dt=Date.now()-st;
-    if(dt>900)return;
-    if(Math.abs(dx)<60)return;
-    if(Math.abs(dx)<Math.abs(dy)*1.4)return;
+    if(dt>1200)return;
+    if(Math.abs(dx)<48)return;
+    if(Math.abs(dx)<Math.abs(dy)*1.2)return;
     shiftDay(dx<0?1:-1);
   },{passive:true});
-  document.addEventListener('touchcancel',function(){active=false;},{passive:true});
+  document.addEventListener('touchcancel',function(){act=false;if(pv)pv.style.transform='';},{passive:true});
 })();
 
 /* ============ start ============ */
