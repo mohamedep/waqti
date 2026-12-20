@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-20 22:07';</script>
+<script>var BUILD='2026-12-20 22:10';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -894,6 +894,55 @@ var GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M
 function googleBtnHtml(){
   return '<button class="gbtn" type="button" data-act="google-in"><span class="gbtn-g">'+GLOGO+'</span><span class="gbtn-t">تسجيل الدخول باستخدام Google</span></button>';
 }
+/* ============ native app bridge (Android wrapper) ============ */
+function inApp(){
+  try{return !!(window.AndroidAlarms&&window.AndroidAlarms.isApp&&String(window.AndroidAlarms.isApp())==='1');}catch(e){return false;}
+}
+function nativeReminders(){
+  var out=[],now=Date.now();
+  function add(id,title,body,at){if(at&&at>now+2000)out.push({id:id,title:title||'',body:body||'',at:at});}
+  (Store.readAll().tasks||[]).forEach(function(t){
+    if(t.done||t.wontDo||!t.due)return;
+    var rems=(t.reminders&&t.reminders.length)?t.reminders:(t.dueTime?[t.dueTime]:[]);
+    rems.forEach(function(hm,i){
+      var p=String(hm).split(':'),d=parseKey(t.due);
+      if(!d||isNaN(d.getTime()))return;
+      d.setHours(parseInt(p[0],10)||0,parseInt(p[1],10)||0,0,0);
+      add('t:'+t.id+':'+i,t.text||'مهمة',t.desc||'',d.getTime());
+    });
+  });
+  (Store.readAll().habits||[]).forEach(function(h){
+    if(!h.reminder)return;
+    for(var k=0;k<8;k++){
+      var d=addDays(new Date(),k);
+      if(!habitActive(h,d))continue;
+      var p=String(h.reminder).split(':');
+      var at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),parseInt(p[0],10)||0,parseInt(p[1],10)||0,0,0).getTime();
+      add('h:'+h.id+':'+keyOf(d),h.name||'عادة',h.quote||'',at);
+    }
+  });
+  (Store.readAll().gitems||[]).forEach(function(it){
+    if(!it.reminder)return;
+    for(var k=0;k<8;k++){
+      var d=addDays(new Date(),k);
+      if(!itemActive(it,d))continue;
+      var p=String(it.reminder).split(':');
+      var at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),parseInt(p[0],10)||0,parseInt(p[1],10)||0,0,0).getTime();
+      add('i:'+it.id+':'+keyOf(d),it.name||'ورد',it.quote||'',at);
+    }
+  });
+  return out;
+}
+var _nsync=0;
+function nativeSyncSoon(force){
+  if(!inApp())return;
+  var n=Date.now();
+  if(!force&&n-_nsync<1500)return;
+  _nsync=n;
+  try{window.AndroidAlarms.sync(JSON.stringify(nativeReminders()));}catch(e){}
+}
+function nativeCount(){try{return nativeReminders().length;}catch(e){return 0;}}
+
 var bkText='';
 function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings'];}
 function backupJson(){
@@ -1029,6 +1078,14 @@ function viewSettings(){
     }).join('')+'</div></div>';
   out+='<div class="srow"><span class="srow-l">تذكير افتراضي</span><input class="inp" type="time" style="width:110px" data-act="none" onchange="document.dispatchEvent(new CustomEvent(\'defrem\',{detail:this.value}))" value="'+(ip.defRem||'')+'"></div>';
   out+='</div>';
+  if(inApp()){
+    out+='<div class="gtitle">التنبيهات</div><div class="card">'+
+      '<div class="srow"><span class="srow-l">تنبيهات مجدولة<span class="srow-s">'+nativeCount()+' تنبيه جاي على الموبايل</span></span></div>'+
+      '<button class="editbtn" data-act="test-alarm" style="margin-top:6px">جرّب تنبيه بعد دقيقة</button>'+
+      '<div class="hint" style="margin-top:10px">لو التنبيهات مش بتوصل، دوس «إعدادات السماح» وخلي التطبيق غير مقيّد في البطارية.</div>'+
+      '<button class="btn sec" data-act="app-perms" style="margin-top:8px">إعدادات السماح</button>'+
+    '</div>';
+  }
   out+='<div class="gtitle">نسخة احتياطية</div><div class="card">'+
     '<div class="srow"><span class="srow-l">تصدير بياناتك<span class="srow-s">ملف JSON فيه كل حاجة</span></span>'+
       '<button class="editbtn" data-act="bk-export">تصدير</button></div>'+
@@ -1726,6 +1783,7 @@ function render(keepScroll){
   el('view').innerHTML=html;
   renderTabs();
   if(keepScroll===true)window.scrollTo(0,y);else window.scrollTo(0,0);
+  nativeSyncSoon(false);
 }
 
 /* ============ field binding ============ */
@@ -1795,6 +1853,12 @@ document.addEventListener('click',function(e){
   switch(a){
     case 'tab': state.tab=t.dataset.tab;render();break;
     case 'google-in': startSignIn();break;
+    case 'test-alarm':
+      try{window.AndroidAlarms.test(60);toast('هيوصل بعد دقيقة، اقفل التطبيق واستنى');}catch(e){toast('دي شغالة في التطبيق بس');}
+      break;
+    case 'app-perms':
+      try{window.AndroidAlarms.askPermissions();}catch(e){}
+      break;
     case 'bk-export': doExport();break;
     case 'bk-import': openImportSheet();break;
     case 'bk-merge': applyImport('merge');break;
@@ -2409,6 +2473,8 @@ function shiftTab(step){
 })();
 render();
 setInterval(checkReminders,30000);
+setTimeout(function(){nativeSyncSoon(true);},1500);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)nativeSyncSoon(true);});
 })();
 </script>
 <script>
