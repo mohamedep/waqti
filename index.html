@@ -49,8 +49,8 @@ h1,h2,h3,p{margin:0}
 /* day strip */
 .strip{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .strip::-webkit-scrollbar{display:none}
-.day{flex:0 0 calc((100% - 24px)/5 - 2px);display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:14px;background:#fff;border:1.5px solid transparent}
-.day .dn{font-size:11px;color:var(--muted)}
+.day{flex:0 0 calc((100% - 30px)/6 - 2px);display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:14px;background:#fff;border:1.5px solid transparent}
+.day .dn{font-size:10.5px;color:var(--muted);letter-spacing:-.2px;white-space:nowrap}
 .day .dd{font-size:15px;font-weight:700}
 .day.today .dd{color:var(--gold-d)}
 .day.today{background:var(--gold-l)}
@@ -323,13 +323,13 @@ function quoteCard(){
 
 function dayStrip(){
   var sel=parseKey(state.date);
-  var start=addDays(sel,-sel.getDay());   /* الأسبوع يبدأ الأحد وينتهي بالسبت */
+  var start=addDays(sel,-((sel.getDay()+1)%7));   /* الشريط من السبت للجمعة، وبيتعرض منه ستة أيام */
   var t=todayKey();
   var out='<div class="strip">';
   for(var i=0;i<7;i++){
     var d=addDays(start,i),k=keyOf(d);
     out+='<button class="day'+(k===t?' today':'')+(k===state.date?' sel':'')+'" data-act="pick-day" data-key="'+k+'">'+
-      '<span class="dn">'+DAYS[d.getDay()]+'</span><span class="dd">'+d.getDate()+'</span></button>';
+      '<span class="dn">'+DAYS_FULL[d.getDay()]+'</span><span class="dd">'+d.getDate()+'</span></button>';
   }
   return out+'</div>';
 }
