@@ -360,7 +360,7 @@ function groupsOf(){return Store.readAll().groups||[];}
 function itemsOf(gid){return (Store.readAll().gitems||[]).filter(function(x){return x.groupId===gid;});}
 function customBlock(k){
   var gs=groupsOf();
-  var out='<button class="addbox" data-act="group-add"><span class="p2">+</span> قسم جديد</button>';
+  var out='';
   gs.forEach(function(g){
     var items=itemsOf(g.id);
     var done=items.filter(function(x){return logCount(k,x.id)>0;}).length;
@@ -380,6 +380,7 @@ function customBlock(k){
     }
     out+='</div>';
   });
+  out+='<button class="addbox" data-act="group-add"><span class="p2">+</span> قسم جديد</button>';
   return out;
 }
 
@@ -723,11 +724,12 @@ function renderTabs(){
       '<span class="ico"><svg viewBox="0 0 24 24">'+t[2]+'</svg></span><span>'+esc(tabName(t[0],t[1]))+'</span></button>';
   }).join('');
 }
-function render(){
+function render(keepScroll){
+  var y=window.scrollY||0;
   var html=state.tab==='prayers'?viewPrayers():state.tab==='habits'?viewHabits():state.tab==='inbox'?viewInbox():state.tab==='settings'?viewSettings():viewReports();
   el('view').innerHTML=html;
   renderTabs();
-  window.scrollTo(0,0);
+  if(keepScroll===true)window.scrollTo(0,y);else window.scrollTo(0,0);
 }
 
 /* ============ field binding ============ */
@@ -762,7 +764,7 @@ document.addEventListener('click',function(e){
     case 'edit-item':{var _it=Store.get('gitems',id);if(_it)openGroupItemSheet(_it.groupId,_it);break;}
     case 'group-menu': openGroupMenu(id);break;
     case 'item-menu': openItemMenu(id);break;
-    case 'check-item': setLog(state.date,id,logCount(state.date,id)>0?0:1);render();break;
+    case 'check-item': setLog(state.date,id,logCount(state.date,id)>0?0:1);render(true);break;
     case 'save-group':{
       var gn=(draft.name||'').trim();
       if(!gn){toast('اكتب اسم القسم');return;}
@@ -795,7 +797,7 @@ document.addEventListener('click',function(e){
       var rec=dayRec(k,true),sc=Object.assign({},rec.scores||{});
       if(sc[p]===v)delete sc[p];else sc[p]=v;
       Store.update('days',k,{scores:sc});
-      render();break;
+      render(true);break;
     }
 
     /* habits */
