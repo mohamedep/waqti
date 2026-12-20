@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-20 14:41';</script>
+<script>var BUILD='2026-12-20 17:46';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -624,7 +624,6 @@ function dueLabel(k){
 }
 function taskCard(t){
   var pr=t.priority||0,chips='';
-  if(pr)chips+='<span class="chip" style="background:#f3f5f8;color:#3d4b5c"><span class="pflag p'+pr+'">'+ICON.flag+'</span>'+PRI_SHORT[pr]+'</span>';
   if(t.due)chips+='<span class="chip due">'+esc(dueLabel(t.due))+(t.dueTime?' '+esc(t.dueTime):'')+'</span>';
   (t.tags||[]).forEach(function(tg){chips+='<span class="chip tag">#'+esc(tg)+'</span>';});
   if(t.pinned)chips+='<span class="pin">'+ICON.pin+'</span>';
@@ -636,7 +635,7 @@ function taskCard(t){
   if(t.wontDo)chips+='<span class="chip" style="background:#fbeae7;color:#a8483f">مش هعملها</span>';
   return '<div class="icard">'+
     '<button class="tbox'+(t.done?' on':'')+'" data-act="toggle-task" data-id="'+t.id+'">'+(t.done?'✓':'')+'</button>'+
-    '<div class="imain"><div class="ittl'+((t.done||t.wontDo)?' done':'')+'">'+esc(t.text)+'</div>'+
+    '<div class="imain"><div class="ittl'+((t.done||t.wontDo)?' done':'')+'">'+(pr?'<span class="pflag p'+pr+'" title="'+esc(PRI_SHORT[pr]||'')+'" style="vertical-align:-2px;margin-inline-end:4px">'+ICON.flag+'</span>':'')+esc(t.text)+'</div>'+
       (t.desc?'<div class="idesc">'+esc(t.desc)+'</div>':'')+
       (chips?'<div class="chips">'+chips+'</div>':'')+'</div>'+
     '<button class="dots" data-act="task-menu" data-id="'+t.id+'">⋮</button></div>';
