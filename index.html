@@ -571,9 +571,15 @@ function taskCard(t){
   if(t.due)chips+='<span class="chip due">'+esc(dueLabel(t.due))+(t.dueTime?' '+esc(t.dueTime):'')+'</span>';
   (t.tags||[]).forEach(function(tg){chips+='<span class="chip tag">#'+esc(tg)+'</span>';});
   if(t.pinned)chips+='<span class="pin">'+ICON.pin+'</span>';
+  var ck=t.check||[];
+  if(ck.length){
+    var dn=ck.filter(function(c){return c.done;}).length;
+    chips+='<span class="chip">'+dn+'/'+ck.length+'</span>';
+  }
+  if(t.wontDo)chips+='<span class="chip" style="background:#fbeae7;color:#a8483f">مش هعملها</span>';
   return '<div class="icard">'+
     '<button class="tbox'+(t.done?' on':'')+'" data-act="toggle-task" data-id="'+t.id+'">'+(t.done?'✓':'')+'</button>'+
-    '<div class="imain"><div class="ittl'+(t.done?' done':'')+'">'+esc(t.text)+'</div>'+
+    '<div class="imain"><div class="ittl'+((t.done||t.wontDo)?' done':'')+'">'+esc(t.text)+'</div>'+
       (t.desc?'<div class="idesc">'+esc(t.desc)+'</div>':'')+
       (chips?'<div class="chips">'+chips+'</div>':'')+'</div>'+
     '<button class="dots" data-act="task-menu" data-id="'+t.id+'">⋮</button></div>';
@@ -879,6 +885,17 @@ function renderTaskSheet(){
     (secName?'<div class="hint" style="margin-bottom:10px">في قسم: '+esc(secName)+'</div>':'')+
     '<div class="field"><label>المهمة</label><textarea class="inp" data-field="text" placeholder="اكتب المهمة" autofocus>'+esc(t.text)+'</textarea></div>'+
     '<div class="field"><label>وصف (اختياري)</label><textarea class="inp" data-field="desc" placeholder="تفاصيل تظهر تحت المهمة">'+esc(t.desc||'')+'</textarea></div>'+
+    (function(){
+      var ck=t.check||[];
+      var dn=ck.filter(function(c){return c.done;}).length;
+      return '<div class="field"><label>عناصر تحقق'+(ck.length?' ('+dn+'/'+ck.length+')':'')+'</label>'+
+        (ck.length?'<div class="chips" style="margin-top:0">'+ck.map(function(c,i){
+          return '<span class="chip'+(c.done?'':'')+'"><button data-act="ts-check-toggle" data-i="'+i+'" style="font-weight:700">'+(c.done?'✓ ':'○ ')+'</button>'+esc(c.text)+
+            ' <button data-act="ts-check-del" data-i="'+i+'" style="font-weight:700">✕</button></span>';
+        }).join('')+'</div>':'<div class="muted" style="font-size:12px">مفيش عناصر</div>')+
+        '<div class="row2" style="margin-top:8px"><input class="inp" data-field="newCheck" placeholder="عنصر جديد" style="flex:1">'+
+        '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="ts-check-add">أضف</button></div></div>';
+    })()+
     '<div class="field"><label>التاريخ</label><div class="mini">'+
       [['','بدون'],[tk,'النهاردة'],[tm,'بكرة'],[ta,'بعد بكرة']].map(function(x){
         return '<button class="'+((t.due||'')===x[0]?'on':'')+'" data-act="ts-due" data-d="'+x[0]+'">'+x[1]+'</button>';
@@ -1054,6 +1071,7 @@ function openTaskMenu(id){
       '<button data-act="task-due" data-id="'+id+'" data-d="'+tm+'">بكرة</button>'+
       '<button data-act="task-due" data-id="'+id+'" data-d="">بدون</button>'+
     '</div></div>'+
+    '<button class="opt" data-act="task-wontdo" data-id="'+id+'"><span style="flex:1">'+(t.wontDo?'رجّعها':'مش هعملها')+'</span>'+ico('check')+'</button>'+
     '<button class="opt" data-act="del-task" data-id="'+id+'"><span style="flex:1">حذف</span>'+ico('trash')+'</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
@@ -1434,13 +1452,38 @@ document.addEventListener('click',function(e){
       var payload={text:txt,desc:(draft.desc||'').trim(),quadrant:draft.quadrant||'',
         priority:Number(draft.priority)||0,due:draft.due||'',dueTime:draft.dueTime||'',
         duration:Math.max(0,parseInt(draft.duration,10)||0),
-        reminders:(draft.reminders||[]).slice(),tags:tags,repeat:rr2};
+        reminders:(draft.reminders||[]).slice(),tags:tags,repeat:rr2,
+        check:(draft.check||[]).slice(),wontDo:!!draft.wontDo};
+      if(payload.check.length&&payload.check.every(function(c){return c.done;}))payload.done=true;
       if(draft.id)Store.update('tasks',draft.id,payload);
       else{payload.sectionId=draft.sectionId||'';payload.done=false;payload.created=todayKey();payload.order=Date.now();Store.add('tasks',payload);}
       if(payload.reminders.length&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(err){}}
       closeSheet();render(true);toast('اتحفظت');break;
     }
     case 'ts-due':{draft.due=t.dataset.d||'';renderTaskSheet();break;}
+    case 'ts-check-add':{
+      var cv=(draft.newCheck||'').trim();
+      if(!cv){toast('اكتب العنصر');return;}
+      var ck2=(draft.check||[]).slice();
+      ck2.push({id:'c'+Date.now(),text:cv,done:false});
+      draft.check=ck2;draft.newCheck='';renderTaskSheet();break;
+    }
+    case 'ts-check-del':{
+      var ck3=(draft.check||[]).slice();
+      ck3.splice(Number(t.dataset.i),1);
+      draft.check=ck3;renderTaskSheet();break;
+    }
+    case 'ts-check-toggle':{
+      var ck4=(draft.check||[]).slice();
+      var ci=Number(t.dataset.i);
+      if(ck4[ci])ck4[ci].done=!ck4[ci].done;
+      draft.check=ck4;renderTaskSheet();break;
+    }
+    case 'task-wontdo':{
+      var wt=Store.get('tasks',id);
+      if(wt)Store.update('tasks',id,{wontDo:!wt.wontDo});
+      closeSheet();render(true);break;
+    }
     case 'ts-pri':{draft.priority=Number(t.dataset.p)||0;renderTaskSheet();break;}
     case 'ts-rep':{var nr=Object.assign({},draft.repeat||{});nr.type=t.dataset.t;if(!nr.end)nr.end={type:'never'};draft.repeat=nr;renderTaskSheet();break;}
     case 'ts-rep-bycomp':{var nb=Object.assign({},draft.repeat||{});nb.byCompletion=!nb.byCompletion;draft.repeat=nb;renderTaskSheet();break;}
