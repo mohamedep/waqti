@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-20 21:41';</script>
+<script>var BUILD='2026-12-20 22:07';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -894,6 +894,77 @@ var GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M
 function googleBtnHtml(){
   return '<button class="gbtn" type="button" data-act="google-in"><span class="gbtn-g">'+GLOGO+'</span><span class="gbtn-t">تسجيل الدخول باستخدام Google</span></button>';
 }
+var bkText='';
+function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings'];}
+function backupJson(){
+  return JSON.stringify({app:'waqti',v:1,at:new Date().toISOString(),data:Store.readAll()},null,1);
+}
+function doExport(){
+  var txt=backupJson();
+  try{
+    if(window.AndroidAlarms&&window.AndroidAlarms.saveBackup){window.AndroidAlarms.saveBackup(txt);toast('اتحفظت في مجلد التنزيلات');return;}
+  }catch(e){}
+  try{
+    var blob=new Blob([txt],{type:'application/json'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='waqti-backup-'+todayKey()+'.json';
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){try{URL.revokeObjectURL(a.href);a.remove();}catch(e){}},1500);
+    toast('اتنزلت النسخة');
+  }catch(e){toast('التنزيل مش متاح هنا');}
+}
+function backupCounts(d){
+  var out=[];
+  var n1=(d.tasks||[]).length,n2=(d.habits||[]).length,n3=(d.days||[]).length,n4=(d.notes||[]).length,n5=(d.sections||[]).length;
+  if(n1)out.push(n1+' مهمة');
+  if(n2)out.push(n2+' عادة');
+  if(n5)out.push(n5+' قسم');
+  if(n3)out.push(n3+' يوم');
+  if(n4)out.push(n4+' ملاحظة');
+  return out.length?out.join(' · '):'فاضي';
+}
+function openImportSheet(){
+  openSheet('<div class="sheet-title">استيراد نسخة</div>'+
+    '<div class="hint" style="margin-bottom:10px">اختار ملف النسخة (JSON) اللي صدّرته من التطبيق.</div>'+
+    '<input type="file" id="bkfile" accept=".json,application/json" style="font-size:12px">'+
+    '<div class="row2 acts"><button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
+}
+function openImportChoice(){
+  var p=null;
+  try{p=JSON.parse(bkText);}catch(e){toast('الملف مش مقروء');return;}
+  var d=p&&p.data?p.data:p;
+  var cols=backupCols(),ok=false;
+  if(d&&typeof d==='object'){cols.forEach(function(c){if(Array.isArray(d[c])&&d[c].length)ok=true;});}
+  if(!ok){toast('الملف فاضي أو مش نسخة من التطبيق');return;}
+  bkParsed=d;
+  openSheet('<div class="sheet-title">الملف فيه</div>'+
+    '<div class="hint" style="margin-bottom:12px">'+esc(backupCounts(d))+'</div>'+
+    '<button class="choice" data-act="bk-merge"><b>دمج مع الموجود</b><span>يضيف اللي مش موجود بس، ومفيش حاجة عندك تتمسح</span></button>'+
+    '<button class="choice" data-act="bk-replace"><b>استبدال كل البيانات</b><span>يمسح اللي على الجهاز ويستخدم اللي في الملف</span></button>'+
+    '<div class="hint" style="margin:6px 0 10px">لو مش متأكد، اعمل تصدير الأول وبعدين استبدل.</div>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
+}
+function applyImport(mode){
+  var d=bkParsed;if(!d){toast('مفيش ملف');return;}
+  var cols=backupCols(),cur=Store.readAll(),next={};
+  if(mode==='replace'){
+    cols.forEach(function(c){next[c]=Array.isArray(d[c])?d[c]:[];});
+  }else{
+    cols.forEach(function(c){
+      var base=(cur[c]||[]).slice(),seen={};
+      base.forEach(function(x){if(x&&x.id)seen[x.id]=1;});
+      (Array.isArray(d[c])?d[c]:[]).forEach(function(x){if(x&&x.id&&!seen[x.id]){base.push(x);seen[x.id]=1;}});
+      next[c]=base;
+    });
+  }
+  Store.writeAll(next);
+  bkText='';bkParsed=null;
+  closeSheet();render();
+  toast(mode==='replace'?'اتستبدلت البيانات':'اتدمجت البيانات');
+}
+var bkParsed=null;
+
 function acctCardHtml(){
   var a=acctGet();
   if(a){
@@ -958,6 +1029,13 @@ function viewSettings(){
     }).join('')+'</div></div>';
   out+='<div class="srow"><span class="srow-l">تذكير افتراضي</span><input class="inp" type="time" style="width:110px" data-act="none" onchange="document.dispatchEvent(new CustomEvent(\'defrem\',{detail:this.value}))" value="'+(ip.defRem||'')+'"></div>';
   out+='</div>';
+  out+='<div class="gtitle">نسخة احتياطية</div><div class="card">'+
+    '<div class="srow"><span class="srow-l">تصدير بياناتك<span class="srow-s">ملف JSON فيه كل حاجة</span></span>'+
+      '<button class="editbtn" data-act="bk-export">تصدير</button></div>'+
+    '<div class="srow"><span class="srow-l">استرجاع من ملف<span class="srow-s">استبدال أو دمج</span></span>'+
+      '<button class="editbtn" data-act="bk-import">استيراد</button></div>'+
+    '<div class="hint" style="margin-top:2px">النسخة بتنفع تنقل بياناتك من المتصفح للتطبيق، أو تحتفظ بيها لو غيّرت الموبايل.</div>'+
+  '</div>';
   out+='<div class="hint" style="text-align:center;margin:18px 0 6px;font-size:11px">النسخة '+BUILD+'</div>';
   out+='<div class="gtitle">الصوت</div><div class="card"><div class="srow">'+
     '<span class="srow-l">صوت التعليم<span class="srow-s">تن قصير لما تحدد حاجة إنها تمت</span></span>'+
@@ -1660,6 +1738,14 @@ document.addEventListener('input',onField);
 document.addEventListener('defrem',function(e){savePrefs({defRem:e.detail||''});});
 document.addEventListener('change',function(e){
   var f=e.target;
+  if(f&&f.id==='bkfile'&&f.files&&f.files[0]){
+    var bf=f.files[0];
+    if(bf.size>8000000){toast('الملف كبير أوي');return;}
+    var br=new FileReader();
+    br.onload=function(){bkText=String(br.result||'');openImportChoice();};
+    br.readAsText(bf);
+    return;
+  }
   if(!f||f.id!=='tsfile'||!f.files||!f.files[0])return;
   var file=f.files[0];
   if(file.size>1500000){toast('الملف كبير — أقصى حاجة ١.٥ ميجا');return;}
@@ -1709,6 +1795,10 @@ document.addEventListener('click',function(e){
   switch(a){
     case 'tab': state.tab=t.dataset.tab;render();break;
     case 'google-in': startSignIn();break;
+    case 'bk-export': doExport();break;
+    case 'bk-import': openImportSheet();break;
+    case 'bk-merge': applyImport('merge');break;
+    case 'bk-replace': applyImport('replace');break;
     case 'acct-out':{
       try{if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect();}catch(err){}
       acctSet(null);render();toast('اتسجّل خروج');break;
