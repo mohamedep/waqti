@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-20 17:48';</script>
+<script>var BUILD='2026-12-20 18:03';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -201,7 +201,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .chip.tag{background:#eef2f7;color:#4a5568}
 .pflag{display:inline-flex;width:14px;height:14px}
 .pflag svg{width:14px;height:14px}
-.pflag.p4{color:#cf4b41}.pflag.p3{color:#3f9b62}.pflag.p2{color:#5b7fa6}.pflag.p1{color:#9aa3ad}.pflag.p0{color:#c9ced6}
+.pflag.p4{color:#c0392b}.pflag.p3{color:#2f855a}.pflag.p2{color:#c9971a}.pflag.p1{color:#5c6672}.pflag.p0{color:#c9ced6}
 .pin{display:inline-flex;width:14px;height:14px;color:var(--gold-d)}
 .pin svg{width:14px;height:14px}
 .selbar{position:fixed;inset-inline:0;bottom:64px;max-width:520px;margin:0 auto;background:var(--pri);color:#fff;display:flex;gap:6px;padding:8px 10px;z-index:30;border-radius:14px 14px 0 0;flex-wrap:wrap;justify-content:space-between}
@@ -624,6 +624,10 @@ function dueLabel(k){
 }
 function taskCard(t){
   var pr=t.priority||0,chips='';
+  var PRC={4:['#fdecea','#c0392b'],3:['#e9f6ee','#2f855a'],2:['#fdf4e0','#9a6b12'],1:['#eef0f3','#5c6672'],0:['#ffffff','#6b7280']};
+  if(pr||pr===0){var pc=PRC[pr]||PRC[0];
+    chips+='<span class="chip pri" style="background:'+pc[0]+';color:'+pc[1]+';border:1px solid '+(pr===0?'var(--line)':pc[1]+'33')+'">'+(pr?'<span class="pflag p'+pr+'" style="vertical-align:-2px;margin-inline-end:4px">'+ICON.flag+'</span>':'')+PRI_SHORT[pr]+'</span>';
+  }
   if(t.due)chips+='<span class="chip due">'+esc(dueLabel(t.due))+(t.dueTime?' '+esc(t.dueTime):'')+'</span>';
   (t.tags||[]).forEach(function(tg){chips+='<span class="chip tag">#'+esc(tg)+'</span>';});
   if(t.pinned)chips+='<span class="pin">'+ICON.pin+'</span>';
@@ -635,7 +639,7 @@ function taskCard(t){
   if(t.wontDo)chips+='<span class="chip" style="background:#fbeae7;color:#a8483f">مش هعملها</span>';
   return '<div class="icard">'+
     '<button class="tbox'+(t.done?' on':'')+'" data-act="toggle-task" data-id="'+t.id+'">'+(t.done?'✓':'')+'</button>'+
-    '<div class="imain"><div class="ittl'+((t.done||t.wontDo)?' done':'')+'">'+(pr?'<span class="pflag p'+pr+'" title="'+esc(PRI_SHORT[pr]||'')+'" style="vertical-align:-2px;margin-inline-end:4px">'+ICON.flag+'</span>':'')+esc(t.text)+'</div>'+
+    '<div class="imain"><div class="ittl'+((t.done||t.wontDo)?' done':'')+'">'+esc(t.text)+'</div>'+
       (t.desc?'<div class="idesc">'+esc(t.desc)+'</div>':'')+
       (chips?'<div class="chips">'+chips+'</div>':'')+'</div>'+
     '<button class="dots" data-act="task-menu" data-id="'+t.id+'">⋮</button></div>';
