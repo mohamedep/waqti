@@ -580,8 +580,28 @@ function viewSettings(){
 }
 
 /* ============ sheets ============ */
-function openSheet(html){el('sheet-root').innerHTML='<div class="backdrop" data-act="sheet-close"><div class="sheet">'+html+'</div></div>';}
-function closeSheet(){el('sheet-root').innerHTML='';draft=null;}
+var sheetOpen=false,backSkip=false;
+function openSheet(html){
+  el('sheet-root').innerHTML='<div class="backdrop" data-act="sheet-close"><div class="sheet">'+html+'</div></div>';
+  sheetOpen=true;
+  try{history.pushState({sheet:1},'');}catch(e){}
+}
+function closeSheetNow(){el('sheet-root').innerHTML='';draft=null;sheetOpen=false;}
+function closeSheet(){
+  closeSheetNow();
+  if(history.state&&history.state.sheet){backSkip=true;try{history.back();}catch(e){backSkip=false;}}
+}
+/* الرجوع خطوة واحدة: الشيت الأول، وبعده التاب الأساسي */
+window.addEventListener('popstate',function(){
+  if(backSkip){backSkip=false;return;}
+  if(sheetOpen){closeSheetNow();return;}
+  if(state.tab!=='prayers'){state.tab='prayers';render();return;}
+});
+window.AndroidBack=function(){
+  if(sheetOpen){closeSheet();return true;}
+  if(state.tab!=='prayers'){state.tab='prayers';render();return true;}
+  return false;
+};
 
 function openInboxAdd(){
   openSheet('<div class="sheet-title">تحب تضيف إيه؟</div>'+
