@@ -319,7 +319,7 @@ var Store=(function(){
 
 /* ============ app state ============ */
 var state={tab:'prayers',date:todayKey(),period:'w',inboxDoneOpen:false,sort:'due',sortDir:1,group:'none',sel:null,notesOpen:false};
-var draft=null;
+var draft=null,afterNewSection=false;
 
 /* day record helpers (prayer scores live on one record per day) */
 function dayRec(k,create){
@@ -897,6 +897,17 @@ function openTaskSectionPicker(){
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
 
+function openSectionsPanel(){
+  var secs=Store.readAll().sections||[];
+  var cur=(draft&&draft.sectionId)||'';
+  openSheet('<div class="sheet-title">الأقسام</div>'+
+    '<button class="opt" data-act="pick-section" data-sec=""><span style="flex:1">صندوق الوارد</span>'+(cur===''?ico('check'):'')+'</button>'+
+    secs.map(function(sc){
+      return '<button class="opt" data-act="pick-section" data-sec="'+sc.id+'"><span style="flex:1">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'</span>'+(cur===sc.id?ico('check'):'')+'</button>';
+    }).join('')+
+    '<button class="opt" data-act="sec-new" style="color:var(--gold-d)"><span style="flex:1">+ قسم جديد</span></button>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
+}
 function openTaskSheet(sectionId,existing){
   var t=existing?JSON.parse(JSON.stringify(existing))
     :{id:null,text:'',desc:'',quadrant:'',sectionId:sectionId||'',priority:0,due:'',dueTime:'',duration:0,reminders:[],tags:[],repeat:null};
@@ -944,7 +955,7 @@ function openTaskDate(){
 }
 function afterTaskField(){if(draft&&draft.taskDate)renderTaskDate();else renderTaskSheet();}
 function renderTaskDate(){
-  var t=draft,r=t.repeat||{type:'none'},tab=t.dateTab||'date';
+  var t=draft,r=t.repeat||{type:'none'},tab=t.dateTab||'date',op=t.dateOpen||'';
   var chips=[['today','اليوم'],['tomorrow','غدا'],['monday','الاثنين القادم'],['evening','اليوم المساء']];
   var body='';
   if(tab==='date'){
@@ -953,18 +964,13 @@ function renderTaskDate(){
         return '<button data-act="ts-chip" data-c="'+c[0]+'">'+c[1]+'</button>';
       }).join('')+'</div>';
   }else{
-    body='<div class="row2"><div class="field" style="flex:1"><label>المدة (دقايق)</label><input class="inp" type="number" min="0" max="600" data-field="duration" value="'+(t.duration||0)+'"></div>'+
-      '<div class="field" style="flex:1"><label>الوقت</label><input class="inp" type="time" data-field="dueTime" value="'+(t.dueTime||'')+'"></div></div>';
+    body='<div class="field" style="margin-top:6px"><label>المدة (دقايق)</label><input class="inp" type="number" min="0" max="600" data-field="duration" value="'+(t.duration||0)+'"></div>';
   }
   var rems=(t.reminders||[]);
-  openSheet('<div class="sheet-title">الموعد</div>'+
-    '<div class="mini" style="margin-bottom:10px">'+
-      '<button class="'+(tab==='date'?'on':'')+'" data-act="ts-tab" data-t="date">تاريخ</button>'+
-      '<button class="'+(tab==='dur'?'on':'')+'" data-act="ts-tab" data-t="dur">مدة زمنية</button>'+
-    '</div>'+
-    body+
-    '<div class="field" style="margin-top:12px"><label>الوقت</label><input class="inp" type="time" data-field="dueTime" value="'+(t.dueTime||'')+'"></div>'+
-    '<div class="field"><label>تذكير</label>'+
+  var timeRow='<button class="opt" data-act="ts-open" data-k="time"><span style="flex:1">الوقت</span><span class="muted" style="font-size:12px">'+(t.dueTime?esc(t.dueTime):'لا شيء')+'</span></button>'+
+    (op==='time'?'<div class="field" style="margin-top:-2px"><input class="inp" type="time" data-field="dueTime" value="'+(t.dueTime||'')+'"></div>':'');
+  var remRow='<button class="opt" data-act="ts-open" data-k="rem"><span style="flex:1">تذكير</span><span class="muted" style="font-size:12px">'+(rems.length?esc(rems.join('، ')):'لا شيء')+'</span></button>'+
+    (op==='rem'?'<div class="field" style="margin-top:-2px">'+
       '<div class="chips" style="margin-top:0">'+(rems.length?rems.map(function(x,k){
         return '<span class="chip due">'+esc(x)+' <button data-act="ts-rem-del" data-i="'+k+'" style="font-weight:700">✕</button></span>';
       }).join(''):'<span class="muted" style="font-size:12px">مفيش</span>')+'</div>'+
@@ -973,13 +979,22 @@ function renderTaskDate(){
         '<button data-act="ts-rem-quick" data-o="-10">10 د</button>'+
         '<button data-act="ts-rem-quick" data-o="-30">30 د</button>'+
         '<button data-act="ts-rem-quick" data-o="-60">ساعة</button>'+
-      '</div></div>'+
-    '<div class="field"><label>تكرار</label><div class="mini">'+
+      '</div></div>':'');
+  var repTxt=(r.type&&r.type!=='none')?({daily:'يومي',weekly:'أسبوعي',monthly:'شهري',yearly:'سنوي'}[r.type]+(r.byCompletion?' · حسب الإنجاز':'')):'لا شيء';
+  var repRow='<button class="opt" data-act="ts-open" data-k="rep"><span style="flex:1">تكرار</span><span class="muted" style="font-size:12px">'+esc(repTxt)+'</span></button>'+
+    (op==='rep'?'<div class="field" style="margin-top:-2px"><div class="mini">'+
       [['none','بدون'],['daily','يومي'],['weekly','أسبوعي'],['monthly','شهري'],['yearly','سنوي']].map(function(x){
         return '<button class="'+((r.type||'none')===x[0]?'on':'')+'" data-act="ts-rep" data-t="'+x[0]+'">'+x[1]+'</button>';
       }).join('')+'</div>'+
       ((r.type&&r.type!=='none')?'<div class="mini" style="margin-top:8px"><button class="'+(r.byCompletion?'on':'')+'" data-act="ts-rep-bycomp">'+(r.byCompletion?'✓ ':'')+'حسب تاريخ الإنجاز</button></div>':'')+
+    '</div>':'');
+  openSheet('<div class="sheet-title">الموعد</div>'+
+    '<div class="mini" style="margin-bottom:10px">'+
+      '<button class="'+(tab==='date'?'on':'')+'" data-act="ts-tab" data-t="date">تاريخ</button>'+
+      '<button class="'+(tab==='dur'?'on':'')+'" data-act="ts-tab" data-t="dur">مدة زمنية</button>'+
     '</div>'+
+    body+
+    '<div style="margin-top:12px">'+timeRow+remRow+repRow+'</div>'+
     '<div class="row2 acts"><button class="btn" data-act="ts-date-done">تم</button>'+
     '<button class="btn sec" data-act="ts-date-clear">مسح الموعد</button></div>');
 }
@@ -1020,6 +1035,8 @@ function renderTaskSheet(){
         '<div class="row2" style="margin-top:8px"><input class="inp" data-field="newCheck" placeholder="عنصر جديد" style="flex:1">'+
         '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="ts-check-add">أضف</button></div></div>';
     })()+
+    '<div class="field"><label>القسم</label>'+
+      '<button class="opt" data-act="ts-sections"><span style="flex:1">'+esc(secName||'صندوق الوارد')+'</span>'+ico('plus')+'</button></div>'+
     '<div class="field"><label>الموعد</label>'+
       '<button class="opt" data-act="ts-date"><span style="flex:1">'+esc(dueSummary(t))+'</span>'+ico('cal')+'</button></div>'+
     '<div class="field"><label>الأولوية</label><div class="mini">'+
@@ -1656,6 +1673,7 @@ document.addEventListener('click',function(e){
       var n=(draft.name||'').trim();
       if(!n){toast('اكتب اسم القسم');return;}
       Store.add('sections',{name:n,collapsed:false});
+      if(afterNewSection){afterNewSection=false;openSectionsPanel();toast('اتضاف القسم');break;}
       closeSheet();render();toast('اتضاف القسم');break;
     }
     case 'toggle-sec':{
@@ -1686,7 +1704,11 @@ document.addEventListener('click',function(e){
       closeSheet();render(true);toast('اتحفظت');break;
     }
     case 'ts-date': openTaskDate();break;
-    case 'ts-tab':{draft.dateTab=t.dataset.t;renderTaskDate();break;}
+    case 'ts-sections': openSectionsPanel();break;
+    case 'pick-section':{draft.sectionId=t.dataset.sec||'';renderTaskSheet();break;}
+    case 'sec-new':{afterNewSection=true;openNewSection();break;}
+    case 'ts-tab':{draft.dateTab=t.dataset.t;draft.dateOpen='';renderTaskDate();break;}
+    case 'ts-open':{var k2=t.dataset.k;draft.dateOpen=(draft.dateOpen===k2?'':k2);renderTaskDate();break;}
     case 'ts-cal':{draft.due=t.dataset.d||'';renderTaskDate();break;}
     case 'ts-chip':{
       var c2=t.dataset.c;
