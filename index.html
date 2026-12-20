@@ -693,6 +693,26 @@ function viewInbox(){
     out+='<button class="donehead" data-act="toggle-inbox-done"><span class="chev">'+(state.inboxDoneOpen?'▾':'▸')+'</span><span style="flex:1">تم</span><span class="cntc">'+done.length+'</span></button>';
     if(state.inboxDoneOpen)out+=done.map(taskCard).join('');
   }
+  if(!state.listId){
+    var secs=Store.readAll().sections||[];
+    secs.forEach(function(sc){
+      var items=tasks.filter(function(t){return t.sectionId===sc.id;});
+      var o=items.filter(function(t){return !t.done;}).length;
+      out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
+        '<button class="chev" data-act="toggle-sec" data-id="'+sc.id+'">'+(sc.collapsed?'▸':'▾')+'</button>'+
+        '<button style="flex:1;text-align:right;font-weight:700" data-act="toggle-sec" data-id="'+sc.id+'">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'</button>'+
+        '<span class="cntc">'+o+'</span>'+
+        '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" aria-label="مهمة جديدة">+</button></div>';
+      if(!sc.collapsed){
+        if(!items.length){
+          out+='<div class="muted" style="font-size:12px;padding:6px 2px">مفيش حاجة في القسم ده</div>';
+        }else{
+          out+=items.map(function(t){return taskCard(t);}).join('');
+        }
+      }
+      out+='</div>';
+    });
+  }
   if(state.sel&&state.sel.on){
     out+='<div class="selbar"><span style="font-size:12px;font-weight:700">اتحدد '+state.sel.ids.length+'</span>'+
       '<button data-act="sel-done">إنجاز</button><button data-act="sel-due">تاريخ</button>'+
