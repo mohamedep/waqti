@@ -910,6 +910,24 @@ function openHabitMenu(id){
     '<button class="opt" data-act="del-habit" data-id="'+id+'"><span style="flex:1">حذف</span>'+ico('trash')+'</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
+function repeatNextTask(t){
+  if(!t||!t.repeat||!t.repeat.type||t.repeat.type==='none')return null;
+  var base=t.repeat.byCompletion?todayKey():(t.due||todayKey());
+  var d=parseKey(base);
+  if(t.repeat.type==='daily')d=addDays(d,1);
+  else if(t.repeat.type==='weekly')d=addDays(d,7);
+  else if(t.repeat.type==='monthly')d=new Date(d.getFullYear(),d.getMonth()+1,d.getDate());
+  else if(t.repeat.type==='yearly')d=new Date(d.getFullYear()+1,d.getMonth(),d.getDate());
+  else return null;
+  var nk=keyOf(d),end=t.repeat.end||{type:'never'};
+  if(end.type==='date'&&end.date&&nk>end.date)return null;
+  if(end.type==='count'&&(end.count||0)<=0)return null;
+  var c=JSON.parse(JSON.stringify(t));
+  delete c.id;
+  c.due=nk;c.done=false;c.created=todayKey();c.order=Date.now();
+  if(end.type==='count')c.repeat.end.count=(end.count||1)-1;
+  return c;
+}
 function quickAddInbox(){
   var inp=el('cinbox');
   var v=((inp&&inp.value)||'').trim();
@@ -1317,7 +1335,16 @@ document.addEventListener('click',function(e){
     case 'task-menu': openTaskMenu(id);break;
     case 'toggle-task':{
       var tk=Store.get('tasks',id);
-      if(tk){var wasDone=!!tk.done;Store.update('tasks',id,{done:!wasDone});if(!wasDone)playTick();render(true);}
+      if(tk){
+        var wasDone=!!tk.done;
+        Store.update('tasks',id,{done:!wasDone});
+        if(!wasDone){
+          playTick();
+          var nx2=repeatNextTask(tk);
+          if(nx2)Store.add('tasks',nx2);
+        }
+        render(true);
+      }
       break;
     }
     case 'del-task': openConfirm('tasks',id,'المهمة');break;
