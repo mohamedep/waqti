@@ -133,7 +133,11 @@ h1,h2,h3,p{margin:0}
 .gadd{width:30px;height:30px;border-radius:50%;background:var(--gold-l);color:var(--pri);font-size:18px;line-height:1;display:grid;place-items:center;flex:none}
 .gitem{display:flex;align-items:center;gap:10px;padding:10px 0}
 .gitem+.gitem{border-top:1px solid var(--line)}
-.giname{flex:1;min-width:0;font-size:14px;font-weight:600}
+.giname{font-size:14px;font-weight:600}
+.gmain{flex:1;min-width:0}
+.gdesc{font-size:11.5px;color:var(--muted);margin-top:1px}
+.hdesc{font-size:11.5px;color:var(--muted);margin-top:1px}
+.tdesc{font-size:11.5px;color:var(--muted);margin-top:1px}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
 .srow:last-child{border-bottom:0}
 .srow-l{font-weight:600;font-size:15px}
@@ -441,7 +445,7 @@ function customBlock(k){
       out+=items.map(function(it){
         var cnt=logCount(k,it.id),gl=itemGoal(it),on=cnt>=gl;
         return '<div class="gitem"><button class="chk'+(on?' on':'')+'" data-act="check-item" data-id="'+it.id+'">'+(on?'✓':'')+'</button>'+
-          '<span class="giname">'+esc(it.name)+(gl>1?' <span class="muted" style="font-size:11px">'+cnt+'/'+gl+'</span>':'')+'</span>'+
+          '<div class="gmain"><span class="giname">'+esc(it.name)+(gl>1?' <span class="muted" style="font-size:11px">'+cnt+'/'+gl+'</span>':'')+'</span>'+(it.desc?'<div class="gdesc">'+esc(it.desc)+'</div>':'')+'</div>'+
           '<button class="dots" data-act="item-menu" data-id="'+it.id+'">⋮</button></div>';
       }).join('');
     }
@@ -498,7 +502,7 @@ function habitRow(h,k){
   if(h.repeat&&h.repeat.type==='weekly')sub+=' · '+weekDone(h,k)+'/'+h.repeat.count+' هذا الأسبوع';
   if(goal>1)sub+=' · '+count+'/'+goal;
   return '<div class="hrow"><div class="hicon">'+esc(h.icon||'✓')+'</div>'+
-    '<div class="hmain"><div class="hname">'+esc(h.name)+'</div><div class="hsub">'+esc(sub)+'</div></div>'+
+    '<div class="hmain"><div class="hname">'+esc(h.name)+'</div>'+(h.desc?'<div class="hdesc">'+esc(h.desc)+'</div>':'')+'<div class="hsub">'+esc(sub)+'</div></div>'+
     '<button class="chk'+(done?' on':'')+'" data-act="check-habit" data-id="'+h.id+'">'+(done?'✓':'')+'</button>'+
     '<button class="dots" data-act="habit-menu" data-id="'+h.id+'">⋮</button></div>';
 }
@@ -546,7 +550,7 @@ function viewInbox(){
       }else{
         out+=items.map(function(t){
           return '<div class="trow"><button class="tbox'+(t.done?' on':'')+'" data-act="toggle-task" data-id="'+t.id+'">'+(t.done?'✓':'')+'</button>'+
-            '<div class="ttxt'+(t.done?' done':'')+'">'+esc(t.text)+'</div>'+
+            '<div class="ttxt'+(t.done?' done':'')+'">'+esc(t.text)+(t.desc?'<div class="tdesc">'+esc(t.desc)+'</div>':'')+'</div>'+
             (t.quadrant?'<span class="qbadge '+t.quadrant+'">'+QUAD[t.quadrant]+'</span>':'')+
             '<button class="dots" data-act="task-menu" data-id="'+t.id+'">⋮</button></div>';
         }).join('');
@@ -710,13 +714,14 @@ function openTaskSectionPicker(){
 }
 
 function openTaskSheet(sectionId,existing){
-  var t=existing?JSON.parse(JSON.stringify(existing)):{id:null,text:'',quadrant:'',sectionId:sectionId||''};
+  var t=existing?JSON.parse(JSON.stringify(existing)):{id:null,text:'',desc:'',quadrant:'',sectionId:sectionId||''};
   draft=t;
   var secs=Store.readAll().sections;
   var secName=(secs.filter(function(s){return s.id===t.sectionId;})[0]||{}).name||'';
   openSheet('<div class="sheet-title">'+(existing?'تعديل مهمة':'مهمة جديدة')+'</div>'+
     (secName?'<div class="hint" style="margin-bottom:10px">في قسم: '+esc(secName)+'</div>':'')+
     '<div class="field"><label>المهمة</label><textarea class="inp" data-field="text" placeholder="اكتب المهمة" autofocus>'+esc(t.text)+'</textarea></div>'+
+    '<div class="field"><label>وصف (اختياري)</label><textarea class="inp" data-field="desc" placeholder="تفاصيل تظهر تحت المهمة">'+esc(t.desc||'')+'</textarea></div>'+
     '<div class="field"><label>المربع (اختياري)</label><div class="mini" id="quads">'+
       Object.keys(QUAD).map(function(q){return '<button class="'+(t.quadrant===q?'on':'')+'" data-act="quad" data-q="'+q+'">'+QUAD[q]+'</button>';}).join('')+
       '<button class="'+(t.quadrant?'':'on')+'" data-act="quad" data-q="">بدون</button></div></div>'+
@@ -749,11 +754,17 @@ function repeatPickerHTML(r){
       return '<button class="'+(r.type===x[0]?'on':'')+'" data-act="rep" data-t="'+x[0]+'">'+x[1]+'</button>';
     }).join('')+'</div><div style="height:8px"></div>'+repeatBlockHTML(r)+'</div>';
 }
-function rerenderRepeat(){if(draft&&draft.mode==='irep')renderItemRepeat();else renderHabitEditor();}
+function rerenderRepeat(){
+  if(!draft)return;
+  if(draft.mode==='irep')renderItemRepeat();
+  else if(draft.mode==='gitem')renderItemSheet();
+  else renderHabitEditor();
+}
 function renderHabitEditor(){
   var d=draft,r=d.repeat,secs=Store.readAll().sections;
   openSheet('<div class="sheet-title">'+(d.id?'تعديل العادة':'عادة جديدة')+'</div>'+
     '<div class="field"><label>الاسم</label><input class="inp" data-field="name" value="'+esc(d.name)+'" placeholder="مثال: أذكار الصباح"></div>'+
+    '<div class="field"><label>وصف (اختياري)</label><textarea class="inp" data-field="desc" placeholder="تفاصيل تظهر تحت الاسم">'+esc(d.desc||'')+'</textarea></div>'+
     '<div class="field"><label>الأيقونة</label><div class="icons">'+
       ICONS.map(function(ic){return '<button class="'+(d.icon===ic?'on':'')+'" data-act="icon" data-i="'+ic+'">'+ic+'</button>';}).join('')+'</div></div>'+
     repeatPickerHTML(r)+
@@ -806,14 +817,22 @@ function openGroupSheet(existing){
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
 function openGroupItemSheet(gid,existing){
-  draft={id:existing?existing.id:null,groupId:gid,name:existing?existing.name:'',mode:'name'};
+  var it=existing||null,r=it?itemRepeat(it):{type:'daily',days:[0,1,2,3,4,5,6]};
+  draft={id:it?it.id:null,groupId:gid,name:it?it.name:'',mode:'gitem',
+    repeat:{type:r.type,days:(r.days||[0,1,2,3,4,5,6]).slice(),count:r.count||3,every:r.every||2},
+    goal:it?itemGoal(it):1,reminder:(it&&it.reminder)||'',quote:(it&&it.quote)||'',desc:(it&&it.desc)||''};
   renderItemSheet();
 }
 function renderItemSheet(){
-  var d=draft,g=Store.get('groups',d.groupId);
-  openSheet('<div class="sheet-title">'+(d.id?'تعديل الاسم':'عنصر جديد')+'</div>'+
+  var d=draft,g=Store.get('groups',d.groupId),r=d.repeat||{type:'daily',days:[0,1,2,3,4,5,6]};
+  openSheet('<div class="sheet-title">'+(d.id?'تعديل العنصر':'عنصر جديد')+'</div>'+
     (g?'<div class="hint" style="margin-bottom:10px">في قسم: '+esc(g.name)+'</div>':'')+
     '<div class="field"><label>اسم العنصر</label><input class="inp" data-field="name" value="'+esc(d.name)+'" placeholder="مثال: أذكار الصباح" autofocus></div>'+
+    '<div class="field"><label>وصف (اختياري)</label><textarea class="inp" data-field="desc" placeholder="تفاصيل تظهر تحت الاسم">'+esc(d.desc||'')+'</textarea></div>'+
+    repeatPickerHTML(r)+
+    '<div class="field"><label>الهدف في اليوم</label><input class="inp" type="number" min="1" max="20" data-field="goal" value="'+(d.goal||1)+'"></div>'+
+    '<div class="field"><label>تذكير (اختياري)</label><input class="inp" type="time" data-field="reminder" value="'+esc(d.reminder||'')+'"></div>'+
+    '<div class="field"><label>اقتباس مع التذكير (اختياري)</label><input class="inp" data-field="quote" value="'+esc(d.quote||'')+'" placeholder="جملة تظهر مع التذكير"></div>'+
     '<div class="row2 acts"><button class="btn" data-act="save-gitem">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
@@ -828,7 +847,7 @@ function openGroupMenu(id){
 function openItemMenu(id){
   var it=Store.get('gitems',id);if(!it)return;
   openSheet('<div class="sheet-title">'+esc(it.name)+'</div>'+
-    '<button class="opt" data-act="edit-item" data-id="'+id+'"><span style="flex:1">تعديل الاسم</span>'+ico('pencil')+'</button>'+
+    '<button class="opt" data-act="edit-item" data-id="'+id+'"><span style="flex:1">تعديل</span>'+ico('pencil')+'</button>'+
     '<button class="opt" data-act="item-repeat" data-id="'+id+'"><span style="flex:1">التكرار</span><span class="muted" style="font-size:12px">'+esc(repeatShort(itemRepeat(it),itemGoal(it)))+'</span>'+ico('cal')+'</button>'+
     '<button class="opt" data-act="item-reminder" data-id="'+id+'"><span style="flex:1">تذكير</span><span class="muted" style="font-size:12px">'+(it.reminder?esc(it.reminder):'مفيش')+'</span>'+ico('bell')+'</button>'+
     '<button class="opt" data-act="del-item" data-id="'+id+'"><span style="flex:1">حذف العنصر</span>'+ico('trash')+'</button>'+
@@ -969,11 +988,18 @@ document.addEventListener('click',function(e){
       closeSheet();render();toast(draft.id?'اتعدل':'اتضاف');break;
     }
     case 'save-gitem':{
-      var iname=(draft.name||'').trim();
+      var dg=draft,iname=(dg.name||'').trim();
       if(!iname){toast('اكتب اسم العنصر');return;}
-      if(draft.id){Store.update('gitems',draft.id,{name:iname});}
-      else{Store.add('gitems',{name:iname,groupId:draft.groupId,order:Date.now(),days:[0,1,2,3,4,5,6],repeat:{type:'daily',days:[0,1,2,3,4,5,6]},goal:1,start:todayKey(),reminder:''});}
-      closeSheet();render();toast(draft.id?'اتعدل':'اتضاف');break;
+      var rep4=Object.assign({type:'daily',days:[0,1,2,3,4,5,6]},dg.repeat||{});
+      if(rep4.type==='weekly')rep4.count=Math.max(1,parseInt(dg.weekCount,10)||rep4.count||3);
+      if(rep4.type==='interval')rep4.every=Math.max(1,parseInt(dg.every,10)||rep4.every||2);
+      var pl={name:iname,repeat:rep4,days:(rep4.type==='daily'?(rep4.days||[]).slice().sort():[0,1,2,3,4,5,6]),
+        goal:Math.max(1,parseInt(dg.goal,10)||1),reminder:(dg.reminder||'').trim(),
+        quote:(dg.quote||'').trim(),desc:(dg.desc||'').trim()};
+      if(dg.id){Store.update('gitems',dg.id,pl);}
+      else{pl.groupId=dg.groupId;pl.order=Date.now();pl.start=todayKey();Store.add('gitems',pl);}
+      if(pl.reminder&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(err){}}
+      closeSheet();render(true);toast(dg.id?'اتعدل':'اتضاف');break;
     }
     case 'del-group': openConfirm('groups',id,'القسم');break;
     case 'del-item': openConfirm('gitems',id,'العنصر');break;
@@ -1047,7 +1073,7 @@ document.addEventListener('click',function(e){
       if(rep.type==='weekly')rep.count=Math.max(1,parseInt(d.weekCount,10)||rep.count||3);
       if(rep.type==='interval')rep.every=Math.max(1,parseInt(d.every,10)||rep.every||2);
       var payload={name:d.name.trim(),icon:d.icon||'✓',repeat:rep,goal:Math.max(1,parseInt(d.goal,10)||1),
-        start:d.start||todayKey(),sectionId:d.sectionId||'',reminder:d.reminder||'',quote:(d.quote||'').trim()};
+        start:d.start||todayKey(),sectionId:d.sectionId||'',reminder:d.reminder||'',quote:(d.quote||'').trim(),desc:(d.desc||'').trim()};
       if(d.id)Store.update('habits',d.id,payload);else Store.add('habits',payload);
       if(payload.reminder&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(err){}}
       closeSheet();render();toast(d.id?'اتعدلت':'اتضافت');break;
@@ -1073,8 +1099,9 @@ document.addEventListener('click',function(e){
     case 'save-task':{
       var txt=(draft.text||'').trim();
       if(!txt){toast('اكتب المهمة');return;}
-      if(draft.id)Store.update('tasks',draft.id,{text:txt,quadrant:draft.quadrant||''});
-      else Store.add('tasks',{text:txt,quadrant:draft.quadrant||'',sectionId:draft.sectionId,done:false,created:todayKey()});
+      var tdesc=(draft.desc||'').trim();
+      if(draft.id)Store.update('tasks',draft.id,{text:txt,desc:tdesc,quadrant:draft.quadrant||''});
+      else Store.add('tasks',{text:txt,desc:tdesc,quadrant:draft.quadrant||'',sectionId:draft.sectionId,done:false,created:todayKey()});
       closeSheet();render();toast('اتحفظت');break;
     }
     case 'edit-task': openTaskSheet(null,Store.get('tasks',id));break;
