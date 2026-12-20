@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="فيم أفنيت">
+<meta name="apple-mobile-web-app-title" content="فيمَ أفنيت؟">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>فيمَ أفنيت؟</title>
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -42,6 +42,9 @@ h1,h2,h3,p{margin:0}
 .appname{font-size:13px;font-weight:700;color:var(--muted);margin:4px 4px 8px;letter-spacing:.2px}
 .phead{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 12px}
 .phead h1{font-size:20px;font-weight:800;letter-spacing:-.2px;color:var(--pri)}
+.brand{display:flex;align-items:center;gap:8px}
+.brand img{width:30px;height:30px;border-radius:9px;display:block}
+.brand h1{font-size:19px;font-weight:800;letter-spacing:-.2px;color:var(--pri);margin:0}
 .plus{width:38px;height:38px;border-radius:50%;background:var(--pri);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 6px rgba(20,36,59,.28)}
 /* quote */
 .quote{background:linear-gradient(135deg,#14243b,#1e3450);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:12px;position:relative;cursor:pointer}
@@ -168,6 +171,11 @@ textarea.inp{min-height:76px;resize:vertical}
 .btn[disabled]{opacity:.5}
 .row2{display:flex;gap:8px}
 .sheet .row2.acts{position:sticky;bottom:0;background:#fff;padding-top:8px;margin-top:2px;z-index:3}
+.rmring{width:132px;height:132px;border-radius:50%;border:3px solid var(--gold-l);display:grid;place-items:center;margin:2px auto 14px}
+.rmico{width:66px;height:66px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:28px}
+.rmico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rmname{text-align:center;font-weight:800;font-size:17px;color:var(--pri);margin-bottom:4px}
+.rmquote{text-align:center;color:var(--muted);font-size:13px;margin-bottom:16px;min-height:18px}
 .choice{display:block;width:100%;text-align:right;padding:14px;border:1.5px solid var(--line);border-radius:14px;margin-bottom:10px}
 .choice b{display:block;font-size:15px}
 .choice span{font-size:12px;color:var(--muted)}
@@ -191,7 +199,7 @@ textarea.inp{min-height:76px;resize:vertical}
 <body>
 <div id="welcome" class="welcome"><div class="w-inner">
 <div class="w-name">فيمَ أفنيت؟</div>
-<div class="w-sub">فيم أفنيت عمرك؟</div>
+<div class="w-sub">فيمَ أفنيت عمرك؟</div>
 <p class="w-text">السَّنَةُ شَجَرَةٌ، والشهورُ فروعُها، والأيامُ أغصانُها، والساعاتُ أوراقُها، والأنفاسُ ثمرُها. فمن كانت أنفاسُه في طاعةٍ فثمرةُ شجرته طيبةٌ، ومن كانت في معصيةٍ فثمرتُه حنظلٌ، وإنما يكون الحَصادُ يومَ المعاد، فعند الحصاد يتبيَّن حُلوُ الثمار من مُرِّها.</p>
 <div class="w-src">ابن القيم، الفوائد</div>
 <button class="w-btn" id="w-start">ابدأ</button>
@@ -298,6 +306,7 @@ var ICON={
  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5h17"/><path d="M8.5 6.5V4.2h7v2.3"/><path d="M6.2 6.5 7.3 20h9.4l1.1-13.5"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>'
 };
+ICON.check='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
 function ico(n){return '<span class="ico">'+(ICON[n]||'')+'</span>';}
 
 /* ============ sound ============ */
@@ -380,7 +389,8 @@ function viewPrayers(){
       }).join('')+'</div></div>';
   }).join('');
 
-  var out=dayStrip();
+  var out='<div class="phead"><div class="brand"><img src="./icon-192.png" alt=""><h1>فيمَ أفنيت؟</h1></div></div>';
+  out+=dayStrip();
   out+='<div class="card"><div class="sumrow"><div><div class="lbl">'+(state.date===todayKey()?'مجموع اليوم':fmtDay(state.date))+'</div>'+
     '<div class="big">'+total+' <span class="of">من 15</span></div></div>'+
     '<div class="muted" style="font-size:12px;max-width:150px;text-align:left">كل فرض من 3</div></div>'+
@@ -754,6 +764,7 @@ function renderHabitEditor(){
       secs.map(function(s){return '<option value="'+s.id+'"'+(d.sectionId===s.id?' selected':'')+'>'+esc(s.name)+'</option>';}).join('')+
     '</select>'+(secs.length?'':'<div class="hint">الأقسام بتتعمل من صندوق الورد</div>')+'</div>'+
     '<div class="field"><label>تذكير (اختياري)</label><input class="inp" type="time" data-field="reminder" value="'+(d.reminder||'')+'"></div>'+
+    '<div class="field"><label>اقتباس مع التذكير (اختياري)</label><input class="inp" data-field="quote" value="'+esc(d.quote||'')+'" placeholder="جملة تظهر مع التذكير"></div>'+
     (d.id?'<button class="btn danger" data-act="del-habit">حذف العادة</button><div style="height:8px"></div>':'')+
     '<div class="row2 acts"><button class="btn" data-act="save-habit">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
@@ -841,7 +852,7 @@ function renderItemRepeat(){
 }
 function openItemReminder(id){
   var it=Store.get('gitems',id);if(!it)return;
-  draft={id:id,mode:'rem',reminder:it.reminder||''};
+  draft={id:id,mode:'rem',reminder:it.reminder||'',quote:it.quote||''};
   renderItemReminder();
 }
 function renderItemReminder(){
@@ -849,6 +860,7 @@ function renderItemReminder(){
   openSheet('<div class="sheet-title">تذكير</div>'+
     (it?'<div class="hint" style="margin-bottom:10px">'+esc(it.name)+'</div>':'')+
     '<div class="field"><label>وقت التذكير</label><input class="inp" type="time" data-field="reminder" value="'+esc(draft.reminder||'')+'"></div>'+
+    '<div class="field"><label>اقتباس مع التذكير (اختياري)</label><input class="inp" data-field="quote" value="'+esc(draft.quote||'')+'" placeholder="جملة تظهر مع التذكير"></div>'+
     '<button class="opt" data-act="clear-item-reminder"><span style="flex:1">مسح التذكير</span>'+ico('bell')+'</button>'+
     '<div class="row2 acts"><button class="btn" data-act="save-item-reminder">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
@@ -933,7 +945,7 @@ document.addEventListener('click',function(e){
     }
     case 'save-item-reminder':{
       var rr=(draft.reminder||'').trim();
-      Store.update('gitems',draft.id,{reminder:rr});
+      Store.update('gitems',draft.id,{reminder:rr,quote:(draft.quote||'').trim()});
       if(rr&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(err){}}
       closeSheet();render();toast('اتحفظ');break;
     }
@@ -965,6 +977,16 @@ document.addEventListener('click',function(e){
     }
     case 'del-group': openConfirm('groups',id,'القسم');break;
     case 'del-item': openConfirm('gitems',id,'العنصر');break;
+    case 'rem-done':{
+      var rk=t.dataset.kind,rid=t.dataset.id;
+      if(rk==='habit'){var rh=Store.get('habits',rid);setLog(todayKey(),rid,(rh&&rh.goal)||1);}
+      else{var ri=Store.get('gitems',rid)||{};setLog(todayKey(),rid,itemGoal(ri));}
+      closeSheet();render(true);toast('تمام');setTimeout(nextReminder,300);break;
+    }
+    case 'rem-snooze':{
+      snoozed[(t.dataset.kind==='habit'?'h:':'i:')+t.dataset.id]=Date.now()+10*60*1000;
+      closeSheet();toast('هفكرك تاني بعد 10 دقايق');setTimeout(nextReminder,300);break;
+    }
 
     /* tab names */
     case 'toggle-sound':{
@@ -1025,7 +1047,7 @@ document.addEventListener('click',function(e){
       if(rep.type==='weekly')rep.count=Math.max(1,parseInt(d.weekCount,10)||rep.count||3);
       if(rep.type==='interval')rep.every=Math.max(1,parseInt(d.every,10)||rep.every||2);
       var payload={name:d.name.trim(),icon:d.icon||'✓',repeat:rep,goal:Math.max(1,parseInt(d.goal,10)||1),
-        start:d.start||todayKey(),sectionId:d.sectionId||'',reminder:d.reminder||''};
+        start:d.start||todayKey(),sectionId:d.sectionId||'',reminder:d.reminder||'',quote:(d.quote||'').trim()};
       if(d.id)Store.update('habits',d.id,payload);else Store.add('habits',payload);
       if(payload.reminder&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(err){}}
       closeSheet();render();toast(d.id?'اتعدلت':'اتضافت');break;
@@ -1092,31 +1114,70 @@ function renderTaskSheetRefresh(){
 }
 
 /* ============ reminders ============ */
-var fired={};
-function checkReminders(){
-  if(!('Notification' in window)||Notification.permission!=='granted')return;
-  var now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes()),k=todayKey();
-  Store.readAll().habits.forEach(function(h){
-    if(!h.reminder||h.reminder!==hm)return;
+var fired={},snoozed={},remWait=[];
+function dueReminders(){
+  var now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes()),k=todayKey(),out=[];
+  function add(kind,it,sk){
+    var sn=snoozed[sk];
+    if(sn!==undefined){
+      if(now.getTime()<sn)return;
+      delete snoozed[sk];out.push({kind:kind,item:it,sk:sk});return;
+    }
+    if(!it.reminder||it.reminder!==hm)return;
+    var fk=sk+'@'+k+'@'+hm;
+    if(fired[fk])return;
+    fired[fk]=1;out.push({kind:kind,item:it,sk:sk});
+  }
+  (Store.readAll().habits||[]).forEach(function(h){
     if(!habitActive(h,now))return;
     if(logCount(k,h.id)>=(h.goal||1))return;
-    var fk=h.id+'@'+k+'@'+hm;if(fired[fk])return;fired[fk]=1;
-    try{new Notification('فيمَ أفنيت؟',{body:h.name});}catch(err){}
+    add('habit',h,'h:'+h.id);
   });
   (Store.readAll().gitems||[]).forEach(function(it){
-    if(!it.reminder||it.reminder!==hm)return;
     if(!itemActive(it,now))return;
     if(logCount(k,it.id)>=itemGoal(it))return;
-    var fk2=it.id+'@'+k+'@'+hm;if(fired[fk2])return;fired[fk2]=1;
-    try{new Notification('فيمَ أفنيت؟',{body:it.name});}catch(err){}
+    add('item',it,'i:'+it.id);
   });
+  return out;
+}
+function showReminder(kind,item){
+  if(!item)return;
+  openSheet('<div class="rmring"><div class="rmico">'+(kind==='habit'?esc(item.icon||'✓'):ico('check'))+'</div></div>'+
+    '<div class="rmname">'+esc(item.name)+'</div>'+
+    '<div class="rmquote">'+(item.quote?esc(item.quote):'')+'</div>'+
+    '<div class="row2 acts"><button class="btn" data-act="rem-done" data-kind="'+kind+'" data-id="'+item.id+'">أكمل</button>'+
+    '<button class="btn sec" data-act="rem-snooze" data-kind="'+kind+'" data-id="'+item.id+'">تأجيل الإشعار</button></div>');
+}
+function nextReminder(){
+  if(!remWait.length)return;
+  var r=remWait.shift();
+  setTimeout(function(){showReminder(r.kind,r.item);},600);
+}
+function checkReminders(){
+  var due=dueReminders();
+  if(!due.length)return;
+  if(document.hidden){
+    if(!('Notification' in window)||Notification.permission!=='granted')return;
+    due.forEach(function(r){
+      try{new Notification('فيمَ أفنيت؟',{body:r.item.name+(r.item.quote?' — '+r.item.quote:'')});}catch(err){}
+    });
+    return;
+  }
+  if(sheetOpen){remWait=remWait.concat(due);return;}
+  showReminder(due[0].kind,due[0].item);
+  remWait=remWait.concat(due.slice(1));
 }
 
-/* ============ swipe between days ============ */
-function shiftDay(step){
-  var v=el('view');
+/* ============ swipe between tabs ============ */
+function shiftTab(step){
+  var keys=TABS.map(function(t){return t[0];});
+  var i=keys.indexOf(state.tab),n=i+step,v=el('view');
   if(v)v.style.transform='';
-  state.date=keyOf(addDays(parseKey(state.date),step));
+  if(i<0||n<0||n>=keys.length){
+    if(v){v.classList.remove('slide-l','slide-r');void v.offsetWidth;v.classList.add(step>0?'slide-l':'slide-r');}
+    return;
+  }
+  state.tab=keys[n];
   render();
   v=el('view');
   if(!v)return;
@@ -1128,7 +1189,6 @@ function shiftDay(step){
   var sx=0,sy=0,st=0,act=false,ax='',pv=null;
   function blocked(t){
     if(sheetOpen)return true;
-    if(state.tab!=='prayers'&&state.tab!=='habits')return true;
     var n=t;
     while(n&&n.nodeType===1&&n!==document.body){
       var tag=(n.tagName||'').toLowerCase();
@@ -1170,7 +1230,7 @@ function shiftDay(step){
     if(dt>1200)return;
     if(Math.abs(dx)<48)return;
     if(Math.abs(dx)<Math.abs(dy)*1.2)return;
-    shiftDay(dx<0?1:-1);
+    shiftTab(dx<0?1:-1);
   },{passive:true});
   document.addEventListener('touchcancel',function(){act=false;if(pv)pv.style.transform='';},{passive:true});
 })();
