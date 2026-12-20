@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-20 17:46';</script>
+<script>var BUILD='2026-12-20 17:48';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -201,7 +201,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .chip.tag{background:#eef2f7;color:#4a5568}
 .pflag{display:inline-flex;width:14px;height:14px}
 .pflag svg{width:14px;height:14px}
-.pflag.p4{color:#c0574f}.pflag.p3{color:#d9a520}.pflag.p2{color:#5b7fa6}.pflag.p1{color:#9aa3ad}.pflag.p0{color:#c9ced6}
+.pflag.p4{color:#cf4b41}.pflag.p3{color:#3f9b62}.pflag.p2{color:#5b7fa6}.pflag.p1{color:#9aa3ad}.pflag.p0{color:#c9ced6}
 .pin{display:inline-flex;width:14px;height:14px;color:var(--gold-d)}
 .pin svg{width:14px;height:14px}
 .selbar{position:fixed;inset-inline:0;bottom:64px;max-width:520px;margin:0 auto;background:var(--pri);color:#fff;display:flex;gap:6px;padding:8px 10px;z-index:30;border-radius:14px 14px 0 0;flex-wrap:wrap;justify-content:space-between}
@@ -1118,7 +1118,7 @@ function renderTaskSheet(){
       '<button class="opt" data-act="ts-date"><span style="flex:1">'+esc(dueSummary(t))+'</span>'+ico('cal')+'</button>')+
     tsRow('pri','الأولوية',esc(PRI.filter(function(x){return Number(x[0])===(t.priority||0);})[0]?PRI.filter(function(x){return Number(x[0])===(t.priority||0);})[0][1]:'عادي'),
       '<div class="mini">'+PRI.map(function(x){
-        return '<button class="'+((t.priority||0)===Number(x[0])?'on':'')+'" data-act="ts-pri" data-p="'+x[0]+'">'+x[1]+'</button>';
+        return '<button class="'+((t.priority||0)===Number(x[0])?'on':'')+'" data-act="ts-pri" data-p="'+x[0]+'">'+((Number(x[0])>0)?'<span class="pflag p'+x[0]+'" style="vertical-align:-2px;margin-inline-end:4px">'+ICON.flag+'</span>':'')+x[1]+'</button>';
       }).join('')+'</div>')+
     (function(){
       var at=t.attachments||[];
