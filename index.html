@@ -706,7 +706,7 @@ function viewInbox(){
       tag:'<button class="ctool" data-act="open-tags" aria-label="وسم" style="position:relative">'+ico('plus')+((state.pendingTags||[]).length?'<span style="position:absolute;top:1px;left:2px;font-size:9px;font-weight:700;color:var(--gold-d);background:none">'+state.pendingTags.length+'</span>':'')+'</button>',
       more:'<button class="ctool" data-act="more-menu" aria-label="المزيد"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></span></button>'
     };
-    out+='<div class="ctools">'+(ipf.tools||[]).map(function(k){return toolMap[k]||'';}).join('')+'</div>';
+    /* toolbar row removed: date / priority / tag live inside the task sheet */
   }
   if((state.pendingTags||[]).length){
     out+='<div class="chips" style="margin:2px 0 8px">'+state.pendingTags.map(function(tg){
