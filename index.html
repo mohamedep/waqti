@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-20 21:31';</script>
+<script>var BUILD='2026-12-20 21:34';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -861,7 +861,7 @@ function onCred(resp){
 function loadGsi(cb){
   if(gsiReady){if(cb)cb();return;}
   if(gsiLoading)return;
-  if(navigator.onLine===false){if(cb)cb();return;}
+  if(navigator.onLine===false){setTimeout(gsiFallback,400);if(cb)cb();return;}
   gsiLoading=true;
   var sc=document.createElement('script');
   sc.src='https://accounts.google.com/gsi/client';sc.async=true;
@@ -872,8 +872,12 @@ function loadGsi(cb){
       gsiReady=true;if(cb)cb();
     }catch(e){}
   };
-  sc.onerror=function(){gsiLoading=false;};
+  sc.onerror=function(){gsiLoading=false;gsiFallback();};
   document.head.appendChild(sc);
+}
+function gsiFallback(){
+  var g=document.getElementById('sgbtn');
+  if(g&&!g.children.length)g.innerHTML='<div class="muted" style="font-size:12px;text-align:center;padding:10px 0">محتاج نت عشان تسجيل جوجل</div>';
 }
 function gsiButton(containerId){
   var g=document.getElementById(containerId);
@@ -1633,7 +1637,7 @@ function render(keepScroll){
   var html=state.tab==='prayers'?viewPrayers():state.tab==='habits'?viewHabits():state.tab==='inbox'?viewInbox():state.tab==='settings'?viewSettings():viewReports();
   el('view').innerHTML=html;
   renderTabs();
-  if(document.getElementById('sgbtn'))gsiButton('sgbtn');
+  if(document.getElementById('sgbtn')){if(gsiReady)gsiButton('sgbtn');else loadGsi(function(){gsiButton('sgbtn');setTimeout(gsiFallback,2500);});}
   if(keepScroll===true)window.scrollTo(0,y);else window.scrollTo(0,0);
 }
 
