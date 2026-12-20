@@ -710,7 +710,7 @@ function viewInbox(){
       return '<span class="chip tag">#'+esc(tg)+' <button data-act="tag-unpick" data-v="'+esc(tg)+'" style="font-weight:700">✕</button></span>';
     }).join('')+'</div>';
   }
-  if(!open.length){
+  if(!open.length&&!(Store.readAll().sections||[]).length){
     out+='<div class="empty" style="padding:14px 0 18px"><div>مفيش مهام</div>'+
       '<div class="muted" style="font-size:12px;margin-top:4px">سجّل أي حاجة هنا وسيب دماغك فاضية</div></div>';
   }else if(state.group==='none'){
@@ -2134,11 +2134,17 @@ function shiftTab(step){
 /* ============ start ============ */
 (function(){
   try{
-    if(!Store.get('settings','secSeed')){
-      var have=(Store.readAll().sections||[]).map(function(x){return x.name;});
-      [['Work','💼'],['Personal','🏠'],['Shopping','📦'],['Learning','📚'],['Wish List','🦄'],['Fitness','🏃'],['Birthday','🎂']].forEach(function(x){
-        if(have.indexOf(x[0])<0)Store.add('sections',{name:x[0],icon:x[1],collapsed:true});
+    var SEEDED=['Work','Personal','Shopping','Learning','Wish List','Fitness','Birthday'];
+    if(!Store.get('settings','secSeedClean')){
+      /* remove the default English sections that were seeded once; keep any that hold tasks */
+      var all=Store.readAll();
+      var used={};
+      (all.tasks||[]).forEach(function(t){if(t.sectionId)used[t.sectionId]=1;});
+      (all.gitems||[]).forEach(function(g){if(g.sectionId)used[g.sectionId]=1;});
+      (all.sections||[]).forEach(function(sc){
+        if(SEEDED.indexOf(sc.name)>=0&&!used[sc.id])Store.remove('sections',sc.id);
       });
+      Store.add('settings',{id:'secSeedClean',done:true});
       Store.add('settings',{id:'secSeed',done:true});
     }
   }catch(e){}
