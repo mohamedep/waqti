@@ -640,11 +640,16 @@ function viewInbox(){
     '<button class="dots" data-act="inbox-menu">⋮</button></div>';
   out+='<div class="composer"><input id="cinbox" data-enter="inbox-quick-add" placeholder="اكتب أي حاجة في دماغك…" autocomplete="off">'+
     '<button class="csend" data-act="inbox-quick-add" aria-label="إضافة">'+ICON.arrow+'</button></div>';
-  out+='<div class="ctools">'+
-    '<button class="ctool" data-act="task-full-new">'+ico('cal')+' تاريخ وتفاصيل</button>'+
-    '<button class="ctool" data-act="inbox-sort">'+ico('check')+' ترتيب: '+({due:'التاريخ',pri:'الأولوية',created:'الإنشاء'}[state.sort]||'التاريخ')+'</button>'+
-    '<button class="ctool" data-act="inbox-group">'+ico('plus')+' تجميع: '+({none:'بدون',time:'بالوقت',pri:'بالأولوية',tag:'بالوسم',list:'بالقسم'}[state.group]||'بدون')+'</button>'+
-  '</div>';
+  var ipf=inboxPrefs();
+  if(ipf.composer!=='simple'){
+    var toolMap={
+      due:'<button class="ctool" data-act="task-full-new">'+ico('cal')+' تاريخ وتفاصيل</button>',
+      pri:'<button class="ctool" data-act="task-full-new">'+ICON.flag+' أولوية</button>',
+      tag:'<button class="ctool" data-act="task-full-new">'+ico('plus')+' وسم</button>',
+      more:'<button class="ctool" data-act="inbox-menu">⋯ المزيد</button>'
+    };
+    out+='<div class="ctools">'+(ipf.tools||[]).map(function(k){return toolMap[k]||'';}).join('')+'</div>';
+  }
   if(!open.length){
     out+='<div class="empty" style="padding:14px 0 18px"><div>مفيش مهام</div>'+
       '<div class="muted" style="font-size:12px;margin-top:4px">سجّل أي حاجة هنا وسيب دماغك فاضية</div></div>';
@@ -773,6 +778,18 @@ function viewSettings(){
     [['','بدون'],['today','النهاردة'],['tomorrow','بكرة']].map(function(x){
       var cur=ip.defDue?(ip.defDue===todayKey()?'today':'tomorrow'):'';
       return '<button class="'+(cur===x[0]?'on':'')+'" data-act="set-defdue" data-v="'+x[0]+'">'+x[1]+'</button>';
+    }).join('')+'</div></div>';
+  out+='<div class="srow"><span class="srow-l">مربع الإضافة</span><div class="mini">'+
+    [['full','مفصّل'],['simple','بسيط']].map(function(x){
+      return '<button class="'+(ip.composer===x[0]?'on':'')+'" data-act="set-composer" data-v="'+x[0]+'">'+x[1]+'</button>';
+    }).join('')+'</div></div>';
+  var toolNames={due:'تاريخ',pri:'أولوية',tag:'وسم',more:'المزيد'};
+  out+='<div class="srow" style="align-items:flex-start"><span class="srow-l">أزرار الشريط<span class="srow-s">بالترتيب</span></span><div>'+
+    (ip.tools||[]).map(function(k,i){
+      return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;justify-content:flex-end">'+
+        '<button class="editbtn" data-act="tool-up" data-i="'+i+'">↑</button>'+
+        '<button class="editbtn" data-act="tool-down" data-i="'+i+'">↓</button>'+
+        '<span style="font-size:12px;min-width:52px;text-align:right">'+(toolNames[k]||k)+'</span></div>';
     }).join('')+'</div></div>';
   out+='<div class="srow"><span class="srow-l">تذكير افتراضي</span><input class="inp" type="time" style="width:110px" data-act="none" onchange="document.dispatchEvent(new CustomEvent(\'defrem\',{detail:this.value}))" value="'+(ip.defRem||'')+'"></div>';
   out+='</div>';
@@ -932,6 +949,15 @@ function renderTaskSheet(){
       [[3,'عالية'],[2,'متوسطة'],[1,'منخفضة'],[0,'بدون']].map(function(x){
         return '<button class="'+((t.priority||0)===x[0]?'on':'')+'" data-act="ts-pri" data-p="'+x[0]+'">'+x[1]+'</button>';
       }).join('')+'</div></div>'+
+    (function(){
+      var at=t.attachments||[];
+      return '<div class="field"><label>مرفقات</label>'+
+        (at.length?'<div class="chips" style="margin-top:0">'+at.map(function(a,i){
+          return '<span class="chip tag">'+esc(a.name)+' <button data-act="ts-att-del" data-i="'+i+'" style="font-weight:700">✕</button></span>';
+        }).join('')+'</div>':'<div class="muted" style="font-size:12px">مفيش مرفقات</div>')+
+        '<div style="margin-top:8px"><input type="file" id="tsfile" data-act="none" style="font-size:12px"></div>'+
+        '<div class="hint" style="margin-top:4px">صور أو ملفات صغيرة (أقل من ١.٥ ميجا)</div></div>';
+    })()+
     '<div class="field"><label>وسوم (بفاصلة)</label><input class="inp" data-field="tagsTxt" value="'+esc((t.tags||[]).join('، '))+'"></div>'+
     '<div class="row2 acts"><button class="btn" data-act="save-task">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
@@ -1016,7 +1042,7 @@ function repeatNextTask(t){
 }
 function inboxPrefs(){
   var p=Store.get('settings','inbox');
-  return Object.assign({smart:true,defPri:0,defDue:'',defRem:''},p||{});
+  return Object.assign({smart:true,defPri:0,defDue:'',defRem:'',composer:'full',tools:['due','pri','tag','more']},p||{});
 }
 function savePrefs(patch){
   var cur=inboxPrefs();
@@ -1101,6 +1127,8 @@ function openTaskMenu(id){
   var pr=t.priority||0,tm=keyOf(addDays(new Date(),1));
   openSheet('<div class="sheet-title">'+esc(t.text)+'</div>'+
     '<button class="opt" data-act="edit-task" data-id="'+id+'"><span style="flex:1">تعديل</span>'+ico('pencil')+'</button>'+
+    '<button class="opt" data-act="move-task" data-id="'+id+'" data-dir="-1"><span style="flex:1">تحريك فوق</span><span class="muted">↑</span></button>'+
+    '<button class="opt" data-act="move-task" data-id="'+id+'" data-dir="1"><span style="flex:1">تحريك تحت</span><span class="muted">↓</span></button>'+
     '<button class="opt" data-act="pin-task" data-id="'+id+'"><span style="flex:1">'+(t.pinned?'إلغاء التثبيت':'تثبيت فوق')+'</span><span class="pin">'+ICON.pin+'</span></button>'+
     '<div class="field" style="margin-top:8px"><label>الأولوية</label><div class="mini">'+
       [[3,'عالية'],[2,'متوسطة'],[1,'منخفضة'],[0,'بدون']].map(function(x){
@@ -1248,6 +1276,19 @@ function onField(e){
 }
 document.addEventListener('input',onField);
 document.addEventListener('defrem',function(e){savePrefs({defRem:e.detail||''});});
+document.addEventListener('change',function(e){
+  var f=e.target;
+  if(!f||f.id!=='tsfile'||!f.files||!f.files[0])return;
+  var file=f.files[0];
+  if(file.size>1500000){toast('الملف كبير — أقصى حاجة ١.٥ ميجا');return;}
+  var rd=new FileReader();
+  rd.onload=function(){
+    if(!draft)draft={};
+    draft.attachments=(draft.attachments||[]).concat([{name:file.name,type:file.type,data:rd.result}]);
+    renderTaskSheet();
+  };
+  rd.readAsDataURL(file);
+});
 document.addEventListener('keydown',function(e){
   if(e.key!=='Enter')return;
   var f=e.target;
@@ -1346,6 +1387,22 @@ document.addEventListener('click',function(e){
     }
 
     /* tab names */
+    case 'set-composer':{savePrefs({composer:t.dataset.v});render(true);break;}
+    case 'tool-up':{
+      var ti=Number(t.dataset.i),arr=(inboxPrefs().tools||[]).slice();
+      if(ti>0){var tmp=arr[ti-1];arr[ti-1]=arr[ti];arr[ti]=tmp;savePrefs({tools:arr});render(true);}
+      break;
+    }
+    case 'tool-down':{
+      var ti2=Number(t.dataset.i),arr2=(inboxPrefs().tools||[]).slice();
+      if(ti2<arr2.length-1){var tmp2=arr2[ti2+1];arr2[ti2+1]=arr2[ti2];arr2[ti2]=tmp2;savePrefs({tools:arr2});render(true);}
+      break;
+    }
+    case 'ts-att-del':{
+      var aa=(draft.attachments||[]).slice();
+      aa.splice(Number(t.dataset.i),1);
+      draft.attachments=aa;renderTaskSheet();break;
+    }
     case 'toggle-smart':{var sp2=inboxPrefs();savePrefs({smart:!sp2.smart});render(true);break;}
     case 'set-defpri':{savePrefs({defPri:Number(t.dataset.p)||0});render(true);break;}
     case 'set-defdue':{
@@ -1468,6 +1525,23 @@ document.addEventListener('click',function(e){
     case 'toggle-inbox-done': state.inboxDoneOpen=!state.inboxDoneOpen;if(sheetOpen)closeSheet();render(true);break;
     case 'inbox-new-section': openNewSection();break;
     case 'task-full-new': openTaskSheet();break;
+    case 'move-task':{
+      var mt=Store.get('tasks',id);
+      if(mt){
+        var sib=Store.readAll().tasks.filter(function(x){return x.sectionId===mt.sectionId&&!x.done;})
+          .sort(function(a,b){return (a.order||0)-(b.order||0);});
+        var pos=sib.map(function(x){return x.id;}).indexOf(id);
+        var to=pos+(Number(t.dataset.dir)||0);
+        if(to>=0&&to<sib.length&&pos>-1){
+          var other=sib[to];
+          var a1=mt.order||0,b1=other.order||0;
+          if(a1===b1){b1=a1+((Number(t.dataset.dir)||1));}
+          Store.update('tasks',mt.id,{order:b1});
+          Store.update('tasks',other.id,{order:a1});
+        }
+      }
+      closeSheet();render(true);break;
+    }
     case 'pin-task':{var pt=Store.get('tasks',id);if(pt)Store.update('tasks',id,{pinned:!pt.pinned});closeSheet();render(true);break;}
     case 'task-priority':{Store.update('tasks',id,{priority:Number(t.dataset.p)||0});closeSheet();render(true);break;}
     case 'task-due':{Store.update('tasks',id,{due:t.dataset.d||''});closeSheet();render(true);break;}
@@ -1501,7 +1575,7 @@ document.addEventListener('click',function(e){
         priority:Number(draft.priority)||0,due:draft.due||'',dueTime:draft.dueTime||'',
         duration:Math.max(0,parseInt(draft.duration,10)||0),
         reminders:(draft.reminders||[]).slice(),tags:tags,repeat:rr2,
-        check:(draft.check||[]).slice(),wontDo:!!draft.wontDo};
+        check:(draft.check||[]).slice(),wontDo:!!draft.wontDo,attachments:(draft.attachments||[]).slice()};
       if(payload.check.length&&payload.check.every(function(c){return c.done;}))payload.done=true;
       if(draft.id)Store.update('tasks',draft.id,payload);
       else{payload.sectionId=draft.sectionId||'';payload.done=false;payload.created=todayKey();payload.order=Date.now();Store.add('tasks',payload);}
