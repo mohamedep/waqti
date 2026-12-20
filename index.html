@@ -849,6 +849,7 @@ document.addEventListener('click',function(e){
       var idays=(draft.days||[]).slice().sort(),irem=(draft.reminder||'').trim();
       if(draft.id){Store.update('gitems',draft.id,{name:iname,days:idays,reminder:irem});}
       else{Store.add('gitems',{name:iname,groupId:draft.groupId,order:Date.now(),days:idays,reminder:irem});}
+      if(irem&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(err){}}
       closeSheet();render();toast(draft.id?'اتعدل':'اتضاف');break;
     }
     case 'del-group': openConfirm('groups',id,'القسم');break;
