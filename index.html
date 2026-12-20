@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<script>var BUILD='2026-12-20 14:41';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -865,6 +866,7 @@ function viewSettings(){
     }).join('')+'</div></div>';
   out+='<div class="srow"><span class="srow-l">تذكير افتراضي</span><input class="inp" type="time" style="width:110px" data-act="none" onchange="document.dispatchEvent(new CustomEvent(\'defrem\',{detail:this.value}))" value="'+(ip.defRem||'')+'"></div>';
   out+='</div>';
+  out+='<div class="hint" style="text-align:center;margin:18px 0 6px;font-size:11px">النسخة '+BUILD+'</div>';
   out+='<div class="gtitle">الصوت</div><div class="card"><div class="srow">'+
     '<span class="srow-l">صوت التعليم<span class="srow-s">تن قصير لما تحدد حاجة إنها تمت</span></span>'+
     '<button class="sw'+(soundOn()?' on':'')+'" data-act="toggle-sound" role="switch" aria-checked="'+(soundOn()?'true':'false')+'" aria-label="صوت التعليم"><i></i></button></div>'+
@@ -2215,6 +2217,26 @@ function shiftTab(step){
 })();
 render();
 setInterval(checkReminders,30000);
+})();
+</script>
+<script>
+(function(){
+  try{
+    if('serviceWorker' in navigator){
+      navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){
+        r.update();
+        setInterval(function(){r.update();},60000);
+      }).catch(function(){});
+      var done=false;
+      navigator.serviceWorker.addEventListener('controllerchange',function(){
+        if(done)return;done=true;
+        setTimeout(function(){location.reload();},50);
+      });
+      document.addEventListener('visibilitychange',function(){
+        if(!document.hidden){try{navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update();});}catch(e){}}
+      });
+    }
+  }catch(e){}
 })();
 </script>
 </body>
