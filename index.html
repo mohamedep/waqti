@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-20 19:51';</script>
+<script>var BUILD='2026-12-20 19:53';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -190,13 +190,13 @@ textarea.inp{min-height:76px;resize:vertical}
 .ctool .ico{width:19px;height:19px}
 .ctool .ico svg{width:19px;height:19px}
 .ctool .icotxt{display:none}
-.icard{display:flex;align-items:flex-start;gap:10px;background:#fff;border-radius:14px;padding:11px 12px;margin-bottom:8px;border:1.5px solid var(--line)}
+.icard{display:flex;align-items:flex-start;gap:10px;background:#fff;border-radius:14px;padding:9px 12px 7px;margin-bottom:7px;border:1.5px solid var(--line)}
 .imain{flex:1;min-width:0}
 .ittl{font-weight:700;font-size:14.5px}
 .ittl.done{text-decoration:line-through;color:var(--muted)}
 .idesc{font-size:12px;color:var(--muted);margin-top:1px}
-.chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
-.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 8px;border-radius:8px;background:var(--pri-l);color:var(--pri)}
+.chips{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;align-items:center;margin-bottom:0}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:1px 7px;border-radius:8px;background:var(--pri-l);color:var(--pri)}
 .chip.due{background:var(--gold-l);color:var(--gold-d)}
 .chip.tag{background:#eef2f7;color:#4a5568}
 .pflag{display:inline-flex;width:14px;height:14px}
@@ -625,7 +625,7 @@ function dueLabel(k){
 function taskCard(t){
   var pr=t.priority||0,chips='';
   var PRC={4:['#fdecea','#c0392b'],3:['#e9f6ee','#2f855a'],2:['#fdf4e0','#9a6b12'],1:['#eef0f3','#5c6672'],0:['#ffffff','#6b7280']};
-  if(pr){var pc=PRC[pr]||PRC[4];
+  if(pr||pr===0){var pc=PRC[pr]||PRC[0];
     chips+='<span class="chip pri" style="background:'+pc[0]+';color:'+pc[1]+';border:1px solid '+pc[1]+'33"><span class="pflag p'+pr+'" style="vertical-align:-2px;margin-inline-end:4px">'+ICON.flag+'</span>'+PRI_SHORT[pr]+'</span>';
   }
   if(t.due)chips+='<span class="chip due">'+esc(dueLabel(t.due))+(t.dueTime?' '+esc(t.dueTime):'')+'</span>';
