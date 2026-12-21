@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-21 12:42';</script>
+<script>var BUILD='2026-12-21 12:56';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -253,6 +253,11 @@ textarea.inp{min-height:76px;resize:vertical}
 .wd button.on{background:var(--gold);color:var(--pri-d)}
 .hint{font-size:11px;color:var(--muted);margin-top:4px}
 .toast{position:fixed;top:14px;bottom:auto;inset-inline:0;margin:auto;width:max-content;max-width:80%;background:var(--pri);color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;z-index:60;opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none}
+.updbar{position:fixed;top:0;inset-inline:0;z-index:55;background:var(--pri);color:#fff;display:flex;align-items:center;gap:10px;justify-content:center;padding:calc(7px + env(safe-area-inset-top)) 12px 7px;font-size:13px;font-weight:600;box-shadow:0 2px 8px rgba(20,36,59,.22);max-width:520px;margin:0 auto}
+.updbar b{font-weight:700}
+.updbar button{background:var(--gold);color:var(--pri-d);border:0;border-radius:99px;padding:6px 15px;font-family:inherit;font-size:12.5px;font-weight:700;flex:none}
+body.has-upd #app{padding-top:56px}
+body.has-upd .toast{top:62px}
 .toast.on{opacity:1;transform:none}
 </style>
 </head>
@@ -268,6 +273,7 @@ textarea.inp{min-height:76px;resize:vertical}
 <div class="w-note">بياناتك بتتحفظ على جهازك، والتسجيل مش بيعمل نسخة سحابية.</div>
 </div></div>
 <script>try{if(sessionStorage.getItem('waqti.welcomed')){document.getElementById('welcome').style.display='none';}}catch(e){}</script>
+<div id="upd" class="updbar" hidden><span>في تحديث جديد</span><button id="updBtn" type="button">تحديث</button></div>
 <div id="app"><main id="view"></main></div>
 <nav class="tabs" id="tabs"></nav>
 <div id="sheet-root"></div>
@@ -1144,7 +1150,6 @@ function viewSettings(){
       '<button class="editbtn" data-act="bk-import">استيراد</button></div>'+
     '<div class="hint" style="margin-top:2px">النسخة بتنفع تنقل بياناتك من المتصفح للتطبيق، أو تحتفظ بيها لو غيّرت الموبايل.</div>'+
   '</div>';
-  out+='<div class="hint" style="text-align:center;margin:18px 0 6px;font-size:11px">النسخة '+BUILD+'</div>';
   out+='<div class="gtitle">الصوت</div><div class="card"><div class="srow">'+
     '<span class="srow-l">صوت التعليم<span class="srow-s">تن قصير لما تحدد حاجة إنها تمت</span></span>'+
     '<button class="sw'+(soundOn()?' on':'')+'" data-act="toggle-sound" role="switch" aria-checked="'+(soundOn()?'true':'false')+'" aria-label="صوت التعليم"><i></i></button></div>'+
@@ -1156,6 +1161,11 @@ function viewSettings(){
         '</div>';
       }).join('')+
     '</div></div>';
+  out+='<div class="gtitle">التحديث</div><div class="card">'+
+    '<div class="srow"><span class="srow-l">النسخة<span class="srow-s" id="verLine">'+BUILD+'</span></span>'+
+    '<button class="editbtn" data-act="upd-now">تحديث</button></div>'+
+    '<div class="hint" style="margin-top:6px">لو ظهر شريط «في تحديث جديد» فوق دوس عليه. الزرار ده بيجيب آخر نسخة من السيرفر على طول.</div>'+
+  '</div>';
   return out;
 }
 
@@ -1926,6 +1936,12 @@ document.addEventListener('click',function(e){
       try{window.AndroidAlarms.askPermissions();}catch(e){}
       break;
     case 'bk-export': doExport();break;
+    case 'upd-now':{
+      var ub=document.querySelector('#updBtn');if(ub)ub.textContent='بنحدّث…';
+      toast('بنجيب آخر نسخة…');
+      if(window.__waqtiUpdate&&window.__waqtiUpdate.apply) window.__waqtiUpdate.apply();
+      break;
+    }
     case 'bk-import': openImportSheet();break;
     case 'bk-merge': applyImport('merge');break;
     case 'bk-replace': applyImport('replace');break;
@@ -2548,22 +2564,52 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)nati
 </script>
 <script>
 (function(){
-  try{
-    if('serviceWorker' in navigator){
-      navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){
-        r.update();
-        setInterval(function(){r.update();},60000);
-      }).catch(function(){});
-      var done=false;
-      navigator.serviceWorker.addEventListener('controllerchange',function(){
-        if(done)return;done=true;
-        setTimeout(function(){location.reload();},50);
-      });
-      document.addEventListener('visibilitychange',function(){
-        if(!document.hidden){try{navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update();});}catch(e){}}
-      });
+  var bar=document.getElementById('upd'),btn=document.getElementById('updBtn');
+  function show(){ if(!bar||!bar.hidden)return; bar.hidden=false; document.body.classList.add('has-upd'); }
+  function hide(){ if(!bar)return; bar.hidden=true; document.body.classList.remove('has-upd'); }
+  function buildOf(t){ var m=/var BUILD='([^']+)'/.exec(t||''); return m?m[1]:''; }
+  var checking=false;
+  function check(){
+    if(location.protocol!=='http:'&&location.protocol!=='https:')return Promise.resolve(false);
+    if(checking)return Promise.resolve(false); checking=true;
+    return fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+      checking=false;
+      var b=buildOf(t);
+      if(b&&b!==BUILD){ show(); return true; }
+      return false;
+    }).catch(function(){ checking=false; return false; });
+  }
+  function apply(){
+    if(btn)btn.textContent='بنحدّث…';
+    try{ if(navigator.serviceWorker&&navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('skip-waiting'); }catch(e){}
+    var done=false;
+    function go(){
+      if(done)return; done=true;
+      var p=[];
+      try{ if(window.caches&&caches.keys) p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));})); }catch(e){}
+      Promise.all(p).catch(function(){}).then(function(){ location.reload(); });
     }
-  }catch(e){}
+    try{ if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function(r){ if(r&&r.update) r.update().catch(function(){}); }).catch(function(){}); }catch(e){}
+    setTimeout(go,450);
+  }
+  window.__waqtiUpdate={check:check,apply:apply};
+  if(btn)btn.addEventListener('click',apply);
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){
+      try{r.update().catch(function(){});}catch(e){}
+      setTimeout(check,1200);
+      setInterval(function(){ try{r.update().catch(function(){});}catch(e){} check(); },5*60*1000);
+    }).catch(function(){ setTimeout(check,1200); });
+    navigator.serviceWorker.addEventListener('controllerchange',function(){ setTimeout(check,300); });
+    document.addEventListener('visibilitychange',function(){
+      if(document.hidden)return;
+      try{navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.update)r.update().catch(function(){});});}catch(e){}
+      check();
+    });
+  }else{
+    setTimeout(check,1200);
+    setInterval(check,5*60*1000);
+  }
 })();
 </script>
 </body>
