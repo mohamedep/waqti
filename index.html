@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-21 13:16';</script>
+<script>var BUILD='2026-12-21 13:22';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -2279,7 +2279,7 @@ document.addEventListener('click',function(e){
       }
       var tagsTxt=(draft.tagsTxt===undefined?null:String(draft.tagsTxt));
       var tags=tagsTxt===null?(draft.tags||[]).slice():(tagsTxt.trim()?tagsTxt.split(/[،,]/).map(function(x){return x.trim();}).filter(Boolean):[]);
-      var payload={text:txt,desc:(draft.desc||'').trim(),quadrant:draft.quadrant||'',
+      var payload={text:txt,desc:(draft.desc||'').trim(),quadrant:draft.quadrant||'',sectionId:draft.sectionId||'',
         priority:Number(draft.priority)||0,due:draft.due||'',dueTime:draft.dueTime||'',
         duration:Math.max(0,parseInt(draft.duration,10)||0),
         reminders:(draft.reminders||[]).slice(),tags:tags,repeat:rr2,
