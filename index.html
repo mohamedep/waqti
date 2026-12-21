@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-21 14:12';</script>
+<script>var BUILD='2026-12-21 14:24';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -744,7 +744,7 @@ function viewInbox(){
     '<h1 style="flex:1;text-align:right;margin:0">'+esc(title)+'</h1>'+
     '<span class="cntc">'+open.length+'</span>'+
     '<button class="dots" data-act="inbox-menu">⋮</button>'+
-    '<button class="plus" data-act="add-task" data-sec="'+esc(state.listId||'')+'" aria-label="مهمة جديدة">+</button></div>';
+    '<button class="plus" data-act="inbox-add" aria-label="إضافة">+</button></div>';
   if((state.pendingTags||[]).length){
     out+='<div class="chips" style="margin:2px 0 8px">'+state.pendingTags.map(function(tg){
       return '<span class="chip tag">#'+esc(tg)+' <button data-act="tag-unpick" data-v="'+esc(tg)+'" style="font-weight:700">✕</button></span>';
@@ -788,7 +788,9 @@ function viewInbox(){
   }
   if(!state.listId){
     var secs=Store.readAll().sections||[];
+    var vk=dayF||todayKey();
     secs.forEach(function(sc){
+      if(!secOnDay(sc,vk))return;
       var items=tasks.filter(function(t){return t.sectionId===sc.id;});
       if(dayF)items=items.filter(function(t){return t.due===dayF;});
       if(dayF&&!items.length)return;
@@ -1220,17 +1222,51 @@ window.AndroidBack=function(){
   return false;
 };
 
+var WEEK_ORDER=[6,0,1,2,3,4,5];
+function secDays(sc){return (sc&&Array.isArray(sc.days))?sc.days:[];}
+function secOnDay(sc,key){
+  var d=secDays(sc);
+  if(!d.length)return true;
+  var dt=parseKey(key||todayKey());
+  if(!dt||isNaN(dt.getTime()))return true;
+  return d.indexOf(dt.getDay())>=0;
+}
+function secDaysText(sc){
+  var d=secDays(sc);
+  if(!d.length)return 'كل الأيام';
+  return WEEK_ORDER.filter(function(x){return d.indexOf(x)>=0;}).map(function(x){return DAYS_FULL[x];}).join('، ');
+}
+function daysPickerHTML(mode,days,pre){
+  days=Array.isArray(days)?days:[];
+  var some=mode==='some';
+  var out='<div class="field"><label>الأيام</label><div class="mini">'+
+    '<button class="'+(some?'':'on')+'" data-act="'+pre+'-mode" data-m="all">كل الأيام</button>'+
+    '<button class="'+(some?'on':'')+'" data-act="'+pre+'-mode" data-m="some">أيام محددة</button>'+
+  '</div>';
+  if(some){
+    out+='<div class="mini" style="margin-top:8px;flex-wrap:wrap">'+
+      WEEK_ORDER.map(function(d){
+        return '<button class="'+(days.indexOf(d)>=0?'on':'')+'" data-act="'+pre+'-day" data-d="'+d+'">'+DAYS_FULL[d]+'</button>';
+      }).join('')+'</div>';
+  }
+  return out+'</div>';
+}
 function openInboxAdd(){
   openSheet('<div class="sheet-title">تحب تضيف إيه؟</div>'+
-    '<button class="choice" data-act="new-section"><b>قسم جديد</b><span>تسميه بنفسك: الشغل، البيت…</span></button>'+
-    '<button class="choice" data-act="new-task"><b>مهمة</b><span>تضيفها جوّه قسم</span></button>'+
+    '<button class="choice" data-act="new-task"><b>إضافة مهمة</b><span>تكتب المهمة وتحدد وقتها وقسمها</span></button>'+
+    '<button class="choice" data-act="new-section"><b>إضافة قسم</b><span>اسم القسم وأيام ظهوره</span></button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
 
 function openNewSection(){
-  draft={name:''};
+  draft={name:'',dayMode:'all',days:[]};
+  renderNewSection();
+}
+function renderNewSection(){
+  var d=draft||{};
   openSheet('<div class="sheet-title">قسم جديد</div>'+
-    '<div class="field"><label>اسم القسم</label><input class="inp" data-field="name" placeholder="مثال: الشغل" autofocus></div>'+
+    '<div class="field"><label>اسم القسم</label><input class="inp" data-field="name" value="'+esc(d.name||'')+'" placeholder="مثال: الشغل" autofocus></div>'+
+    daysPickerHTML(d.dayMode,d.days,'sec')+
     '<div class="row2 acts"><button class="btn" data-act="save-section">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
@@ -1467,6 +1503,7 @@ function newSecInlineHTML(){
   return '<div style="background:var(--gold-l);border-radius:14px;padding:10px;margin-top:8px">'+
     '<label style="display:block;font-size:12px;font-weight:700;color:var(--gold-d);margin-bottom:6px">اسم القسم الجديد</label>'+
     '<input class="inp" data-field="nsName" value="'+esc(draft.nsName||'')+'" placeholder="مثال: الشغل">'+
+    daysPickerHTML(draft.nsMode,draft.nsDays,'ns')+
     '<div class="icons" style="margin-top:8px">'+
       '<button class="'+(ic?'':'on')+'" data-act="ns-icon" data-i="">بدون</button>'+
       ICONS.map(function(x){return '<button class="'+(ic===x?'on':'')+'" data-act="ns-icon" data-i="'+x+'">'+x+'</button>';}).join('')+
@@ -1894,7 +1931,7 @@ function openSecOrder(){
     '<div class="hint" style="margin-bottom:10px">اللي فوق بيظهر الأول في شاشة المهام.</div>'+
     secs.map(function(sc,i){
       return '<div class="srow" style="background:var(--bg);border-radius:12px;padding:4px 10px;margin-bottom:6px">'+
-        '<span class="srow-l">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'</span>'+
+        '<span class="srow-l">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'<span class="srow-s">'+esc(secDaysText(sc))+'</span></span>'+
         '<button class="editbtn" data-act="sec-move" data-id="'+sc.id+'" data-dir="-1"'+(i===0?' style="opacity:.3"':'')+'>↑</button>'+
         '<button class="editbtn" data-act="sec-move" data-id="'+sc.id+'" data-dir="1"'+(i===secs.length-1?' style="opacity:.3"':'')+'>↓</button>'+
       '</div>';
@@ -2287,6 +2324,24 @@ document.addEventListener('click',function(e){
     case 'inbox-new-section': openNewSection();break;
     case 'tab-order': openTabOrder();break;
     case 'sec-order': openSecOrder();break;
+    case 'sec-mode': if(draft){draft.dayMode=t.dataset.m||'all';renderNewSection();} break;
+    case 'sec-day':{
+      if(!draft)break;
+      var sd=Number(t.dataset.d);
+      draft.days=draft.days||[];
+      var sdi=draft.days.indexOf(sd);
+      if(sdi>=0)draft.days.splice(sdi,1);else draft.days.push(sd);
+      renderNewSection();break;
+    }
+    case 'ns-mode': if(draft){draft.nsMode=t.dataset.m||'all';rerenderOwner();} break;
+    case 'ns-day':{
+      if(!draft)break;
+      var nd=Number(t.dataset.d);
+      draft.nsDays=draft.nsDays||[];
+      var ndi=draft.nsDays.indexOf(nd);
+      if(ndi>=0)draft.nsDays.splice(ndi,1);else draft.nsDays.push(nd);
+      rerenderOwner();break;
+    }
     case 'sec-move':{
       var all0=Store.readAll();
       var sarr=(all0.sections||[]).slice();
@@ -2357,7 +2412,9 @@ document.addEventListener('click',function(e){
     case 'save-section':{
       var n=(draft.name||'').trim();
       if(!n){toast('اكتب اسم القسم');return;}
-      Store.add('sections',{name:n,collapsed:false});
+      var sdays=(draft.dayMode==='some')?(draft.days||[]).slice().sort():[];
+      if(draft.dayMode==='some'&&!sdays.length){toast('اختار يوم واحد على الأقل');return;}
+      Store.add('sections',{name:n,days:sdays,collapsed:false});
       if(afterNewSection){afterNewSection=false;openSectionsPanel(secPanelMode);toast('اتضاف القسم');break;}
       closeSheet();render();toast('اتضاف القسم');break;
     }
@@ -2398,14 +2455,16 @@ document.addEventListener('click',function(e){
       break;
     }
     case 'sec-new':{afterNewSection=true;openNewSection();break;}
-    case 'ns-open': if(draft){draft.nsOpen=true;draft.nsName='';draft.nsIcon='';rerenderOwner();} break;
+    case 'ns-open': if(draft){draft.nsOpen=true;draft.nsName='';draft.nsIcon='';draft.nsMode='all';draft.nsDays=[];rerenderOwner();} break;
     case 'ns-icon': if(draft){draft.nsIcon=t.dataset.i||'';rerenderOwner();} break;
     case 'ns-cancel': if(draft){draft.nsOpen=false;rerenderOwner();} break;
     case 'ns-save':{
       if(!draft)break;
       var nn=String(draft.nsName||'').trim();
       if(!nn){toast('اكتب اسم القسم');break;}
-      var nsec=Store.add('sections',{name:nn,icon:draft.nsIcon||'',collapsed:false});
+      var ndays=(draft.nsMode==='some')?(draft.nsDays||[]).slice().sort():[];
+      if(draft.nsMode==='some'&&!ndays.length){toast('اختار يوم واحد على الأقل');break;}
+      var nsec=Store.add('sections',{name:nn,icon:draft.nsIcon||'',days:ndays,collapsed:false});
       draft.sectionId=nsec.id;draft.nsOpen=false;draft.nsName='';draft.nsIcon='';
       rerenderOwner();toast('اتضاف القسم');
       break;
