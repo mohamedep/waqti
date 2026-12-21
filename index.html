@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-21 13:46';</script>
+<script>var BUILD='2026-12-21 14:02';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -706,7 +706,7 @@ function groupOf(t){
   if(state.group==='list'){
     var secs=Store.readAll().sections||[];
     var sec=secs.filter(function(x){return x.id===t.sectionId;})[0];
-    return sec?sec.name:'صندوق الوارد';
+    return sec?sec.name:'المهام';
   }
   if(state.group==='time'){
     var t2=todayKey(),tm=keyOf(addDays(new Date(),1)),w=keyOf(addDays(new Date(),7));
@@ -738,7 +738,7 @@ function viewInbox(){
   if(dayF)list=list.filter(function(t){return t.due===dayF;});
   var open=sortTaskList(list.filter(function(t){return !t.done;}));
   var done=list.filter(function(t){return t.done;});
-  var title=sec?(sec.icon?sec.icon+' '+sec.name:sec.name):'صندوق الوارد';
+  var title=sec?(sec.icon?sec.icon+' '+sec.name:sec.name):'المهام';
   var out='<div class="phead">'+
     '<button class="dots" data-act="open-sections" aria-label="الأقسام" style="font-size:19px;line-height:1">☰</button>'+
     '<h1 style="flex:1;text-align:right;margin:0">'+esc(title)+'</h1>'+
@@ -1260,7 +1260,7 @@ function openSectionsPanel(mode){
       (cur===id?ico('check'):'')+'</button>';
   }
   openSheet('<div class="sheet-title">الأقسام</div>'+
-    row('','صندوق الوارد','')+
+    row('','المهام','')+
     secs.map(function(sc){return row(sc.id,sc.name,sc.icon||'');}).join('')+
     '<button class="opt" data-act="sec-new" style="color:var(--gold-d)"><span style="flex:1">+ قسم جديد</span></button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
@@ -1400,8 +1400,8 @@ function renderTaskSheet(){
         '<div class="row2" style="margin-top:8px"><input class="inp" data-field="newCheck" placeholder="عنصر جديد" style="flex:1">'+
         '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="ts-check-add">أضف</button></div>');
     })()+
-    tsRow('sec','القسم',esc(secName||'صندوق الوارد'),
-      '<button class="opt" data-act="ts-sections"><span style="flex:1">'+esc(secName||'صندوق الوارد')+'</span>'+ico('plus')+'</button>'+
+    tsRow('sec','القسم',esc(secName||'بدون قسم'),
+      '<button class="opt" data-act="ts-sections"><span style="flex:1">'+esc(secName||'بدون قسم')+'</span>'+ico('plus')+'</button>'+
       '<button class="opt" data-act="ns-open" style="color:var(--gold-d)"><span style="flex:1">+ قسم جديد</span></button>'+
       newSecInlineHTML())+
     tsRow('due','الموعد',esc(dueSummary(t)),
@@ -1651,7 +1651,7 @@ function openBulkSheet(kind){
   }else if(kind==='move'){
     var secs=Store.readAll().sections||[];
     openSheet('<div class="sheet-title">نقل لـ'+ids.length+'</div>'+
-      '<button class="opt" data-act="sel-move-to" data-sec=""><span style="flex:1">صندوق الوارد</span></button>'+
+      '<button class="opt" data-act="sel-move-to" data-sec=""><span style="flex:1">المهام</span></button>'+
       secs.map(function(sc){return '<button class="opt" data-act="sel-move-to" data-sec="'+sc.id+'"><span style="flex:1">'+esc(sc.name)+'</span></button>';}).join('')+
       '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
   }
@@ -1712,13 +1712,14 @@ function openMoreMenu(){
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
 function openInboxMenu(){
-  openSheet('<div class="sheet-title">صندوق الوارد</div>'+
+  openSheet('<div class="sheet-title">المهام</div>'+
     '<button class="opt" data-act="sel-on"><span style="flex:1">تحديد متعدد</span>'+ico('check')+'</button>'+
     '<button class="opt" data-act="inbox-sort"><span style="flex:1">ترتيب</span>'+ico('arrow')+'</button>'+
     '<button class="opt" data-act="inbox-group"><span style="flex:1">تجميع</span>'+ico('cal')+'</button>'+
     '<button class="opt" data-act="toggle-inbox-done"><span style="flex:1">'+(state.inboxDoneOpen?'إخفاء المكتملة':'إظهار المكتملة')+'</span>'+ico('check')+'</button>'+
     '<button class="opt" data-act="inbox-new-section"><span style="flex:1">قسم جديد</span>'+ico('plus')+'</button>'+
     '<button class="opt" data-act="tab-order"><span style="flex:1">إعادة ترتيب التابات</span><span class="muted">⇅</span></button>'+
+    '<button class="opt" data-act="sec-order"><span style="flex:1">ترتيب الأقسام</span><span class="muted">⇅</span></button>'+
     '<button class="opt" data-act="notifs"><span style="flex:1">الإشعارات'+(notifUnread()?' ('+notifUnread()+')':'')+'</span><span class="muted">🔔</span></button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
@@ -1845,7 +1846,7 @@ function openTabRename(key,def){
 var TABS=[
  ['prayers','العبادات','<path d="M4 20v-6a8 8 0 0 1 16 0v6"/><path d="M2 20h20"/><path d="M12 3v3"/>'],
  ['habits','العادات','<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>'],
- ['inbox','صندوق الورد','<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5.5 5h13l2.5 8v5h-18v-5z"/>'],
+ ['inbox','المهام','<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5.5 5h13l2.5 8v5h-18v-5z"/>'],
  ['reports','التقارير','<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M3 10h18M3 15h18"/>'],
  ['settings','الإعدادات','<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>']
 ];
@@ -1876,6 +1877,24 @@ function openTabOrder(){
         '<span class="srow-l">'+esc(tabName(k,(m[k]||[k,k])[1]))+'</span>'+
         '<button class="editbtn" data-act="tab-move" data-k="'+k+'" data-dir="-1"'+(i===0?' style="opacity:.3"':'')+'>↑</button>'+
         '<button class="editbtn" data-act="tab-move" data-k="'+k+'" data-dir="1"'+(i===ks.length-1?' style="opacity:.3"':'')+'>↓</button>'+
+      '</div>';
+    }).join('')+
+    '<button class="btn sec" data-act="sheet-close" style="margin-top:6px">تم</button>');
+}
+function openSecOrder(){
+  var secs=(Store.readAll().sections||[]).slice();
+  if(!secs.length){
+    openSheet('<div class="sheet-title">ترتيب الأقسام</div><div class="muted" style="text-align:center;padding:18px 0">مفيش أقسام لسه</div>'+
+      '<button class="btn sec" data-act="sheet-close">تم</button>');
+    return;
+  }
+  openSheet('<div class="sheet-title">ترتيب الأقسام</div>'+
+    '<div class="hint" style="margin-bottom:10px">اللي فوق بيظهر الأول في شاشة المهام.</div>'+
+    secs.map(function(sc,i){
+      return '<div class="srow" style="background:var(--bg);border-radius:12px;padding:4px 10px;margin-bottom:6px">'+
+        '<span class="srow-l">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'</span>'+
+        '<button class="editbtn" data-act="sec-move" data-id="'+sc.id+'" data-dir="-1"'+(i===0?' style="opacity:.3"':'')+'>↑</button>'+
+        '<button class="editbtn" data-act="sec-move" data-id="'+sc.id+'" data-dir="1"'+(i===secs.length-1?' style="opacity:.3"':'')+'>↓</button>'+
       '</div>';
     }).join('')+
     '<button class="btn sec" data-act="sheet-close" style="margin-top:6px">تم</button>');
@@ -2265,6 +2284,23 @@ document.addEventListener('click',function(e){
     case 'toggle-inbox-done': state.inboxDoneOpen=!state.inboxDoneOpen;if(sheetOpen)closeSheet();render(true);break;
     case 'inbox-new-section': openNewSection();break;
     case 'tab-order': openTabOrder();break;
+    case 'sec-order': openSecOrder();break;
+    case 'sec-move':{
+      var all0=Store.readAll();
+      var sarr=(all0.sections||[]).slice();
+      var sid2=t.dataset.id,mv2=Number(t.dataset.dir)||0;
+      var i0=-1;
+      for(var q=0;q<sarr.length;q++){if(sarr[q].id===sid2){i0=q;break;}}
+      var j0=i0+mv2;
+      if(i0<0||j0<0||j0>=sarr.length)break;
+      var tmp=sarr[i0];sarr[i0]=sarr[j0];sarr[j0]=tmp;
+      var next={};
+      for(var c in all0)next[c]=all0[c];
+      next.sections=sarr;
+      Store.writeAll(next);
+      render();openSecOrder();
+      break;
+    }
     case 'notifs': openNotifs();break;
     case 'notif-read-all':{
       var nl=notifLog();nl.forEach(function(x){x.read=true;});saveNotifLog(nl);openNotifs();break;
@@ -2747,6 +2783,7 @@ function shiftTab(step){
 applyColors();
 render();
 setInterval(checkReminders,30000);
+setTimeout(function(){try{scanDelivered();}catch(e){}},1500);
 setTimeout(function(){nativeSyncSoon(true);},1500);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)nativeSyncSoon(true);});
 })();
