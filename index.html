@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-21 12:38';</script>
+<script>var BUILD='2026-12-21 12:42';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -736,20 +736,8 @@ function viewInbox(){
     '<button class="dots" data-act="open-sections" aria-label="الأقسام" style="font-size:19px;line-height:1">☰</button>'+
     '<h1 style="flex:1;text-align:right;margin:0">'+esc(title)+'</h1>'+
     '<span class="cntc">'+open.length+'</span>'+
-    '<button class="dots" data-act="inbox-menu">⋮</button></div>';
-  var ipf=inboxPrefs();
-  if(ipf.composer!=='simple'){
-    var toolMap={
-      due:'<button class="ctool" data-act="task-full-new" aria-label="تاريخ وتفاصيل">'+ico('cal')+'</button>',
-      pri:'<button class="ctool" data-act="task-full-new" aria-label="أولوية"><span class="ico">'+ICON.flag+'</span></button>',
-      tag:'<button class="ctool" data-act="open-tags" aria-label="وسم" style="position:relative">'+ico('plus')+((state.pendingTags||[]).length?'<span style="position:absolute;top:1px;left:2px;font-size:9px;font-weight:700;color:var(--gold-d);background:none">'+state.pendingTags.length+'</span>':'')+'</button>',
-      more:'<button class="ctool" data-act="more-menu" aria-label="المزيد"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></span></button>'
-    };
-    out+='<div class="composer"><input id="cinbox" data-enter="inbox-quick-add" placeholder="اكتب أي حاجة في دماغك…" autocomplete="off">'+
-      '<div class="ctools" id="ctools" style="display:'+(state.cf?'flex':'none')+'">'+(ipf.tools||[]).map(function(k){return toolMap[k]||'';}).join('')+'</div></div>';
-  }else{
-    out+='<div class="composer"><input id="cinbox" data-enter="inbox-quick-add" placeholder="اكتب أي حاجة في دماغك…" autocomplete="off"></div>';
-  }
+    '<button class="dots" data-act="inbox-menu">⋮</button>'+
+    '<button class="plus" data-act="add-task" data-sec="'+esc(state.listId||'')+'" aria-label="مهمة جديدة">+</button></div>';
   if((state.pendingTags||[]).length){
     out+='<div class="chips" style="margin:2px 0 8px">'+state.pendingTags.map(function(tg){
       return '<span class="chip tag">#'+esc(tg)+' <button data-act="tag-unpick" data-v="'+esc(tg)+'" style="font-weight:700">✕</button></span>';
@@ -757,9 +745,16 @@ function viewInbox(){
   }
   out+=inboxDayStrip();
   if(dayF){
-    var dayTotal=tasks.filter(function(t){return t.due===dayF;}).length;
     out+='<div class="chips" style="margin:0 0 8px"><button class="chip" data-act="inbox-day-clear" style="background:var(--gold-l);color:var(--gold-d);font-weight:700">كل المهام ✕</button></div>';
-    if(!dayTotal)out+='<div class="muted" style="font-size:12px;text-align:center;padding:8px 0 4px">مفيش مهام في اليوم ده</div>';
+  }
+  var hasAny;
+  if(dayF)hasAny=tasks.some(function(t){return t.due===dayF;});
+  else if(state.listId)hasAny=list.length>0;
+  else hasAny=tasks.length>0||(Store.readAll().notes||[]).length>0;
+  if(!hasAny){
+    out+='<div class="empty"><div class="ei">📝</div><div>'+(dayF?'مفيش مهام في اليوم ده':'مفيش مهام لسه')+'</div>'+
+      '<div class="muted" style="font-size:12px;margin-top:4px">دوس + وتضيف أول مهمة</div></div>';
+    return out;
   }
   if(state.group==='none'){
     out+=open.map(cardHtml).join('');
@@ -1125,33 +1120,6 @@ function viewSettings(){
   }
   out+='</div>';
   out+='<div class="hint" style="margin:6px 4px 0">أقسامك بتظهر تحت الفروض، ومش بتتحسب في مجموع الـ15.</div>';
-  var ip=inboxPrefs();
-  out+='<div class="gtitle">صندوق الوارد</div><div class="card">';
-  out+='<div class="srow"><span class="srow-l">التعرّف الذكي<span class="srow-s">يستخرج التاريخ والوقت من الكلام (بكرة، 9:30)</span></span>'+
-    '<button class="sw'+(ip.smart?' on':'')+'" data-act="toggle-smart" role="switch" aria-checked="'+(ip.smart?'true':'false')+'"><i></i></button></div>';
-  out+='<div class="srow"><span class="srow-l">الأولوية الافتراضية</span><div class="mini">'+
-    PRI.map(function(x){
-      return '<button class="'+((ip.defPri||0)===Number(x[0])?'on':'')+'" data-act="set-defpri" data-p="'+x[0]+'">'+x[1]+'</button>';
-    }).join('')+'</div></div>';
-  out+='<div class="srow"><span class="srow-l">التاريخ الافتراضي</span><div class="mini">'+
-    [['','بدون'],['today','النهاردة'],['tomorrow','بكرة']].map(function(x){
-      var cur=ip.defDue?(ip.defDue===todayKey()?'today':'tomorrow'):'';
-      return '<button class="'+(cur===x[0]?'on':'')+'" data-act="set-defdue" data-v="'+x[0]+'">'+x[1]+'</button>';
-    }).join('')+'</div></div>';
-  out+='<div class="srow"><span class="srow-l">مربع الإضافة</span><div class="mini">'+
-    [['full','مفصّل'],['simple','بسيط']].map(function(x){
-      return '<button class="'+(ip.composer===x[0]?'on':'')+'" data-act="set-composer" data-v="'+x[0]+'">'+x[1]+'</button>';
-    }).join('')+'</div></div>';
-  var toolNames={due:'تاريخ',pri:'أولوية',tag:'وسم',more:'المزيد'};
-  out+='<div class="srow" style="align-items:flex-start"><span class="srow-l">أزرار الشريط<span class="srow-s">بالترتيب</span></span><div>'+
-    (ip.tools||[]).map(function(k,i){
-      return '<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;justify-content:flex-end">'+
-        '<button class="editbtn" data-act="tool-up" data-i="'+i+'">↑</button>'+
-        '<button class="editbtn" data-act="tool-down" data-i="'+i+'">↓</button>'+
-        '<span style="font-size:12px;min-width:52px;text-align:right">'+(toolNames[k]||k)+'</span></div>';
-    }).join('')+'</div></div>';
-  out+='<div class="srow"><span class="srow-l">تذكير افتراضي</span><input class="inp" type="time" style="width:110px" data-act="none" onchange="document.dispatchEvent(new CustomEvent(\'defrem\',{detail:this.value}))" value="'+(ip.defRem||'')+'"></div>';
-  out+='</div>';
   var cpf=colorPrefs();
   out+='<div class="gtitle">الألوان</div><div class="card">'+
     '<div class="srow"><span class="srow-l">الكارت الكبيرة<span class="srow-s">كارت القسم والكارد الكبير</span></span>'+
