@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-21 13:04';</script>
+<script>var BUILD='2026-12-21 13:10';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1965,7 +1965,12 @@ document.addEventListener('click',function(e){
     case 'upd-now':{
       var ub=document.querySelector('#updBtn');if(ub)ub.textContent='بنحدّث…';
       toast('بنجيب آخر نسخة…');
-      if(window.__waqtiUpdate&&window.__waqtiUpdate.apply) window.__waqtiUpdate.apply();
+      var uu=window.__waqtiUpdate;
+      if(!uu){toast('مفيش نت');break;}
+      uu.check().then(function(newer){
+        toast(newer?'بنجيب النسخة الجديدة…':'انت على آخر نسخة');
+        uu.apply();
+      }).catch(function(){ uu.apply(); });
       break;
     }
     case 'bk-import': openImportSheet();break;
@@ -2613,7 +2618,8 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden)nati
     return fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
       checking=false;
       var b=buildOf(t);
-      if(b&&b!==BUILD){ show(); return true; }
+      if(b&&b>BUILD){ show(); return true; }
+      if(b&&b===BUILD) hide();
       return false;
     }).catch(function(){ checking=false; return false; });
   }
