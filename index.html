@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-21 13:32';</script>
+<script>var BUILD='2026-12-21 13:46';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1719,6 +1719,7 @@ function openInboxMenu(){
     '<button class="opt" data-act="toggle-inbox-done"><span style="flex:1">'+(state.inboxDoneOpen?'إخفاء المكتملة':'إظهار المكتملة')+'</span>'+ico('check')+'</button>'+
     '<button class="opt" data-act="inbox-new-section"><span style="flex:1">قسم جديد</span>'+ico('plus')+'</button>'+
     '<button class="opt" data-act="tab-order"><span style="flex:1">إعادة ترتيب التابات</span><span class="muted">⇅</span></button>'+
+    '<button class="opt" data-act="notifs"><span style="flex:1">الإشعارات'+(notifUnread()?' ('+notifUnread()+')':'')+'</span><span class="muted">🔔</span></button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
 function openTaskMenu(id){
@@ -2264,6 +2265,24 @@ document.addEventListener('click',function(e){
     case 'toggle-inbox-done': state.inboxDoneOpen=!state.inboxDoneOpen;if(sheetOpen)closeSheet();render(true);break;
     case 'inbox-new-section': openNewSection();break;
     case 'tab-order': openTabOrder();break;
+    case 'notifs': openNotifs();break;
+    case 'notif-read-all':{
+      var nl=notifLog();nl.forEach(function(x){x.read=true;});saveNotifLog(nl);openNotifs();break;
+    }
+    case 'notif-open':{
+      var arr=notifLog(),nf=arr[Number(t.dataset.i)];
+      if(!nf)break;
+      nf.read=true;saveNotifLog(arr);
+      if(nf.kind==='task'){
+        var ntk=Store.get('tasks',nf.itemId);
+        if(ntk)openTaskSheet(null,ntk);else{closeSheet();toast('المهمة اتشالت');render();}
+      }else if(nf.kind==='habit'){
+        openHabitMenu(nf.itemId);
+      }else{
+        closeSheet();state.tab='habits';render();
+      }
+      break;
+    }
     case 'tab-move':{
       var mk=t.dataset.k,mv=Number(t.dataset.dir)||0;
       var mo=tabOrder(),mi=mo.indexOf(mk),mj=mi+mv;
@@ -2502,6 +2521,90 @@ function dueReminders(){
   });
   return out;
 }
+/* ============ notification log ============ */
+function notifLog(){
+  var row=Store.get('settings','notifs');
+  var items=(row&&row.items)||[];
+  return Array.isArray(items)?items:[];
+}
+function saveNotifLog(items){
+  items=(items||[]).slice(0,100);
+  var row=Store.get('settings','notifs');
+  if(row)Store.update('settings','notifs',{items:items});
+  else Store.add('settings',{id:'notifs',items:items});
+}
+function notifUnread(){return notifLog().filter(function(x){return !x.read;}).length;}
+function reminderEntries(fromMs,toMs){
+  var out=[];
+  function push(key,kind,itemId,title,body,at){if(at>=fromMs&&at<=toMs)out.push({key:key,kind:kind,itemId:itemId,title:title,body:body,at:at});}
+  (Store.readAll().tasks||[]).forEach(function(t){
+    if(t.done||t.wontDo||!t.due)return;
+    var rems=(t.reminders&&t.reminders.length)?t.reminders:(t.dueTime?[t.dueTime]:[]);
+    rems.forEach(function(hm,i){
+      var p=String(hm).split(':'),d=parseKey(t.due);
+      if(!d||isNaN(d.getTime()))return;
+      d.setHours(parseInt(p[0],10)||0,parseInt(p[1],10)||0,0,0);
+      push('n:task:'+t.id+'@'+t.due+'@'+hm,'task',t.id,t.text||'مهمة',t.desc||'',d.getTime());
+    });
+  });
+  (Store.readAll().habits||[]).forEach(function(h){
+    if(!h.reminder)return;
+    var p=String(h.reminder).split(':');
+    for(var k=-2;k<8;k++){
+      var d=addDays(new Date(),k);
+      if(!habitActive(h,d))continue;
+      var at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),parseInt(p[0],10)||0,parseInt(p[1],10)||0,0,0).getTime();
+      push('n:habit:'+h.id+'@'+keyOf(d)+'@'+h.reminder,'habit',h.id,h.name||'عادة',h.quote||'',at);
+    }
+  });
+  (Store.readAll().gitems||[]).forEach(function(it){
+    if(!it.reminder)return;
+    var p=String(it.reminder).split(':');
+    for(var k=-2;k<8;k++){
+      var d=addDays(new Date(),k);
+      if(!itemActive(it,d))continue;
+      var at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),parseInt(p[0],10)||0,parseInt(p[1],10)||0,0,0).getTime();
+      push('n:item:'+it.id+'@'+keyOf(d)+'@'+it.reminder,'item',it.id,it.name||'ورد',it.quote||'',at);
+    }
+  });
+  return out;
+}
+function scanDelivered(){
+  var now=Date.now(),items=notifLog(),have={};
+  items.forEach(function(x){have[x.key]=1;});
+  var add=[];
+  reminderEntries(now-3*86400000,now).forEach(function(e){
+    if(have[e.key])return;
+    add.push({key:e.key,kind:e.kind,itemId:e.itemId,title:e.title,body:e.body,at:e.at,read:false});
+  });
+  if(!add.length)return;
+  add.sort(function(a,b){return b.at-a.at;});
+  saveNotifLog(add.concat(items));
+}
+function notifWhen(at){
+  var d=new Date(at),t=pad(d.getHours())+':'+pad(d.getMinutes());
+  var k=keyOf(d);
+  if(k===todayKey())return 'النهاردة '+t;
+  if(k===keyOf(addDays(new Date(),-1)))return 'امبارح '+t;
+  return d.getDate()+' '+MONTHS[d.getMonth()]+' '+t;
+}
+function openNotifs(){
+  var items=notifLog(),un=notifUnread();
+  var rows=items.length?items.map(function(x,i){
+    return '<button class="opt" data-act="notif-open" data-i="'+i+'" style="align-items:flex-start;text-align:right">'+
+      '<span style="flex:1;min-width:0">'+
+        '<span style="display:block;font-size:14px;font-weight:'+(x.read?'600':'800')+'">'+esc(x.title)+'</span>'+
+        (x.body?'<span class="muted" style="display:block;font-size:12px;font-weight:400;margin-top:1px">'+esc(x.body)+'</span>':'')+
+        '<span class="muted" style="display:block;font-size:11px;font-weight:400;margin-top:3px">'+esc(notifWhen(x.at))+'</span>'+
+      '</span>'+
+      (x.read?'':'<span style="width:8px;height:8px;border-radius:50%;background:var(--gold);margin-top:8px;flex:none"></span>')+
+    '</button>';
+  }).join(''):'<div class="muted" style="text-align:center;padding:22px 0">مفيش إشعارات لسه</div>';
+  openSheet('<div class="sheet-title">الإشعارات</div>'+
+    (un?'<button class="btn sec" data-act="notif-read-all" style="margin-bottom:10px">تعليم الكل كمقروء ('+un+')</button>':'')+
+    rows+
+    '<button class="btn sec" data-act="sheet-close" style="margin-top:8px">تم</button>');
+}
 function showReminder(kind,item){
   if(!item)return;
   if(!document.hidden)playTone();
@@ -2519,6 +2622,7 @@ function nextReminder(){
   setTimeout(function(){showReminder(r.kind,r.item);},600);
 }
 function checkReminders(){
+  try{scanDelivered();}catch(e){}
   var due=dueReminders();
   if(!due.length)return;
   if(document.hidden){
