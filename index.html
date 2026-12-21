@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-20 22:10';</script>
+<script>var BUILD='2026-12-21 12:32';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -338,7 +338,7 @@ var Store=(function(){
 })();
 
 /* ============ app state ============ */
-var state={tab:'prayers',date:todayKey(),period:'w',inboxDoneOpen:false,sort:'due',sortDir:1,group:'none',sel:null,notesOpen:false,listId:'',pendingTags:[],cf:false,tsOpen:''};
+var state={tab:'prayers',date:todayKey(),period:'w',inboxDoneOpen:false,sort:'due',sortDir:1,group:'none',sel:null,notesOpen:false,listId:'',pendingTags:[],cf:false,tsOpen:'',inboxDay:''};
 var draft=null,afterNewSection=false;
 
 /* day record helpers (prayer scores live on one record per day) */
@@ -477,6 +477,19 @@ function alertsFor(){
   return out;
 }
 
+function inboxDayStrip(){
+  var f=state.inboxDay||'';
+  var sel=parseKey(f||todayKey());
+  var start=addDays(sel,-((sel.getDay()+1)%7));   /* من السبت للجمعة */
+  var t=todayKey();
+  var out='<div class="strip">';
+  for(var i=0;i<7;i++){
+    var d=addDays(start,i),k=keyOf(d);
+    out+='<button class="day'+(k===t?' today':'')+(k===f?' sel':'')+'" data-act="inbox-day" data-key="'+k+'">'+
+      '<span class="dn">'+DAYS_FULL[d.getDay()]+'</span><span class="dd">'+d.getDate()+'</span></button>';
+  }
+  return out+'</div>';
+}
 function viewPrayers(){
   var k=state.date,s=scoresOf(k),total=totalOf(k);
   var al=alertsFor();
@@ -707,7 +720,9 @@ function currentSection(){
 function viewInbox(){
   var sec=currentSection();
   var tasks=Store.readAll().tasks;
+  var dayF=state.inboxDay||'';
   var list=tasks.filter(function(t){return (t.sectionId||'')===(state.listId||'');});
+  if(dayF)list=list.filter(function(t){return t.due===dayF;});
   var open=sortTaskList(list.filter(function(t){return !t.done;}));
   var done=list.filter(function(t){return t.done;});
   var title=sec?(sec.icon?sec.icon+' '+sec.name:sec.name):'صندوق الوارد';
@@ -734,6 +749,12 @@ function viewInbox(){
       return '<span class="chip tag">#'+esc(tg)+' <button data-act="tag-unpick" data-v="'+esc(tg)+'" style="font-weight:700">✕</button></span>';
     }).join('')+'</div>';
   }
+  out+=inboxDayStrip();
+  if(dayF){
+    var dayTotal=tasks.filter(function(t){return t.due===dayF;}).length;
+    out+='<div class="chips" style="margin:0 0 8px"><button class="chip" data-act="inbox-day-clear" style="background:var(--gold-l);color:var(--gold-d);font-weight:700">كل المهام ✕</button></div>';
+    if(!dayTotal)out+='<div class="muted" style="font-size:12px;text-align:center;padding:8px 0 4px">مفيش مهام في اليوم ده</div>';
+  }
   if(state.group==='none'){
     out+=open.map(cardHtml).join('');
   }else{
@@ -743,7 +764,7 @@ function viewInbox(){
       out+='<div class="ghead2">'+esc(g)+'</div>'+seen[g].map(cardHtml).join('');
     });
   }
-  var notes=Store.readAll().notes||[];
+  var notes=dayF?[]:(Store.readAll().notes||[]);
   if(!state.listId&&notes.length){
     out+='<button class="donehead" data-act="toggle-notes"><span class="chev">'+(state.notesOpen?'▾':'▸')+'</span><span style="flex:1">ملاحظات</span><span class="cntc">'+notes.length+'</span></button>';
     if(state.notesOpen){
@@ -761,6 +782,8 @@ function viewInbox(){
     var secs=Store.readAll().sections||[];
     secs.forEach(function(sc){
       var items=tasks.filter(function(t){return t.sectionId===sc.id;});
+      if(dayF)items=items.filter(function(t){return t.due===dayF;});
+      if(dayF&&!items.length)return;
       var o=items.filter(function(t){return !t.done;}).length;
       out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
         '<button class="chev" data-act="toggle-sec" data-id="'+sc.id+'">'+(sc.collapsed?'▸':'▾')+'</button>'+
@@ -1868,6 +1891,8 @@ document.addEventListener('click',function(e){
       acctSet(null);render();toast('اتسجّل خروج');break;
     }
     case 'pick-day': state.date=t.dataset.key;render();break;
+    case 'inbox-day': state.inboxDay=(state.inboxDay===t.dataset.key?'':t.dataset.key);render();break;
+    case 'inbox-day-clear': state.inboxDay='';render();break;
     case 'period': state.period=t.dataset.p;render();break;
 
     /* custom sections */
