@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-21 14:24';</script>
+<script>var BUILD='2026-12-21 15:05';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -337,8 +337,9 @@ var Store=(function(){
     return JSON.parse(JSON.stringify(EMPTY));
   }
   function persist(){
-    try{localStorage.setItem(KEY,JSON.stringify(data));}
-    catch(e){toast('التخزين مش متاح على المتصفح ده');}
+    try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){toast('التخزين مش متاح على المتصفح ده');}
+    try{localStorage.setItem('waqti.upd',String(Date.now()));}catch(e){}
+    try{if(window.__waqtiSync&&window.__waqtiSync.pushSoon)window.__waqtiSync.pushSoon();}catch(e){}
   }
   return {
     readAll:function(){return data;},
@@ -909,6 +910,117 @@ function colorSheetHtml(t){
 }
 function openColorSheet(t){openSheet(colorSheetHtml(t));}
 
+/* ============ cloud sync (Google Drive app data folder) ============ */
+var SYNC_FILE='waqti-sync.json';
+var syncState={busy:false,at:0,err:'',last:0};
+function tokGet(){
+  try{var o=JSON.parse(localStorage.getItem('waqti.tok')||'null');
+    if(o&&o.t&&o.exp>Date.now()+60000)return o.t;}catch(e){}
+  return '';
+}
+function tokSet(t,exp){
+  try{if(t)localStorage.setItem('waqti.tok',JSON.stringify({t:t,exp:exp}));else localStorage.removeItem('waqti.tok');}catch(e){}
+}
+function localAt(){return Number(localStorage.getItem('waqti.upd')||0)||0;}
+function syncHasData(d){
+  if(!d)return false;
+  var n=0;['tasks','habits','sections','notes','days','logs','quotes','groups','gitems'].forEach(function(k){n+=(d[k]||[]).length;});
+  return n>0;
+}
+function syncPayload(){return {app:'waqti',v:1,at:localAt()||Date.now(),data:Store.readAll()};}
+function driveFind(tok){
+  var q=encodeURIComponent("name='"+SYNC_FILE+"'");
+  return fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q='+q+'&fields=files(id,modifiedTime)',{headers:{Authorization:'Bearer '+tok}})
+    .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.json();})
+    .then(function(d){return (d.files&&d.files[0])||null;});
+}
+function driveGet(tok,id){
+  return fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:{Authorization:'Bearer '+tok}})
+    .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.text();})
+    .then(function(t){return JSON.parse(t);});
+}
+function drivePut(tok,id,payload){
+  var body=JSON.stringify(payload);
+  if(id){
+    return fetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{Authorization:'Bearer '+tok,'content-type':'application/json'},body:body})
+      .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.json();});
+  }
+  var b='waqti'+Date.now();
+  var meta=JSON.stringify({name:SYNC_FILE,parents:['appDataFolder']});
+  var multipart='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
+  return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{Authorization:'Bearer '+tok,'content-type':'multipart/related; boundary='+b},body:multipart})
+    .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.json();});
+}
+function syncApply(rem){
+  try{Store.writeAll(rem.data);}catch(e){return;}
+  try{localStorage.setItem('waqti.upd',String(Number(rem.at)||Date.now()));}catch(e){}
+  syncState.at=Number(rem.at)||Date.now();
+  toast('اتزامنت من جهاز تاني');
+  render();
+}
+function syncPull(quiet){
+  var tok=tokGet();
+  if(!tok||navigator.onLine===false||syncState.busy)return Promise.resolve(false);
+  syncState.busy=true;
+  return driveFind(tok).then(function(f){
+    if(!f){syncState.busy=false;return syncPush(true);}
+    return driveGet(tok,f.id).then(function(rem){
+      syncState.busy=false;
+      if(!rem||!rem.data)return false;
+      var remAt=Number(rem.at)||0,locAt=localAt()||0;
+      var locHas=syncHasData(Store.readAll()),remHas=syncHasData(rem.data);
+      if(remHas&&!locHas){syncApply(rem);return true;}
+      if(!remHas&&locHas)return syncPush(true);
+      if(remAt>locAt+1500){syncApply(rem);return true;}
+      if(locAt>remAt+1500)return syncPush(true);
+      syncState.at=remAt||locAt;renderSyncNote();
+      return false;
+    });
+  }).catch(function(e){syncState.busy=false;syncState.err=String((e&&e.message)||e);renderSyncNote();return false;});
+}
+function syncPush(force){
+  var tok=tokGet();
+  if(!tok||navigator.onLine===false)return Promise.resolve(false);
+  if(syncState.busy)return Promise.resolve(false);
+  var locAt=localAt();
+  if(!force&&!locAt)return Promise.resolve(false);
+  syncState.busy=true;
+  return driveFind(tok).then(function(f){
+    return drivePut(tok,f?f.id:'',syncPayload());
+  }).then(function(){
+    syncState.busy=false;syncState.err='';syncState.at=localAt();renderSyncNote();return true;
+  }).catch(function(e){syncState.busy=false;syncState.err=String((e&&e.message)||e);renderSyncNote();return false;});
+}
+var pushTimer=null;
+function syncPushSoon(){
+  if(!tokGet())return;
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(function(){syncPush(false);},3000);
+}
+window.__waqtiSync={pull:syncPull,push:syncPush,pushSoon:syncPushSoon,state:syncState};
+function syncNote(){
+  var a=acctGet();
+  if(!a)return 'سجّل دخول بجوجل عشان بياناتك تتزامن بين أجهزتك.';
+  if(!tokGet())return 'المزامنة واقفة لحد ما تسجّل دخول تاني بجوجل.';
+  if(syncState.err){
+    if(syncState.err.indexOf('403')>=0||syncState.err.indexOf('401')>=0)return 'محتاجة صلاحية Drive تتفعل من إعدادات جوجل.';
+    return 'المزامنة واقفة دلوقتي (مشكلة اتصال).';
+  }
+  if(syncState.busy)return 'بنزامن…';
+  return syncState.at?('متزامن · آخر تحديث '+notifWhen(syncState.at)):'مستنية أول مزامنة';
+}
+function renderSyncNote(){
+  var e=document.getElementById('syncNote');
+  if(e)e.textContent=syncNote();
+}
+function syncNow(){
+  if(!tokGet()&&!acctGet()){startSignIn();return;}
+  if(!tokGet()){startSignIn();return;}
+  syncPull(false).then(function(changed){
+    if(!changed)return syncPush(true);
+  }).then(function(){renderSyncNote();toast('اتزامنت');});
+}
+
 /* ============ google sign-in (identity only, data stays on the device) ============ */
 var GCID='794659993548-13kasme9bm3iri6nmfau9thu6lmja336.apps.googleusercontent.com';
 var gsiReady=false,gsiLoading=false;
@@ -944,28 +1056,44 @@ function loadGsi(cb){
   document.head.appendChild(sc);
 }
 var tokenClient=null;
-function startSignIn(){
+var SCOPE_FULL='openid email profile https://www.googleapis.com/auth/drive.appdata';
+var SCOPE_BASE='openid email profile';
+function startSignIn(){signInWith(SCOPE_FULL,true);}
+function signInWith(scope,canFallback){
   if(navigator.onLine===false){toast('محتاج نت عشان تسجيل جوجل');return;}
   loadGsi(function(){
     try{
-      if(!tokenClient){
-        tokenClient=google.accounts.oauth2.initTokenClient({
-          client_id:GCID,
-          scope:'openid email profile',
-          callback:function(resp){
-            if(!resp||!resp.access_token){toast('التسجيل مافيش نجح، جرّب تاني');return;}
-            fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+resp.access_token}})
-              .then(function(r){if(!r.ok)throw 0;return r.json();})
-              .then(signedIn)
-              .catch(function(){toast('معرفناش نجيب بيانات الحساب');});
-          },
-          error_callback:function(err){
-            if(err&&err.type!=='popup_closed')toast('التسجيل مافيش نجح، جرّب تاني');
+      var tc=google.accounts.oauth2.initTokenClient({
+        client_id:GCID,
+        scope:scope,
+        callback:function(resp){
+          if(!resp||!resp.access_token){
+            if(canFallback)signInWith(SCOPE_BASE,false);
+            else toast('التسجيل مافيش نجح، جرّب تاني');
+            return;
           }
-        });
-      }
-      tokenClient.requestAccessToken({prompt:'select_account'});
-    }catch(e){toast('تسجيل جوجل مش شغال هنا');}
+          var hasDrive=String(resp.scope||'').indexOf('drive.appdata')>=0;
+          if(hasDrive)tokSet(resp.access_token,Date.now()+(Number(resp.expires_in||3600)*1000));
+          else tokSet('',0);
+          fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+resp.access_token}})
+            .then(function(r){if(!r.ok)throw 0;return r.json();})
+            .then(function(u){
+              signedIn(u);
+              if(hasDrive){try{syncPull(true);}catch(e){}}
+              else toast('اتسجّلت — بس المزامنة محتاجة صلاحية Drive تتفعل');
+            })
+            .catch(function(){toast('معرفناش نجيب بيانات الحساب');});
+        },
+        error_callback:function(err){
+          if(canFallback){signInWith(SCOPE_BASE,false);return;}
+          if(err&&err.type!=='popup_closed')toast('التسجيل مافيش نجح، جرّب تاني');
+        }
+      });
+      tc.requestAccessToken({prompt:'select_account'});
+    }catch(e){
+      if(canFallback){signInWith(SCOPE_BASE,false);return;}
+      toast('تسجيل جوجل مش شغال هنا');
+    }
   });
 }
 var GLOGO='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-2.8-.4-4.1H24v8.3h12.6c-.3 2.1-1.6 5.2-4.6 7.3l7.7 6c4.5-4.2 6.4-10.2 6.4-17.5z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-7.9-6.2C.9 16.2 0 19.9 0 24s.9 7.8 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.4 0 11.8-2.1 15.7-5.8l-7.7-6c-2.1 1.4-4.8 2.4-8 2.4-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z"/></svg>';
@@ -1098,7 +1226,9 @@ function acctCardHtml(){
     return '<div class="srow" style="align-items:center"><span class="srow-l">'+esc(a.name||'حساب جوجل')+
       '<span class="srow-s">'+esc(a.email||'')+'</span></span>'+
       (a.picture?'<img src="'+esc(a.picture)+'" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line)">':'')+'</div>'+
-      '<button class="btn sec" data-act="acct-out" style="margin-top:10px">تسجيل خروج</button>';
+      '<div class="srow" style="margin-top:6px"><span class="srow-l">المزامنة<span class="srow-s" id="syncNote">'+esc(syncNote())+'</span></span></div>'+
+      '<button class="btn sec" data-act="sync-now" style="margin-top:8px">زامن دلوقتي</button>'+
+      '<button class="btn sec" data-act="acct-out" style="margin-top:8px">تسجيل خروج</button>';
   }
   return '<div class="srow"><span class="srow-l">مش مسجّل دخول<span class="srow-s">بياناتك على جهازك، والتسجيل مش بيعمل نسخة سحابية</span></span></div>'+
     '<div style="display:flex;justify-content:center;margin-top:8px">'+googleBtnHtml()+'</div>';
@@ -2032,6 +2162,7 @@ document.addEventListener('click',function(e){
   switch(a){
     case 'tab': state.tab=t.dataset.tab;render();break;
     case 'google-in': startSignIn();break;
+    case 'sync-now': syncNow();break;
     case 'col-open': openColorSheet(t.dataset.t);break;
     case 'col-pick':{
       var patch={};patch[t.dataset.t]=t.dataset.v;
@@ -2846,7 +2977,8 @@ render();
 setInterval(checkReminders,30000);
 setTimeout(function(){try{scanDelivered();}catch(e){}},1500);
 setTimeout(function(){nativeSyncSoon(true);},1500);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)nativeSyncSoon(true);});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){nativeSyncSoon(true);try{if(tokGet())syncPull(true);}catch(e){}}});
+setTimeout(function(){try{if(tokGet())syncPull(true);}catch(e){}},2500);
 })();
 </script>
 <script>
