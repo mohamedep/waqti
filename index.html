@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-21 12:56';</script>
+<script>var BUILD='2026-12-21 13:04';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1268,7 +1268,7 @@ function openTaskSheet(sectionId,existing){
   var t=existing?JSON.parse(JSON.stringify(existing))
     :{id:null,text:'',desc:'',quadrant:'',sectionId:sectionId||'',priority:0,due:'',dueTime:'',duration:0,reminders:[],tags:[],repeat:null};
   t.reminders=(t.reminders||[]).slice();t.tags=(t.tags||[]).slice();
-  draft=t;
+  draft=t;t.__kind='task';
   state.tsOpen='';
   renderTaskSheet();
 }
@@ -1400,7 +1400,9 @@ function renderTaskSheet(){
         '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="ts-check-add">أضف</button></div>');
     })()+
     tsRow('sec','القسم',esc(secName||'صندوق الوارد'),
-      '<button class="opt" data-act="ts-sections"><span style="flex:1">'+esc(secName||'صندوق الوارد')+'</span>'+ico('plus')+'</button>')+
+      '<button class="opt" data-act="ts-sections"><span style="flex:1">'+esc(secName||'صندوق الوارد')+'</span>'+ico('plus')+'</button>'+
+      '<button class="opt" data-act="ns-open" style="color:var(--gold-d)"><span style="flex:1">+ قسم جديد</span></button>'+
+      newSecInlineHTML())+
     tsRow('due','الموعد',esc(dueSummary(t)),
       '<button class="opt" data-act="ts-date"><span style="flex:1">'+esc(dueSummary(t))+'</span>'+ico('cal')+'</button>')+
     tsRow('pri','الأولوية',esc(PRI.filter(function(x){return Number(x[0])===(t.priority||0);})[0]?PRI.filter(function(x){return Number(x[0])===(t.priority||0);})[0][1]:'عادي'),
@@ -1426,6 +1428,7 @@ function renderTaskSheet(){
 function openHabitEditor(id){
   var h=id?Store.get('habits',id):null;
   draft=h?JSON.parse(JSON.stringify(h)):{id:null,name:'',icon:'📖',repeat:{type:'daily',days:[0,1,2,3,4,5,6]},goal:1,start:todayKey(),sectionId:'',reminder:''};
+  draft.__kind='habit';
   if(!draft.repeat)draft.repeat={type:'daily',days:[0,1,2,3,4,5,6]};
   renderHabitEditor();
 }
@@ -1454,6 +1457,21 @@ function rerenderRepeat(){
   else if(draft.taskDate)renderTaskDate();
   else renderHabitEditor();
 }
+function newSecInlineHTML(){
+  if(!draft||!draft.nsOpen)return '';
+  var ic=draft.nsIcon||'';
+  return '<div style="background:var(--gold-l);border-radius:14px;padding:10px;margin-top:8px">'+
+    '<label style="display:block;font-size:12px;font-weight:700;color:var(--gold-d);margin-bottom:6px">اسم القسم الجديد</label>'+
+    '<input class="inp" data-field="nsName" value="'+esc(draft.nsName||'')+'" placeholder="مثال: الشغل">'+
+    '<div class="icons" style="margin-top:8px">'+
+      '<button class="'+(ic?'':'on')+'" data-act="ns-icon" data-i="">بدون</button>'+
+      ICONS.map(function(x){return '<button class="'+(ic===x?'on':'')+'" data-act="ns-icon" data-i="'+x+'">'+x+'</button>';}).join('')+
+    '</div>'+
+    '<div class="row2 acts" style="margin-top:8px"><button class="btn" data-act="ns-save">إضافة القسم</button>'+
+    '<button class="btn sec" data-act="ns-cancel">إلغاء</button></div>'+
+  '</div>';
+}
+function rerenderOwner(){ if(!draft)return; if(draft.__kind==='task')renderTaskSheet(); else renderHabitEditor(); }
 function renderHabitEditor(){
   var d=draft,r=d.repeat,secs=Store.readAll().sections;
   openSheet('<div class="sheet-title">'+(d.id?'تعديل العادة':'عادة جديدة')+'</div>'+
@@ -1467,7 +1485,8 @@ function renderHabitEditor(){
     '<div class="field"><label>القسم</label><select class="inp" data-field="sectionId">'+
       '<option value="">بدون قسم</option>'+
       secs.map(function(s){return '<option value="'+s.id+'"'+(d.sectionId===s.id?' selected':'')+'>'+esc(s.name)+'</option>';}).join('')+
-    '</select>'+(secs.length?'':'<div class="hint">الأقسام بتتعمل من صندوق الورد</div>')+'</div>'+
+      '<option value="__new">+ قسم جديد</option>'+
+    '</select>'+newSecInlineHTML()+'</div>'+
     '<div class="field"><label>تذكير (اختياري)</label><input class="inp" type="time" data-field="reminder" value="'+(d.reminder||'')+'"></div>'+
     '<div class="field"><label>اقتباس مع التذكير (اختياري)</label><input class="inp" data-field="quote" value="'+esc(d.quote||'')+'" placeholder="جملة تظهر مع التذكير"></div>'+
     (d.id?'<button class="btn danger" data-act="del-habit">حذف العادة</button><div style="height:8px"></div>':'')+
@@ -1887,6 +1906,13 @@ document.addEventListener('keydown',function(e){
   quickAddInbox();
 });
 document.addEventListener('change',onField);
+document.addEventListener('change',function(e){
+  var f=e.target;
+  if(!f||!f.dataset||f.dataset.field!=='sectionId'||f.value!=='__new')return;
+  if(!draft)return;
+  draft.sectionId='';draft.nsOpen=true;draft.nsName='';draft.nsIcon='';
+  rerenderOwner();
+});
 document.addEventListener('focusin',function(e){
   if(e.target&&e.target.id==='cinbox'){state.cf=true;var c=el('ctools');if(c)c.style.display='flex';}
 });
@@ -2268,6 +2294,18 @@ document.addEventListener('click',function(e){
       break;
     }
     case 'sec-new':{afterNewSection=true;openNewSection();break;}
+    case 'ns-open': if(draft){draft.nsOpen=true;draft.nsName='';draft.nsIcon='';rerenderOwner();} break;
+    case 'ns-icon': if(draft){draft.nsIcon=t.dataset.i||'';rerenderOwner();} break;
+    case 'ns-cancel': if(draft){draft.nsOpen=false;rerenderOwner();} break;
+    case 'ns-save':{
+      if(!draft)break;
+      var nn=String(draft.nsName||'').trim();
+      if(!nn){toast('اكتب اسم القسم');break;}
+      var nsec=Store.add('sections',{name:nn,icon:draft.nsIcon||'',collapsed:false});
+      draft.sectionId=nsec.id;draft.nsOpen=false;draft.nsName='';draft.nsIcon='';
+      rerenderOwner();toast('اتضاف القسم');
+      break;
+    }
     case 'ts-tab':{draft.dateTab=t.dataset.t;draft.dateOpen='';renderTaskDate();break;}
     case 'ts-open':{var k2=t.dataset.k;draft.dateOpen=(draft.dateOpen===k2?'':k2);renderTaskDate();break;}
     case 'ts-cal':{draft.due=t.dataset.d||'';renderTaskDate();break;}
