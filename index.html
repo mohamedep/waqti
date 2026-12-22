@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 20:55';</script>
+<script>var BUILD='2026-12-22 21:10';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -50,11 +50,15 @@ h1,h2,h3,p{margin:0}
 .w-acct{display:none;margin-top:26px;text-align:center;font-size:13px;font-weight:700;color:var(--pri)}
 .w-note{font-size:11px;color:var(--muted);margin-top:10px;text-align:center;line-height:1.7}
 .appname{font-size:13px;font-weight:700;color:var(--muted);margin:4px 4px 8px;letter-spacing:.2px}
-.phead{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 12px}
-.phead h1{font-size:20px;font-weight:800;letter-spacing:-.2px;color:var(--pri)}
-.brand{display:flex;align-items:center;gap:8px}
+.phead{display:flex;align-items:center;justify-content:space-between;margin:-10px -14px 12px;padding:12px 14px;background:var(--pri);color:#f4f1ea}
+.phead h1{font-size:20px;font-weight:800;letter-spacing:-.2px;color:#f4f1ea}
+.phead .dots{color:#e8e3d8}
+.phead .cntc{background:rgba(255,255,255,.18);color:#f4f1ea}
+.phead .plus{background:#f4f1ea;color:var(--pri)}
+.phead .chip{background:rgba(255,255,255,.18);color:#f4f1ea}
+.brand{display:flex;align-items:center;gap:8px;margin-inline-start:8px}
 .brand img{width:30px;height:30px;border-radius:9px;display:block}
-.brand h1{font-size:19px;font-weight:800;letter-spacing:-.2px;color:var(--pri);margin:0}
+.brand h1{font-size:19px;font-weight:800;letter-spacing:-.2px;color:#f4f1ea;margin:0}
 .plus{width:38px;height:38px;border-radius:50%;background:var(--pri);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 6px rgba(20,36,59,.28)}
 /* quote */
 .quote{background:linear-gradient(135deg,#14243b,#1e3450);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:12px;position:relative;cursor:pointer}
@@ -895,10 +899,10 @@ function viewInbox(){
   var done=list.filter(function(t){return t.done;});
   var title=sec?(sec.icon?sec.icon+' '+sec.name:sec.name):'المهام';
   var out='<div class="phead">'+
+    '<button class="dots" data-act="inbox-menu">⋮</button>'+
     '<button class="dots" data-act="open-sections" aria-label="الأقسام" style="font-size:19px;line-height:1">☰</button>'+
     '<h1 style="flex:1;text-align:right;margin:0">'+esc(title)+'</h1>'+
     (list.length?'<span class="cntc">'+done.length+'/'+list.length+'</span>':'')+
-    '<button class="dots" data-act="inbox-menu">⋮</button>'+
     '<button class="plus" data-act="inbox-add" aria-label="إضافة">+</button></div>';
   if((state.pendingTags||[]).length){
     out+='<div class="chips" style="margin:2px 0 8px">'+state.pendingTags.map(function(tg){
