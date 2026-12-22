@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 13:20';</script>
+<script>var BUILD='2026-12-22 14:45';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -109,7 +109,8 @@ h1,h2,h3,p{margin:0}
 .gtitle{font-size:12px;font-weight:700;color:var(--muted);margin:4px 4px 8px}
 /* tasks */
 .trow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
-.tbox{width:24px;height:24px;border-radius:8px;border:2px solid #d8d2c6;display:grid;place-items:center;color:#fff;font-size:13px;flex:none}
+.tbox{width:24px;height:24px;border-radius:8px;border:2px solid #d8d2c6;display:flex;align-items:center;justify-content:center;padding:0;line-height:0;color:#fff;font-size:13px;flex:none}
+.tbox svg{display:block;margin:0}
 .tbox.on{background:var(--gold);border-color:var(--gold);color:var(--pri-d)}
 .ttxt{flex:1;font-size:14px}
 .ttxt.done{color:var(--muted);text-decoration:line-through}
@@ -807,7 +808,7 @@ function taskCard(t){
   }
   if(t.wontDo)chips+='<span class="chip" style="background:#fbeae7;color:#a8483f">مش هعملها</span>';
   return '<div class="icard">'+
-    '<button class="tbox'+(t.done?' on':'')+'" data-act="toggle-task" data-id="'+t.id+'">'+(t.done?'✓':'')+'</button>'+
+    '<button class="tbox'+(t.done?' on':'')+'" data-act="toggle-task" data-id="'+t.id+'">'+(t.done?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.8l5.2 5.2L20 6.8"/></svg>':'')+'</button>'+
     '<div class="imain"><div class="ittl'+((t.done||t.wontDo)?' done':'')+'">'+esc(t.text)+'</div>'+
       (t.desc?'<div class="idesc">'+esc(t.desc)+'</div>':'')+
       (chips?'<div class="chips">'+chips+'</div>':'')+'</div>'+
@@ -928,7 +929,6 @@ function viewInbox(){
       if(dayF&&!items.length)return;
       var o=items.filter(function(t){return !t.done;}).length;
       out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
-        '<button class="chev" data-act="toggle-sec" data-id="'+sc.id+'">'+(sc.collapsed?'▸':'▾')+'</button>'+
         '<button style="flex:1;text-align:right;font-weight:700" data-act="toggle-sec" data-id="'+sc.id+'">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'</button>'+
         '<span class="cntc">'+o+'</span>'+
         '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" aria-label="مهمة جديدة">+</button></div>';
