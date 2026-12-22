@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 13:05';</script>
+<script>var BUILD='2026-12-22 13:10';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -358,6 +358,19 @@ var Store=(function(){
   };
 })();
 
+/* نوم قديم بأوقات → يتحول لمدة ويتحفظ (مرة واحدة) */
+(function(){
+  try{
+    var all=Store.readAll(),ch=false;
+    (all.sleep||[]).forEach(function(s){
+      if(!s)return;
+      var hasM=!(s.mins===undefined||s.mins===null||s.mins===''||isNaN(parseInt(s.mins,10)));
+      if(!hasM&&s.bed&&s.wake){var mm=sleepDur(s);if(mm>0){s.mins=mm;ch=true;}}
+    });
+    if(ch)Store.writeAll(all);
+  }catch(e){}
+})();
+
 /* ============ app state ============ */
 var state={tab:'prayers',date:todayKey(),period:'w',inboxDoneOpen:false,sort:'due',sortDir:1,group:'none',sel:null,notesOpen:false,listId:'',pendingTags:[],cf:false,tsOpen:'',inboxDay:''};
 var draft=null,afterNewSection=false;
@@ -680,8 +693,8 @@ function sleepCard(){
   var avg=sleepAvg(7);
   var out='<div class="gtitle">النوم</div><div class="card">';
   if(e){
-    var tsub=(e.bed&&e.wake)?(esc(e.bed)+' → '+esc(e.wake)):'مدة النوم';
-    out+='<div class="srow"><span class="srow-l">نمت النهاردة<span class="srow-s">'+tsub+'</span></span>'+
+    var tsub=(e.bed&&e.wake)?('<span class="srow-s">'+esc(e.bed)+' → '+esc(e.wake)+'</span>'):'';
+    out+='<div class="srow"><span class="srow-l">نمت النهاردة'+tsub+'</span>'+
       '<span class="chip">'+esc(fmtDur(sleepDur(e)))+'</span></div>';
   }else{
     out+='<div class="srow"><span class="srow-l">لسه مسجلتش نوم النهاردة<span class="srow-s">اكتب عدد الساعات والدقايق</span></span></div>';
