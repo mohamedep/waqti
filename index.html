@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 21:40';</script>
+<script>var BUILD='2026-12-22 21:55';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -27,7 +27,10 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{background:var(--bg);color:var(--ink);font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.6;overflow-x:hidden;touch-action:manipulation;max-width:100vw}
+body{background:var(--bg);color:var(--ink);font-family:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.6;overflow-x:hidden;touch-action:pan-x pan-y;max-width:100vw}
+html,body{-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;-webkit-touch-callout:none}
+*{-webkit-touch-callout:none}
+input,textarea,select,[contenteditable="true"],#cinbox{-webkit-user-select:text;-moz-user-select:text;user-select:text;-webkit-touch-callout:default}
 #app{max-width:520px;margin:0 auto;padding:10px 14px 100px;min-height:100vh}
 button{font-family:inherit;font-size:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input,textarea,select{font-family:inherit;font-size:15px;color:var(--ink)}
@@ -4039,11 +4042,14 @@ setTimeout(function(){try{if(tokGet())syncPull(true);}catch(e){}},2500);
   function show(){ if(!bar||!bar.hidden)return; bar.hidden=false; document.body.classList.add('has-upd'); }
   function hide(){ if(!bar)return; bar.hidden=true; document.body.classList.remove('has-upd'); }
   function buildOf(t){ var m=/var BUILD='([^']+)'/.exec(t||''); return m?m[1]:''; }
+  var LIVE='https://mohamedep.github.io/waqti/';
+  var onLive=(location.origin==='https://mohamedep.github.io');
   var checking=false;
   function check(){
-    if(location.protocol!=='http:'&&location.protocol!=='https:')return Promise.resolve(false);
+    var pr=location.protocol;
+    if(pr!=='http:'&&pr!=='https:'&&pr!=='file:')return Promise.resolve(false);
     if(checking)return Promise.resolve(false); checking=true;
-    return fetch('index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+    return fetch(LIVE+'index.html?u='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
       checking=false;
       var b=buildOf(t);
       if(b&&b>BUILD){ show(); return true; }
@@ -4057,6 +4063,7 @@ setTimeout(function(){try{if(tokGet())syncPull(true);}catch(e){}},2500);
     var done=false;
     function go(){
       if(done)return; done=true;
+      if(!onLive){ location.replace(LIVE); return; }
       var p=[];
       try{ if(window.caches&&caches.keys) p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));})); }catch(e){}
       Promise.all(p).catch(function(){}).then(function(){ location.reload(); });
@@ -4082,6 +4089,20 @@ setTimeout(function(){try{if(tokGet())syncPull(true);}catch(e){}},2500);
     setTimeout(check,1200);
     setInterval(check,5*60*1000);
   }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) check(); });
+  window.addEventListener('focus',function(){ check(); });
+  window.addEventListener('pageshow',function(){ check(); });
+})();
+/* keep the page from zooming or selecting text; fields stay copyable */
+(function(){
+  function inField(t){
+    return !!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'));
+  }
+  document.addEventListener('dblclick',function(e){ if(!inField(e.target)) e.preventDefault(); },{passive:false});
+  document.addEventListener('gesturestart',function(e){ e.preventDefault(); },{passive:false});
+  document.addEventListener('gesturechange',function(e){ e.preventDefault(); },{passive:false});
+  document.addEventListener('contextmenu',function(e){ if(!inField(e.target)) e.preventDefault(); },{passive:false});
+  document.addEventListener('selectstart',function(e){ if(!inField(e.target)) e.preventDefault(); },{passive:false});
 })();
 </script>
 </body>
