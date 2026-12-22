@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 13:10';</script>
+<script>var BUILD='2026-12-22 13:20';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -2352,8 +2352,18 @@ document.addEventListener('input',onField);
 document.addEventListener('input',function(e){
   var f=e.target;
   if(!f||!f.dataset||!draft)return;
+  var box=el('slDur');
+  if(f.dataset.field==='bed'||f.dataset.field==='wake'){
+    if(!draft.timesOpen||!draft.bed||!draft.wake)return;
+    var mm=sleepDur({bed:draft.bed,wake:draft.wake});
+    draft.h=Math.floor(mm/60);draft.mi=mm%60;
+    var hf=document.querySelector('[data-field="h"]'),mf=document.querySelector('[data-field="mi"]');
+    if(hf)hf.value=draft.h;if(mf)mf.value=draft.mi;
+    if(box)box.textContent='المدة: '+fmtDur(mm);
+    return;
+  }
   if(f.dataset.field!=='h'&&f.dataset.field!=='mi')return;
-  var box=el('slDur');if(!box)return;
+  if(!box)return;
   box.textContent='المدة: '+fmtDur(sleepDraftMins());
 });
 document.addEventListener('defrem',function(e){savePrefs({defRem:e.detail||''});});
@@ -2656,7 +2666,11 @@ document.addEventListener('click',function(e){
     case 'sleep-times-toggle':{
       if(!draft)break;
       draft.timesOpen=!draft.timesOpen;
-      if(draft.timesOpen){draft.bed=draft.bed||'23:30';draft.wake=draft.wake||'07:00';}
+      if(draft.timesOpen){
+        draft.bed=draft.bed||'23:30';draft.wake=draft.wake||'07:00';
+        var tm=sleepDur({bed:draft.bed,wake:draft.wake});
+        draft.h=Math.floor(tm/60);draft.mi=tm%60;
+      }
       renderSleepSheet();break;
     }
     case 'add-habit':{
