@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 14:45';</script>
+<script>var BUILD='2026-12-22 14:50';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -229,7 +229,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .cald.on{background:var(--pri);color:#fff;font-weight:800}
 .cald.today{border:1.5px solid var(--gold)}
 .calh{text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin-top:4px}
-.cntc{min-width:22px;height:22px;border-radius:50%;background:var(--pri-l);color:var(--pri);font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;flex:none}
+.cntc{min-width:22px;height:22px;border-radius:99px;background:var(--pri-l);color:var(--pri);font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;flex:none}
 .sechead .gadd{width:26px;height:26px;border-radius:50%;background:var(--gold-l);color:var(--gold-d);font-size:17px;font-weight:800;display:grid;place-items:center;flex:none;line-height:1}
 .donehead{display:flex;align-items:center;gap:8px;width:100%;text-align:right;padding:10px 2px;color:var(--muted);font-size:13px;font-weight:700}
 .rmring{width:132px;height:132px;border-radius:50%;border:3px solid var(--gold-l);display:grid;place-items:center;margin:2px auto 14px}
@@ -875,7 +875,7 @@ function viewInbox(){
   var out='<div class="phead">'+
     '<button class="dots" data-act="open-sections" aria-label="الأقسام" style="font-size:19px;line-height:1">☰</button>'+
     '<h1 style="flex:1;text-align:right;margin:0">'+esc(title)+'</h1>'+
-    '<span class="cntc">'+open.length+'</span>'+
+    (list.length?'<span class="cntc">'+done.length+'/'+list.length+'</span>':'')+
     '<button class="dots" data-act="inbox-menu">⋮</button>'+
     '<button class="plus" data-act="inbox-add" aria-label="إضافة">+</button></div>';
   if((state.pendingTags||[]).length){
@@ -928,9 +928,10 @@ function viewInbox(){
       if(dayF)items=items.filter(function(t){return t.due===dayF;});
       if(dayF&&!items.length)return;
       var o=items.filter(function(t){return !t.done;}).length;
+      var dn=items.length-o;
       out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
         '<button style="flex:1;text-align:right;font-weight:700" data-act="toggle-sec" data-id="'+sc.id+'">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'</button>'+
-        '<span class="cntc">'+o+'</span>'+
+        '<span class="cntc">'+dn+'/'+items.length+'</span>'+
         '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" aria-label="مهمة جديدة">+</button></div>';
       if(!sc.collapsed){
         if(!items.length){
