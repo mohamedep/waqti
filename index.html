@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 19:15';</script>
+<script>var BUILD='2026-12-22 19:45';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -106,6 +106,10 @@ h1,h2,h3,p{margin:0}
 .sechead{display:flex;align-items:center;gap:8px;width:100%;padding:4px 2px 6px;font-weight:700}
 .sechead .cnt{font-size:11px;color:var(--muted);font-weight:600}
 .sechead .chev{color:var(--muted);font-size:12px}
+.subhead{display:flex;align-items:center;gap:8px;margin:10px 2px 6px}
+.subhead i{width:4px;height:15px;border-radius:99px;display:block;flex:none}
+.subhead .subname{font-weight:800;font-size:12.5px;color:var(--card-ink)}
+.subhead .subcnt{font-size:11px;font-weight:700;color:var(--card-muted);margin-inline-start:auto}
 .gtitle{font-size:12px;font-weight:700;color:var(--muted);margin:4px 4px 8px}
 /* tasks */
 .trow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
@@ -330,7 +334,7 @@ function toast(msg){var t=el('toast');t.textContent=msg;t.classList.add('on');cl
    the rest of the app never touches localStorage. */
 var Store=(function(){
   var KEY='waqti.v1';
-  var EMPTY={sections:[],tasks:[],habits:[],days:[],logs:[],quotes:[],groups:[],gitems:[],notes:[],settings:[],sleep:[],goals:[],hidden:[]};
+  var EMPTY={sections:[],tasks:[],habits:[],days:[],logs:[],quotes:[],groups:[],gitems:[],notes:[],settings:[],sleep:[],goals:[],hidden:[],subs:[]};
   var data=load();
   function load(){
     try{
@@ -935,11 +939,19 @@ function viewInbox(){
         '<button class="dots" data-act="sec-menu" data-id="'+sc.id+'" aria-label="خيارات القسم" style="font-size:17px;height:26px;width:24px">⋮</button>'+
         '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" aria-label="مهمة جديدة">+</button></div>';
       if(!sc.collapsed){
-        if(!items.length){
-
-        }else{
-          out+=items.map(function(t){return taskCard(t);}).join('');
-        }
+        var subs=secSubs(sc.id);
+        var live={};
+        subs.forEach(function(sb){if(subOnDay(sb,vk))live[sb.id]=1;});
+        var loose=items.filter(function(t){return !t.subId||!live[t.subId];});
+        out+=loose.map(function(t){return taskCard(t);}).join('');
+        subs.forEach(function(sb){
+          if(!live[sb.id])return;
+          var its=items.filter(function(t){return t.subId===sb.id;});
+          var so=its.filter(function(t){return !t.done;}).length;
+          out+='<div class="subhead"><i style="background:'+esc(sb.color||'#b08a4a')+'"></i>'+
+            '<span class="subname">'+esc(sb.name)+'</span><span class="subcnt">'+(its.length-so)+'/'+its.length+'</span></div>'+
+            its.map(function(t){return taskCard(t);}).join('');
+        });
       }
       out+='</div>';
     });
@@ -1200,7 +1212,7 @@ function tokSet(t,exp){
 function localAt(){return Number(localStorage.getItem('waqti.upd')||0)||0;}
 function syncHasData(d){
   if(!d)return false;
-  var n=0;['tasks','habits','sections','notes','days','logs','quotes','groups','gitems','sleep','goals','hidden'].forEach(function(k){n+=(d[k]||[]).length;});
+  var n=0;['tasks','habits','sections','notes','days','logs','quotes','groups','gitems','sleep','goals','hidden','subs'].forEach(function(k){n+=(d[k]||[]).length;});
   return n>0;
 }
 function syncPayload(){return {app:'waqti',v:1,at:localAt()||Date.now(),data:Store.readAll()};}
@@ -1426,7 +1438,7 @@ function nativeSyncSoon(force){
 function nativeCount(){try{return nativeReminders().length;}catch(e){return 0;}}
 
 var bkText='';
-function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings','sleep','goals','hidden'];}
+function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings','sleep','goals','hidden','subs'];}
 function backupJson(){
   return JSON.stringify({app:'waqti',v:1,at:new Date().toISOString(),data:Store.readAll()},null,1);
 }
@@ -1643,6 +1655,20 @@ function secOnDay(sc,key){
   if(!dt||isNaN(dt.getTime()))return true;
   return d.indexOf(dt.getDay())>=0;
 }
+/* أقسام فرعية جوه القسم */
+var SUBCOLORS=['#b08a4a','#2f5d4a','#a8483f','#14243b','#3b5b8a','#6b4a8a','#4a7c63','#8a6a2f','#7a8494','#c9a227'];
+function secSubs(sectionId){
+  return (Store.readAll().subs||[]).filter(function(x){return x.sectionId===sectionId;})
+    .sort(function(a,b){return (a.order||0)-(b.order||0);});
+}
+function subOnDay(sb,key){
+  var d=(sb&&Array.isArray(sb.days))?sb.days:[];
+  if(!d.length)return true;
+  var dt=parseKey(key||todayKey());
+  if(!dt||isNaN(dt.getTime()))return true;
+  return d.indexOf(dt.getDay())>=0;
+}
+
 /* إخفاء قسم في يوم واحد بس */
 function hideId(day,secId){return day+'|'+secId;}
 function secHiddenOn(day,secId){return !!Store.get('hidden',hideId(day,secId));}
@@ -1707,8 +1733,55 @@ function openSecMenu(id){
   var sc=Store.get('sections',id);if(!sc)return;
   var day=state.inboxDay||todayKey();
   var hid=secHiddenOn(day,id);
+  var subs=secSubs(id);
   openSheet('<div class="sheet-title">'+esc((sc.icon?sc.icon+' ':'')+sc.name)+'</div>'+
     '<button class="opt" data-act="sec-hide" data-id="'+id+'" data-day="'+day+'"><span style="flex:1">'+(hid?'رجّع القسم':'امسح القسم النهاردة')+'</span><span class="muted">'+(hid?'↺':'✕')+'</span></button>'+
+    '<button class="opt" data-act="sec-del" data-id="'+id+'"><span style="flex:1;color:#a8483f">حذف القسم نهائي</span>'+ico('trash')+'</button>'+
+    '<button class="opt" data-act="sub-new" data-id="'+id+'" style="color:var(--gold-d)"><span style="flex:1">+ قسم فرعي</span>'+ico('plus')+'</button>'+
+    (subs.length?'<div class="gtitle" style="margin:10px 4px 2px">الأقسام الفرعية</div>'+subs.map(function(sb){
+      return '<button class="opt" data-act="sub-edit" data-id="'+sb.id+'"><i style="width:12px;height:12px;border-radius:4px;background:'+esc(sb.color||'#b08a4a')+';display:block;flex:none"></i>'+
+        '<span style="flex:1">'+esc(sb.name)+'</span><span class="muted">تعديل</span></button>';
+    }).join(''):'')+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
+}
+function openSecDelete(id){
+  var sc=Store.get('sections',id);if(!sc)return;
+  openSheet('<div class="sheet-title">حذف القسم نهائي</div>'+
+    '<p class="muted" style="margin:0 0 14px">هيتحذف القسم «'+esc(sc.name)+'» وكل مهامه من كل الأيام — متأكد؟</p>'+
+    '<div class="row2 acts"><button class="btn danger" data-act="sec-del-yes" data-id="'+id+'">حذف</button>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
+}
+function openSubSheet(id,sectionId){
+  var sb=id?Store.get('subs',id):null;
+  draft=sb?{id:sb.id,sectionId:sb.sectionId,name:sb.name,color:sb.color||SUBCOLORS[0],
+      dayMode:((sb.days||[]).length?'some':'all'),days:(sb.days||[]).slice()}
+    :{id:null,sectionId:sectionId,name:'',color:SUBCOLORS[0],dayMode:'all',days:[]};
+  renderSubSheet();
+}
+function renderSubSheet(){
+  var d=draft||{};
+  openSheet('<div class="sheet-title">'+(d.id?'تعديل القسم الفرعي':'قسم فرعي جديد')+'</div>'+
+    '<div class="field"><label>الاسم</label><input class="inp" data-field="name" value="'+esc(d.name||'')+'" placeholder="مثال: شغل الشركة" autofocus></div>'+
+    '<div class="field"><label>اللون</label><div class="colgrid">'+
+      SUBCOLORS.map(function(c){
+        return '<button class="colsw'+(c===d.color?' on':'')+'" data-act="sub-color" data-v="'+c+'" aria-label="'+c+'" style="background:'+c+';height:34px"></button>';
+      }).join('')+
+    '</div></div>'+
+    daysPickerHTML(d.dayMode,d.days,'sub')+
+    '<div class="row2 acts"><button class="btn" data-act="sub-save">حفظ</button>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>'+
+    (d.id?'<div class="row2 acts" style="margin-top:8px"><button class="btn sec" data-act="sub-up" data-id="'+d.id+'">↑ فوق</button>'+
+      '<button class="btn sec" data-act="sub-down" data-id="'+d.id+'">↓ تحت</button></div>'+
+      '<div style="height:8px"></div><button class="btn danger" data-act="sub-del" data-id="'+d.id+'">حذف القسم الفرعي</button>':''));
+}
+function openSubPicker(){
+  var subs=secSubs(draft.sectionId||'');
+  openSheet('<div class="sheet-title">قسم فرعي</div>'+
+    '<button class="opt" data-act="pick-sub" data-id=""><span style="flex:1">بدون قسم فرعي</span>'+((draft.subId)?'':ico('check'))+'</button>'+
+    subs.map(function(sb){
+      return '<button class="opt" data-act="pick-sub" data-id="'+sb.id+'"><i style="width:12px;height:12px;border-radius:4px;background:'+esc(sb.color||'#b08a4a')+';display:block;flex:none"></i>'+
+        '<span style="flex:1">'+esc(sb.name)+'</span>'+(draft.subId===sb.id?ico('check'):'')+'</button>';
+    }).join('')+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
 function openSectionsPanel(mode){
@@ -1868,6 +1941,14 @@ function renderTaskSheet(){
       '<button class="opt" data-act="ts-sections"><span style="flex:1">'+esc(secName||'بدون قسم')+'</span>'+ico('plus')+'</button>'+
       '<button class="opt" data-act="ns-open" style="color:var(--gold-d)"><span style="flex:1">+ قسم جديد</span></button>'+
       newSecInlineHTML())+
+    (function(){
+      var sbs=secSubs(draft.sectionId||'');
+      if(!sbs.length)return '';
+      var curName='';
+      for(var z=0;z<sbs.length;z++)if(sbs[z].id===draft.subId)curName=sbs[z].name;
+      return tsRow('sub','قسم فرعي',esc(curName||'بدون قسم فرعي'),
+        '<button class="opt" data-act="sub-pick"><span style="flex:1">'+esc(curName||'بدون قسم فرعي')+'</span>'+ico('arrow')+'</button>');
+    })()+
     tsRow('due','الموعد',esc(dueSummary(t)),
       '<button class="opt" data-act="ts-date"><span style="flex:1">'+esc(dueSummary(t))+'</span>'+ico('cal')+'</button>')+
     tsRow('pri','الأولوية',esc(PRI.filter(function(x){return Number(x[0])===(t.priority||0);})[0]?PRI.filter(function(x){return Number(x[0])===(t.priority||0);})[0][1]:'عادي'),
@@ -2840,6 +2921,55 @@ document.addEventListener('click',function(e){
       closeSheet();render(true);break;
     }
     case 'sec-unhide':{unhideSecOn(todayKey(),t.dataset.id);render();toast('رجّع القسم');break;}
+    case 'sec-del': openSecDelete(id);break;
+    case 'sec-del-yes':{
+      (Store.readAll().tasks||[]).filter(function(x){return x.sectionId===id;}).forEach(function(x){Store.remove('tasks',x.id);});
+      (Store.readAll().subs||[]).filter(function(sb){return sb.sectionId===id;}).forEach(function(sb){Store.remove('subs',sb.id);});
+      Store.remove('sections',id);
+      if(state.listId===id)state.listId='';
+      closeSheet();render(true);toast('اتحذف القسم');break;
+    }
+    case 'sub-new': openSubSheet(null,id);break;
+    case 'sub-edit': openSubSheet(id,null);break;
+    case 'sub-color': if(draft){draft.color=t.dataset.v;renderSubSheet();}break;
+    case 'sub-mode': if(draft){draft.dayMode=t.dataset.m;renderSubSheet();}break;
+    case 'sub-day':{
+      if(!draft)break;
+      var sd=Number(t.dataset.d),arr=(draft.days||[]).slice(),ix=arr.indexOf(sd);
+      if(ix>=0)arr.splice(ix,1);else arr.push(sd);
+      draft.days=arr;renderSubSheet();break;
+    }
+    case 'sub-save':{
+      if(!draft)break;
+      var snm=String(draft.name||'').trim();
+      if(!snm){toast('اكتب اسم القسم الفرعي');break;}
+      if(draft.dayMode==='some'&&!(draft.days||[]).length){toast('اختار يوم واحد على الأقل');break;}
+      var sdays=draft.dayMode==='some'?(draft.days||[]).slice().sort():[];
+      if(draft.id)Store.update('subs',draft.id,{name:snm,color:draft.color,days:sdays});
+      else{
+        var sibs=secSubs(draft.sectionId),mo=0;
+        sibs.forEach(function(x){if((x.order||0)>mo)mo=x.order||0;});
+        Store.add('subs',{id:'sb'+Date.now(),sectionId:draft.sectionId,name:snm,color:draft.color,days:sdays,order:mo+1});
+      }
+      closeSheet();render(true);toast('اتحفظ');break;
+    }
+    case 'sub-del':{
+      var dsb=t.dataset.id;
+      (Store.readAll().tasks||[]).filter(function(x){return x.subId===dsb;}).forEach(function(x){Store.update('tasks',x.id,{subId:''});});
+      Store.remove('subs',dsb);closeSheet();render(true);toast('اتمسح القسم الفرعي');break;
+    }
+    case 'sub-up': case 'sub-down':{
+      var usb=Store.get('subs',t.dataset.id);if(!usb)break;
+      var list3=secSubs(usb.sectionId),ids=[],pos=-1;
+      list3.forEach(function(x,i3){ids.push(x.id);if(x.id===usb.id)pos=i3;});
+      var to=(t.dataset.act==='sub-up')?pos-1:pos+1;
+      if(to<0||to>=ids.length)break;
+      ids.splice(pos,1);ids.splice(to,0,usb.id);
+      ids.forEach(function(xid,i4){Store.update('subs',xid,{order:i4+1});});
+      renderSubSheet();break;
+    }
+    case 'sub-pick': openSubPicker();break;
+    case 'pick-sub': if(draft){draft.subId=t.dataset.id||'';renderTaskSheet();}break;
     case 'sec-mode': if(draft){draft.dayMode=t.dataset.m||'all';renderNewSection();} break;
     case 'sec-day':{
       if(!draft)break;
@@ -2950,7 +3080,8 @@ document.addEventListener('click',function(e){
       }
       var tagsTxt=(draft.tagsTxt===undefined?null:String(draft.tagsTxt));
       var tags=tagsTxt===null?(draft.tags||[]).slice():(tagsTxt.trim()?tagsTxt.split(/[،,]/).map(function(x){return x.trim();}).filter(Boolean):[]);
-      var payload={text:txt,desc:(draft.desc||'').trim(),quadrant:draft.quadrant||'',sectionId:draft.sectionId||'',
+      var subOk='';secSubs(draft.sectionId||'').forEach(function(sb){if(sb.id===draft.subId)subOk=sb.id;});
+      var payload={text:txt,desc:(draft.desc||'').trim(),quadrant:draft.quadrant||'',sectionId:draft.sectionId||'',subId:subOk,
         priority:Number(draft.priority)||0,due:draft.due||'',dueTime:draft.dueTime||'',
         duration:Math.max(0,parseInt(draft.duration,10)||0),
         reminders:(draft.reminders||[]).slice(),tags:tags,repeat:rr2,
