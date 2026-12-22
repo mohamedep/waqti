@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-21 14:30';</script>
+<script>var BUILD='2026-12-22 08:15';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -327,7 +327,7 @@ function toast(msg){var t=el('toast');t.textContent=msg;t.classList.add('on');cl
    the rest of the app never touches localStorage. */
 var Store=(function(){
   var KEY='waqti.v1';
-  var EMPTY={sections:[],tasks:[],habits:[],days:[],logs:[],quotes:[],groups:[],gitems:[],notes:[],settings:[]};
+  var EMPTY={sections:[],tasks:[],habits:[],days:[],logs:[],quotes:[],groups:[],gitems:[],notes:[],settings:[],sleep:[]};
   var data=load();
   function load(){
     try{
@@ -619,11 +619,93 @@ function weekDone(h,k){
   for(var i=0;i<7;i++){if(logCount(keyOf(addDays(start,i)),h.id)>0)c++;}
   return c;
 }
+/* ============ habit compliance + sleep ============ */
+function habitRate(h,fromKey,toKey){
+  var d=parseKey(fromKey),end=parseKey(toKey),goal=h.goal||1;
+  var act=0,hit=0,guard=0;
+  while(d<=end&&guard++<400){
+    var kk=keyOf(d);
+    if(habitActive(h,d)){act++;if(logCount(kk,h.id)>=goal)hit++;}
+    d=addDays(d,1);
+  }
+  if(!act)return null;
+  return Math.round(hit*100/act);
+}
+function habitRateRange(h,days){
+  var end=new Date(),start=addDays(end,-(days-1));
+  return habitRate(h,keyOf(start),keyOf(end));
+}
+function overallRate(days){
+  var hs=Store.readAll().habits||[];
+  if(!hs.length)return null;
+  var tot=0,n=0;
+  hs.forEach(function(h){var r=habitRateRange(h,days);if(r!==null){tot+=r;n++;}});
+  return n?Math.round(tot/n):null;
+}
+function sleepDur(e){
+  if(!e||!e.bed||!e.wake)return 0;
+  var b=String(e.bed).split(':'),w=String(e.wake).split(':');
+  var bm=(parseInt(b[0],10)||0)*60+(parseInt(b[1],10)||0);
+  var wm=(parseInt(w[0],10)||0)*60+(parseInt(w[1],10)||0);
+  var d=wm-bm;
+  if(d<=0)d+=1440;
+  return d;
+}
+function fmtDur(m){
+  if(!m)return '0';
+  var h=Math.floor(m/60),mm=m%60;
+  return h+(mm?('س '+mm+'د'):'س');
+}
+function sleepGet(k){return (Store.readAll().sleep||[]).filter(function(x){return x.date===k;})[0]||null;}
+function sleepAvg(n){
+  var list=(Store.readAll().sleep||[]).slice().sort(function(a,b){return a.date<b.date?1:-1;}).slice(0,n);
+  if(!list.length)return 0;
+  var t=0;list.forEach(function(x){t+=sleepDur(x);});
+  return Math.round(t/list.length);
+}
+function sleepCard(){
+  var k=todayKey(),e=sleepGet(k);
+  var list=(Store.readAll().sleep||[]).slice().sort(function(a,b){return a.date<b.date?1:-1;}).slice(0,7);
+  var avg=sleepAvg(7);
+  var out='<div class="gtitle">النوم</div><div class="card">';
+  if(e){
+    out+='<div class="srow"><span class="srow-l">نمت النهاردة<span class="srow-s">'+esc(e.bed)+' → '+esc(e.wake)+'</span></span>'+
+      '<span class="chip">'+esc(fmtDur(sleepDur(e)))+'</span></div>';
+  }else{
+    out+='<div class="srow"><span class="srow-l">لسه مسجلتش نوم النهاردة<span class="srow-s">اكتب وقت النوم والصحو والمدة بتتحسب لوحدها</span></span></div>';
+  }
+  out+='<button class="btn sec" data-act="sleep-open" style="margin-top:8px">'+(e?'تعديل نوم النهاردة':'سجّل نومك')+'</button>';
+  if(avg)out+='<div class="hint" style="margin-top:8px">متوسط آخر ٧ ليالي: '+esc(fmtDur(avg))+'</div>';
+  if(list.length>1){
+    out+='<div style="margin-top:8px">'+list.map(function(x){
+      var d=parseKey(x.date);
+      return '<div class="srow" style="padding:4px 0"><span class="srow-l" style="font-size:12px">'+esc(DAYS_FULL[d.getDay()])+' '+d.getDate()+'</span>'+
+        '<span class="muted" style="font-size:12px">'+esc(x.bed+' → '+x.wake)+' · '+esc(fmtDur(sleepDur(x)))+'</span></div>';
+    }).join('')+'</div>';
+  }
+  return out+'</div>';
+}
+function openSleepSheet(){
+  var k=todayKey(),e=sleepGet(k);
+  draft={date:k,bed:(e&&e.bed)||'23:30',wake:(e&&e.wake)||'07:00'};
+  renderSleepSheet();
+}
+function renderSleepSheet(){
+  var d=draft||{};
+  openSheet('<div class="sheet-title">تسجيل النوم</div>'+
+    '<div class="row2"><div class="field" style="flex:1"><label>نمت الساعة</label><input class="inp" type="time" data-field="bed" value="'+esc(d.bed||'')+'"></div>'+
+    '<div class="field" style="flex:1"><label>صحيت الساعة</label><input class="inp" type="time" data-field="wake" value="'+esc(d.wake||'')+'"></div></div>'+
+    '<div class="hint" style="margin-bottom:10px">مدة النوم: '+esc(fmtDur(sleepDur(d)))+'</div>'+
+    '<button class="btn" data-act="sleep-save">حفظ</button>'+
+    '<div style="height:8px"></div><button class="btn sec" data-act="sheet-close">إلغاء</button>');
+}
 function habitRow(h,k){
   var goal=h.goal||1,count=logCount(k,h.id),done=count>=goal;
   var sub=repeatText(h);
   if(h.repeat&&h.repeat.type==='weekly')sub+=' · '+weekDone(h,k)+'/'+h.repeat.count+' هذا الأسبوع';
   if(goal>1)sub+=' · '+count+'/'+goal;
+  var rw=habitRateRange(h,7),rm=habitRateRange(h,30);
+  if(rw!==null)sub+=' · التزام '+rw+'٪ أسبوع · '+(rm===null?0:rm)+'٪ شهر';
   return '<div class="hrow"><div class="hicon">'+esc(h.icon||'✓')+'</div>'+
     '<div class="hmain"><div class="hname">'+esc(h.name)+'</div>'+(h.desc?'<div class="hdesc">'+esc(h.desc)+'</div>':'')+'<div class="hsub">'+esc(sub)+'</div></div>'+
     '<button class="chk'+(done?' on':'')+'" data-act="check-habit" data-id="'+h.id+'">'+(done?'✓':'')+'</button>'+
@@ -635,10 +717,16 @@ function viewHabits(){
   var list=Store.readAll().habits.filter(function(h){return habitActive(h,d);});
   var secs=Store.readAll().sections;
   var out='<div class="phead"><h1>العادات</h1><button class="plus" data-act="add-habit">+</button></div>'+dayStrip();
+  var ow=overallRate(7),om=overallRate(30);
+  if(ow!==null){
+    out+='<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:center">'+
+      '<span class="muted" style="font-size:12px">التزام العادات</span>'+
+      '<span style="font-weight:800;font-size:13px;color:var(--gold-d)">أسبوع '+ow+'٪ · شهر '+om+'٪</span></div></div>';
+  }
   if(!list.length){
     out+='<div class="empty"><div class="ei">🌱</div><div>مفيش عادات في اليوم ده</div>'+
       '<div class="muted" style="font-size:12px;margin-top:4px">دوس + وتضيف أول عادة</div></div>';
-    return out;
+    return out+sleepCard();
   }
   var groups=[];
   secs.forEach(function(s){groups.push({id:s.id,name:s.name,items:list.filter(function(h){return h.sectionId===s.id;})});});
@@ -648,7 +736,7 @@ function viewHabits(){
     if(g.name)out+='<div class="gtitle">'+esc(g.name)+'</div>';
     out+='<div class="card">'+g.items.map(function(h){return habitRow(h,k);}).join('')+'</div>';
   });
-  return out;
+  return out+sleepCard();
 }
 
 /* ============ inbox (صندوق الورد) ============ */
@@ -924,7 +1012,7 @@ function tokSet(t,exp){
 function localAt(){return Number(localStorage.getItem('waqti.upd')||0)||0;}
 function syncHasData(d){
   if(!d)return false;
-  var n=0;['tasks','habits','sections','notes','days','logs','quotes','groups','gitems'].forEach(function(k){n+=(d[k]||[]).length;});
+  var n=0;['tasks','habits','sections','notes','days','logs','quotes','groups','gitems','sleep'].forEach(function(k){n+=(d[k]||[]).length;});
   return n>0;
 }
 function syncPayload(){return {app:'waqti',v:1,at:localAt()||Date.now(),data:Store.readAll()};}
@@ -1150,7 +1238,7 @@ function nativeSyncSoon(force){
 function nativeCount(){try{return nativeReminders().length;}catch(e){return 0;}}
 
 var bkText='';
-function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings'];}
+function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings','sleep'];}
 function backupJson(){
   return JSON.stringify({app:'waqti',v:1,at:new Date().toISOString(),data:Store.readAll()},null,1);
 }
@@ -2351,7 +2439,19 @@ document.addEventListener('click',function(e){
     }
 
     /* habits */
-    case 'add-habit': openHabitEditor();break;
+    case 'sleep-open': openSleepSheet();break;
+    case 'sleep-save':{
+      if(!draft)break;
+      if(!draft.bed||!draft.wake){toast('اكتب وقت النوم والصحو');break;}
+      var sk2=draft.date||todayKey(),ex=sleepGet(sk2);
+      if(ex)Store.update('sleep',ex.id,{bed:draft.bed,wake:draft.wake});
+      else Store.add('sleep',{id:'sl'+Date.now(),date:sk2,bed:draft.bed,wake:draft.wake});
+      closeSheet();render(true);toast('اتسجل النوم');break;
+    }
+    case 'add-habit':{
+      if((Store.readAll().habits||[]).length>=20){toast('أقصى حاجة ٢٠ عادة');break;}
+      openHabitEditor();break;
+    }
     case 'edit-habit': openHabitEditor(id);break;
     case 'habit-menu': openHabitMenu(id);break;
     case 'check-habit':{
