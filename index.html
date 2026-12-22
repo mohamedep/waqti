@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 09:05';</script>
+<script>var BUILD='2026-12-22 13:05';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -332,7 +332,14 @@ var Store=(function(){
   function load(){
     try{
       var raw=localStorage.getItem(KEY);
-      if(raw){var p=JSON.parse(raw);var out={};for(var c in EMPTY){out[c]=Array.isArray(p[c])?p[c]:[];}return out;}
+      if(raw){var p=JSON.parse(raw);var out={};for(var c in EMPTY){out[c]=Array.isArray(p[c])?p[c]:[];}
+        /* نوم قديم متسجل بأوقات → يتحول لمدة عشان مفيش بيانات تضيع */
+        (out.sleep||[]).forEach(function(s){
+          if(!s)return;
+          var hasM=!(s.mins===undefined||s.mins===null||s.mins===''||isNaN(parseInt(s.mins,10)));
+          if(!hasM&&s.bed&&s.wake){var mm=sleepDur(s);if(mm>0)s.mins=mm;}
+        });
+        return out;}
     }catch(e){}
     return JSON.parse(JSON.stringify(EMPTY));
   }
@@ -643,7 +650,10 @@ function overallRate(days){
   return n?Math.round(tot/n):null;
 }
 function sleepDur(e){
-  if(!e||!e.bed||!e.wake)return 0;
+  if(!e)return 0;
+  var mins=parseInt(e.mins,10);
+  if(!isNaN(mins)&&mins>0)return mins;
+  if(!e.bed||!e.wake)return 0;
   var b=String(e.bed).split(':'),w=String(e.wake).split(':');
   var bm=(parseInt(b[0],10)||0)*60+(parseInt(b[1],10)||0);
   var wm=(parseInt(w[0],10)||0)*60+(parseInt(w[1],10)||0);
@@ -654,6 +664,7 @@ function sleepDur(e){
 function fmtDur(m){
   if(!m)return '0';
   var h=Math.floor(m/60),mm=m%60;
+  if(!h)return mm+'د';
   return h+(mm?('س '+mm+'د'):'س');
 }
 function sleepGet(k){return (Store.readAll().sleep||[]).filter(function(x){return x.date===k;})[0]||null;}
@@ -669,35 +680,54 @@ function sleepCard(){
   var avg=sleepAvg(7);
   var out='<div class="gtitle">النوم</div><div class="card">';
   if(e){
-    out+='<div class="srow"><span class="srow-l">نمت النهاردة<span class="srow-s">'+esc(e.bed)+' → '+esc(e.wake)+'</span></span>'+
+    var tsub=(e.bed&&e.wake)?(esc(e.bed)+' → '+esc(e.wake)):'مدة النوم';
+    out+='<div class="srow"><span class="srow-l">نمت النهاردة<span class="srow-s">'+tsub+'</span></span>'+
       '<span class="chip">'+esc(fmtDur(sleepDur(e)))+'</span></div>';
   }else{
-    out+='<div class="srow"><span class="srow-l">لسه مسجلتش نوم النهاردة<span class="srow-s">اكتب وقت النوم والصحو والمدة بتتحسب لوحدها</span></span></div>';
+    out+='<div class="srow"><span class="srow-l">لسه مسجلتش نوم النهاردة<span class="srow-s">اكتب عدد الساعات والدقايق</span></span></div>';
   }
   out+='<button class="btn sec" data-act="sleep-open" style="margin-top:8px">'+(e?'تعديل نوم النهاردة':'سجّل نومك')+'</button>';
   if(avg)out+='<div class="hint" style="margin-top:8px">متوسط آخر ٧ ليالي: '+esc(fmtDur(avg))+'</div>';
   if(list.length>1){
     out+='<div style="margin-top:8px">'+list.map(function(x){
       var d=parseKey(x.date);
+      var sub2=(x.bed&&x.wake)?(esc(x.bed+' → '+x.wake)+' · '):'';
       return '<div class="srow" style="padding:4px 0"><span class="srow-l" style="font-size:12px">'+esc(DAYS_FULL[d.getDay()])+' '+d.getDate()+'</span>'+
-        '<span class="muted" style="font-size:12px">'+esc(x.bed+' → '+x.wake)+' · '+esc(fmtDur(sleepDur(x)))+'</span></div>';
+        '<span class="muted" style="font-size:12px">'+sub2+esc(fmtDur(sleepDur(x)))+'</span></div>';
     }).join('')+'</div>';
   }
   return out+'</div>';
 }
 function openSleepSheet(){
   var k=todayKey(),e=sleepGet(k);
-  draft={date:k,bed:(e&&e.bed)||'23:30',wake:(e&&e.wake)||'07:00'};
+  var m=e?sleepDur(e):0;
+  draft={date:k,h:(m?Math.floor(m/60):''),mi:(m?m%60:''),
+    bed:(e&&e.bed)||'23:30',wake:(e&&e.wake)||'07:00',
+    timesOpen:!!(e&&e.bed&&e.wake&&!(e.mins>0))};
   renderSleepSheet();
+}
+function sleepDraftMins(){
+  var d=draft||{};
+  if(d.timesOpen&&d.bed&&d.wake)return sleepDur({bed:d.bed,wake:d.wake});
+  return (parseInt(d.h,10)||0)*60+(parseInt(d.mi,10)||0);
 }
 function renderSleepSheet(){
   var d=draft||{};
-  openSheet('<div class="sheet-title">تسجيل النوم</div>'+
-    '<div class="row2"><div class="field" style="flex:1"><label>نمت الساعة</label><input class="inp" type="time" data-field="bed" value="'+esc(d.bed||'')+'"></div>'+
-    '<div class="field" style="flex:1"><label>صحيت الساعة</label><input class="inp" type="time" data-field="wake" value="'+esc(d.wake||'')+'"></div></div>'+
-    '<div class="hint" style="margin-bottom:10px">مدة النوم: '+esc(fmtDur(sleepDur(d)))+'</div>'+
-    '<button class="btn" data-act="sleep-save">حفظ</button>'+
-    '<div style="height:8px"></div><button class="btn sec" data-act="sheet-close">إلغاء</button>');
+  var out='<div class="sheet-title">تسجيل النوم</div>'+
+    '<div class="row2"><div class="field" style="flex:1"><label>ساعات</label>'+
+      '<input class="inp" type="number" inputmode="numeric" min="0" max="24" data-field="h" value="'+esc(d.h===0?'0':(d.h||''))+'"></div>'+
+    '<div class="field" style="flex:1"><label>دقايق</label>'+
+      '<input class="inp" type="number" inputmode="numeric" min="0" max="59" data-field="mi" value="'+esc(d.mi===0?'0':(d.mi||''))+'"></div></div>'+
+    '<div class="hint" id="slDur" style="margin-bottom:10px">المدة: '+esc(fmtDur(sleepDraftMins()))+'</div>'+
+    '<button class="btn sec" data-act="sleep-times-toggle" style="margin-bottom:10px;font-size:13px;padding:10px">'+
+      (d.timesOpen?'إخفاء الوقت':'أو احسبها من الوقت')+'</button>';
+  if(d.timesOpen){
+    out+='<div class="row2"><div class="field" style="flex:1"><label>نمت الساعة</label><input class="inp" type="time" data-field="bed" value="'+esc(d.bed||'')+'"></div>'+
+      '<div class="field" style="flex:1"><label>صحيت الساعة</label><input class="inp" type="time" data-field="wake" value="'+esc(d.wake||'')+'"></div></div>';
+  }
+  out+='<button class="btn" data-act="sleep-save">حفظ</button>'+
+    '<div style="height:8px"></div><button class="btn sec" data-act="sheet-close">إلغاء</button>';
+  openSheet(out);
 }
 function habitRow(h,k){
   var goal=h.goal||1,count=logCount(k,h.id),done=count>=goal;
@@ -2306,6 +2336,13 @@ function onField(e){
   draft[f.dataset.field]=f.value;
 }
 document.addEventListener('input',onField);
+document.addEventListener('input',function(e){
+  var f=e.target;
+  if(!f||!f.dataset||!draft)return;
+  if(f.dataset.field!=='h'&&f.dataset.field!=='mi')return;
+  var box=el('slDur');if(!box)return;
+  box.textContent='المدة: '+fmtDur(sleepDraftMins());
+});
 document.addEventListener('defrem',function(e){savePrefs({defRem:e.detail||''});});
 document.addEventListener('change',function(e){
   var f=e.target;
@@ -2594,11 +2631,20 @@ document.addEventListener('click',function(e){
     }
     case 'sleep-save':{
       if(!draft)break;
-      if(!draft.bed||!draft.wake){toast('اكتب وقت النوم والصحو');break;}
+      var mins=sleepDraftMins(),bed='',wake='';
+      if(draft.timesOpen&&draft.bed&&draft.wake){bed=draft.bed;wake=draft.wake;}
+      if(!(mins>0)){toast('اكتب مدة النوم');break;}
+      if(mins>24*60)mins=24*60;
       var sk2=draft.date||todayKey(),ex=sleepGet(sk2);
-      if(ex)Store.update('sleep',ex.id,{bed:draft.bed,wake:draft.wake});
-      else Store.add('sleep',{id:'sl'+Date.now(),date:sk2,bed:draft.bed,wake:draft.wake});
+      if(ex)Store.update('sleep',ex.id,{mins:mins,bed:bed,wake:wake});
+      else Store.add('sleep',{id:'sl'+Date.now(),date:sk2,mins:mins,bed:bed,wake:wake});
       closeSheet();render(true);toast('اتسجل النوم');break;
+    }
+    case 'sleep-times-toggle':{
+      if(!draft)break;
+      draft.timesOpen=!draft.timesOpen;
+      if(draft.timesOpen){draft.bed=draft.bed||'23:30';draft.wake=draft.wake||'07:00';}
+      renderSleepSheet();break;
     }
     case 'add-habit':{
       if((Store.readAll().habits||[]).length>=20){toast('أقصى حاجة ٢٠ عادة');break;}
