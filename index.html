@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 21:30';</script>
+<script>var BUILD='2026-12-22 21:40';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -786,7 +786,9 @@ function viewHabits(){
   var k=state.date,d=parseKey(k);
   var list=Store.readAll().habits.filter(function(h){return habitActive(h,d);});
   var secs=Store.readAll().sections;
-  var out='<div class="phead"><h1>العادات</h1><button class="plus" data-act="add-habit">+</button></div>'+dayStrip();
+  var out='<div class="phead"><button class="dots" data-act="habits-menu" aria-label="المنيو" style="line-height:1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button>'+
+    '<h1 style="flex:1;text-align:right;margin:0">العادات</h1>'+
+    '<button class="plus" data-act="add-habit">+</button></div>'+dayStrip();
   var ow=overallRate(7),om=overallRate(30);
   if(ow!==null){
     out+='<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between;align-items:center">'+
@@ -1378,6 +1380,25 @@ function renderGoalSheet(){
     '<div class="row2 acts" style="margin-top:12px"><button class="btn" data-act="gsave">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>'+
     (d.id?'<div style="height:8px"></div><button class="btn danger" data-act="gdel" data-id="'+d.id+'">حذف الهدف</button>':''));
+}
+function openCatOrder(){
+  var cs=gcats();
+  if(!cs.length){
+    openSheet('<div class="sheet-title">ترتيب الفئات</div><div class="muted" style="text-align:center;padding:18px 0">مفيش فئات لسه</div>'+
+      '<button class="btn sec" data-act="sheet-close">تم</button>');
+    return;
+  }
+  openSheet('<div class="sheet-title">ترتيب الفئات</div>'+
+    '<div class="hint" style="margin-bottom:10px">اللي فوق بيظهر الأول في شاشة الأهداف.</div>'+
+    cs.map(function(c,i){
+      return '<div class="srow" style="background:var(--bg);border-radius:12px;padding:4px 10px;margin-bottom:6px">'+
+        '<span class="srow-l">'+(c.icon?esc(c.icon)+' ':'')+esc(c.name)+
+          '<span class="srow-s">'+ggoals(c.id).length+' هدف</span></span>'+
+        '<button class="editbtn" data-act="cat-move" data-id="'+c.id+'" data-dir="-1"'+(i===0?' style="opacity:.3"':'')+'>↑</button>'+
+        '<button class="editbtn" data-act="cat-move" data-id="'+c.id+'" data-dir="1"'+(i===cs.length-1?' style="opacity:.3"':'')+'>↓</button>'+
+      '</div>';
+    }).join('')+
+    '<button class="btn sec" data-act="sheet-close" style="margin-top:6px">تم</button>');
 }
 function openGoalsReview(catId){
   var cs=gcats(),mk=monKey();
@@ -2556,6 +2577,14 @@ function openMoreMenu(){
     '<button class="opt" data-act="more-settings"><span style="flex:1">الإعدادات</span>'+ico('cal')+'</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
+function openHabitsMenu(){
+  openSheet('<div class="sheet-title">العادات</div>'+
+    '<button class="opt" data-act="inbox-new-section"><span style="flex:1">قسم جديد</span>'+ico('plus')+'</button>'+
+    '<button class="opt" data-act="sec-order"><span style="flex:1">ترتيب الأقسام</span><span class="muted">⇅</span></button>'+
+    '<button class="opt" data-act="open-goals"><span style="flex:1">الأهداف</span><span class="muted">🎯</span></button>'+
+    '<button class="opt" data-act="notifs"><span style="flex:1">الإشعارات'+(notifUnread()?' ('+notifUnread()+')':'')+'</span><span class="muted">🔔</span></button>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
+}
 function openInboxMenu(){
   openSheet('<div class="sheet-title">المهام</div>'+
     '<button class="opt" data-act="sel-on"><span style="flex:1">تحديد متعدد</span>'+ico('check')+'</button>'+
@@ -3185,6 +3214,7 @@ document.addEventListener('click',function(e){
     case 'inbox-add': openInboxAdd();break;
     case 'inbox-quick-add': quickAddInbox();break;
     case 'inbox-menu': openInboxMenu();break;
+    case 'habits-menu': openHabitsMenu();break;
     case 'more-menu': openMoreMenu();break;
     case 'more-image': closeSheet();openTaskSheet();break;
     case 'more-template': openTplSheet();break;
@@ -3353,6 +3383,8 @@ document.addEventListener('click',function(e){
         if(ntk)openTaskSheet(null,ntk);else{closeSheet();toast('المهمة اتشالت');render();}
       }else if(nf.kind==='habit'){
         openHabitMenu(nf.itemId);
+      }else if(nf.kind==='grev'){
+        closeSheet();state.tab='goals';state.gview={s:'home'};render();openGoalsReview('');
       }else{
         closeSheet();state.tab='habits';render();
       }
@@ -3443,9 +3475,20 @@ document.addEventListener('click',function(e){
       openSheet('<div class="sheet-title">الأهداف</div>'+
         '<button class="opt" data-act="cat-new"><span style="flex:1">فئة جديدة</span>'+ico('plus')+'</button>'+
         '<button class="opt" data-act="goals-review"><span style="flex:1">المراجعة الشهرية</span><span class="muted">▤</span></button>'+
+        '<button class="opt" data-act="cat-order"><span style="flex:1">ترتيب الفئات</span><span class="muted">⇅</span></button>'+
         '<button class="opt" data-act="goals-back"><span style="flex:1">رجوع للمهام</span><span class="muted">‹</span></button>'+
         '<button class="btn sec" data-act="sheet-close">إلغاء</button>');break;
     case 'cat-new': openCatSheet(null);break;
+    case 'cat-order': openCatOrder();break;
+    case 'cat-move':{
+      var arrC=gcats().slice(),cidM=t.dataset.id,dirM=Number(t.dataset.dir)||0,idxM=-1;
+      for(var qM=0;qM<arrC.length;qM++){if(arrC[qM].id===cidM){idxM=qM;break;}}
+      var tgtM=idxM+dirM;
+      if(idxM<0||tgtM<0||tgtM>=arrC.length)break;
+      var tmpM=arrC[idxM];arrC[idxM]=arrC[tgtM];arrC[tgtM]=tmpM;
+      arrC.forEach(function(c,k){Store.update('gcats',c.id,{order:k+1});});
+      render(true);openCatOrder();break;
+    }
     case 'cat-open': state.gview={s:'cat',id:id};closeSheet();render();break;
     case 'cat-menu':
       openSheet('<div class="sheet-title">'+esc((Store.get('gcats',id)||{}).name||'الفئة')+'</div>'+
@@ -3796,6 +3839,14 @@ function reminderEntries(fromMs,toMs){
       push('n:item:'+it.id+'@'+keyOf(d)+'@'+it.reminder,'item',it.id,it.name||'ورد',it.quote||'',at);
     }
   });
+  var mk0=monKey(),miss=[];
+  gcats().forEach(function(c){if(!monthGoal(c.id,mk0))miss.push(c.name);});
+  if(miss.length){
+    var nn=new Date(),ms9=new Date(nn.getFullYear(),nn.getMonth(),1,9,0,0,0).getTime();
+    var t9=new Date(nn.getFullYear(),nn.getMonth(),nn.getDate(),9,0,0,0).getTime();
+    var at0=Math.min(nn.getTime(),Math.max(ms9,t9));
+    push('n:grev:'+mk0,'grev','','المراجعة الشهرية','لسه مختارش هدف الشهر في: '+miss.join('، '),at0);
+  }
   return out;
 }
 function scanDelivered(){
