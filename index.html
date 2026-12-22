@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 20:45';</script>
+<script>var BUILD='2026-12-22 20:55';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1219,7 +1219,7 @@ function viewGoals(){
   if(mon.length){
     out+='<div class="gmon">'+mon.map(function(c){
       var g=monthGoal(c.id,mk);
-      return '<button class="gmoncard" data-act="goal-open" data-id="'+g.id+'"><span class="gmoncat">'+esc(c.name)+'</span>'+
+      return '<button class="gmoncard" data-act="gopen" data-id="'+g.id+'"><span class="gmoncat">'+esc(c.name)+'</span>'+
         '<span class="gmonttl">'+esc(g.title)+'</span>'+goalBar(g)+
         '<span class="gmonpct">'+goalProg(g)+'٪</span></button>';
     }).join('')+'</div>';
@@ -1261,7 +1261,7 @@ function viewGoalCat(id){
   }else{
     out+=gs.map(function(g){
       var lvl=g.level==='major'?'<span class="gchip" style="background:#b08a4a1a;color:#b08a4a">عظمى</span>':'';
-      return '<div class="card" data-act="goal-open" data-id="'+g.id+'" style="cursor:pointer">'+
+      return '<div class="card" data-act="gopen" data-id="'+g.id+'" style="cursor:pointer">'+
         '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="flex:1;font-size:14px">'+esc(g.title)+'</b>'+lvl+statusChip(g.status)+'</div>'+
         goalBar(g)+
         '<div class="hint" style="margin-top:5px">'+goalProg(g)+'٪'+(g.due?' · الموعد '+esc(fmtDay(g.due)):'')+(goalTimePct(g)!==null?' · الوقت '+goalTimePct(g)+'٪':'')+'</div></div>';
@@ -1371,9 +1371,9 @@ function renderGoalSheet(){
       : '<div class="hint" style="margin-bottom:8px">الخطوات بتتضاف من صفحة الهدف بعد الحفظ.</div>')+
     '<div class="row2"><div class="field" style="flex:1"><label>البداية</label><input class="inp" type="date" data-field="start" value="'+esc(d.start||'')+'"></div>'+
     '<div class="field" style="flex:1"><label>الموعد</label><input class="inp" type="date" data-field="due" value="'+esc(d.due||'')+'"></div></div>'+
-    '<div class="row2 acts" style="margin-top:12px"><button class="btn" data-act="goal-save">حفظ</button>'+
+    '<div class="row2 acts" style="margin-top:12px"><button class="btn" data-act="gsave">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>'+
-    (d.id?'<div style="height:8px"></div><button class="btn danger" data-act="goal-del" data-id="'+d.id+'">حذف الهدف</button>':''));
+    (d.id?'<div style="height:8px"></div><button class="btn danger" data-act="gdel" data-id="'+d.id+'">حذف الهدف</button>':''));
 }
 function openGoalsReview(catId){
   var cs=gcats(),mk=monKey();
@@ -3470,7 +3470,7 @@ document.addEventListener('click',function(e){
       state.gview={s:'home'};closeSheet();render(true);toast('اتمسحت الفئة');break;
     }
     case 'goal-new': openGoalSheet(null,id);break;
-    case 'goal-open': state.gview={s:'goal',id:id};closeSheet();render();break;
+    case 'gopen': state.gview={s:'goal',id:id};closeSheet();render();break;
     case 'goal-menu':
       openSheet('<div class="sheet-title">'+esc((ggoal(id)||{}).title||'الهدف')+'</div>'+
         '<button class="opt" data-act="goal-edit" data-id="'+id+'"><span style="flex:1">تعديل الهدف</span>'+ico('pencil')+'</button>'+
@@ -3480,7 +3480,7 @@ document.addEventListener('click',function(e){
     case 'goal-level': if(draft){draft.level=t.dataset.v;renderGoalSheet();}break;
     case 'goal-status': if(draft){draft.status=t.dataset.v;renderGoalSheet();}break;
     case 'goal-measure': if(draft){draft.measure=t.dataset.v;renderGoalSheet();}break;
-    case 'goal-save':{
+    case 'gsave':{
       if(!draft)break;
       var gt=String(draft.title||'').trim();
       if(!gt){toast('اكتب الهدف');break;}
@@ -3494,7 +3494,7 @@ document.addEventListener('click',function(e){
       else{pl.id='gg'+Date.now();pl.created=todayKey();Store.add('ggoals',pl);}
       closeSheet();render(true);toast('اتحفظ');break;
     }
-    case 'goal-del':{
+    case 'gdel':{
       var gdel=ggoal(id),catBack=gdel?gdel.catId:'';
       Store.remove('ggoals',id);
       (Store.readAll().gmonths||[]).filter(function(m){return m.goalId===id;}).forEach(function(m){Store.remove('gmonths',m.id);});
