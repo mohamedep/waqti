@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 08:15';</script>
+<script>var BUILD='2026-12-22 08:40';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -917,6 +917,58 @@ function periodRange(p){
   else start=keyOf(new Date(t.getFullYear(),t.getMonth()-2,1));
   return {start:start,end:end};
 }
+/* ============ month dashboard ============ */
+function monKey(d){return d.getFullYear()+'-'+pad(d.getMonth()+1);}
+function monRange(ym){
+  var a=String(ym).split('-');
+  var y=parseInt(a[0],10)||new Date().getFullYear(),m=(parseInt(a[1],10)||1)-1;
+  var start=new Date(y,m,1),end=new Date(y,m+1,0);
+  return {start:keyOf(start),end:keyOf(end),y:y,m:m};
+}
+function monLabel(ym){
+  var r=monRange(ym);
+  return MONTHS[r.m]+' '+r.y;
+}
+function tasksDoneIn(start,end){
+  return (Store.readAll().tasks||[]).filter(function(t){
+    if(!t.done)return false;
+    var k=t.doneAt||t.due||t.created||'';
+    return k>=start&&k<=end;
+  }).length;
+}
+function habitsRateIn(start,end){
+  var hs=Store.readAll().habits||[];
+  if(!hs.length)return null;
+  var tot=0,n=0;
+  hs.forEach(function(h){var r=habitRate(h,start,end);if(r!==null){tot+=r;n++;}});
+  return n?Math.round(tot/n):null;
+}
+function sleepAvgIn(start,end){
+  var list=(Store.readAll().sleep||[]).filter(function(x){return x.date>=start&&x.date<=end;});
+  if(!list.length)return 0;
+  var t=0;list.forEach(function(x){t+=sleepDur(x);});
+  return Math.round(t/list.length);
+}
+function monthCard(){
+  var ym=state.mon||monKey(new Date());
+  var r=monRange(ym);
+  var done=tasksDoneIn(r.start,r.end);
+  var hr=habitsRateIn(r.start,r.end);
+  var sa=sleepAvgIn(r.start,r.end);
+  var stat=function(lbl,val){return '<div style="text-align:center"><div class="muted" style="font-size:11px">'+lbl+'</div>'+
+    '<div style="font-weight:800;font-size:17px;color:var(--pri)">'+val+'</div></div>';};
+  return '<div class="card">'+
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">'+
+      '<button class="dots" data-act="mon-prev" aria-label="الشهر السابق">›</button>'+
+      '<span style="font-weight:800;font-size:14px">'+esc(monLabel(ym))+'</span>'+
+      '<button class="dots" data-act="mon-next" aria-label="الشهر الجاي">‹</button>'+
+    '</div>'+
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">'+
+      stat('مهام خلصت',done)+
+      stat('التزام العادات',hr===null?'–':hr+'٪')+
+      stat('متوسط النوم',sa?fmtDur(sa):'–')+
+    '</div></div>';
+}
 function viewReports(){
   var ps=[['w','أسبوع'],['m','شهر'],['2m','شهرين'],['3m','3 شهور']];
   var r=periodRange(state.period);
@@ -936,6 +988,7 @@ function viewReports(){
       cells+'<td>'+totCell+'</td></tr>';
   }).join('');
   var out='<div class="phead"><h1>التقارير</h1></div>';
+  out+=monthCard();
   out+='<div class="chips">'+ps.map(function(p){
     return '<button class="chip'+(state.period===p[0]?' on':'')+'" data-act="period" data-p="'+p[0]+'">'+p[1]+'</button>';
   }).join('')+'</div>';
@@ -2440,6 +2493,14 @@ document.addEventListener('click',function(e){
 
     /* habits */
     case 'sleep-open': openSleepSheet();break;
+    case 'mon-prev':{
+      var cur=monRange(state.mon||monKey(new Date()));
+      state.mon=monKey(new Date(cur.y,cur.m-1,1));render(true);break;
+    }
+    case 'mon-next':{
+      var cur2=monRange(state.mon||monKey(new Date()));
+      state.mon=monKey(new Date(cur2.y,cur2.m+1,1));render(true);break;
+    }
     case 'sleep-save':{
       if(!draft)break;
       if(!draft.bed||!draft.wake){toast('اكتب وقت النوم والصحو');break;}
@@ -2772,7 +2833,7 @@ document.addEventListener('click',function(e){
       var tk=Store.get('tasks',id);
       if(tk){
         var wasDone=!!tk.done;
-        Store.update('tasks',id,{done:!wasDone});
+        Store.update('tasks',id,{done:!wasDone,doneAt:(!wasDone?todayKey():'')});
         if(!wasDone){
           playTick();
           var nx2=repeatNextTask(tk);
