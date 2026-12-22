@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 20:35';</script>
+<script>var BUILD='2026-12-22 20:45';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1264,7 +1264,7 @@ function viewGoalCat(id){
       return '<div class="card" data-act="goal-open" data-id="'+g.id+'" style="cursor:pointer">'+
         '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="flex:1;font-size:14px">'+esc(g.title)+'</b>'+lvl+statusChip(g.status)+'</div>'+
         goalBar(g)+
-        '<div class="hint" style="margin-top:5px">'+goalProg(g)+'٪'+(g.due?' · الموعد '+esc(fmtDay(parseKey(g.due))):'')+(goalTimePct(g)!==null?' · الوقت '+goalTimePct(g)+'٪':'')+'</div></div>';
+        '<div class="hint" style="margin-top:5px">'+goalProg(g)+'٪'+(g.due?' · الموعد '+esc(fmtDay(g.due)):'')+(goalTimePct(g)!==null?' · الوقت '+goalTimePct(g)+'٪':'')+'</div></div>';
     }).join('');
   }
   out+='<button class="btn" data-act="goal-new" data-id="'+id+'" style="margin-top:12px">+ هدف جديد</button>';
@@ -1282,7 +1282,7 @@ function viewGoalPage(id){
     goalBar(g)+
     '<div class="hint" style="margin-top:6px">التقدم '+goalProg(g)+'٪'+
       (goalTimePct(g)!==null?' · الوقت المنقضي '+goalTimePct(g)+'٪':'')+
-      (g.due?' · الموعد '+esc(fmtDay(parseKey(g.due))):'')+'</div></div>';
+      (g.due?' · الموعد '+esc(fmtDay(g.due)):'')+'</div></div>';
   if(g.measure==='num'){
     out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">القياس</div>'+
       '<div style="display:flex;align-items:center;gap:10px"><button class="editbtn" data-act="goal-num" data-id="'+id+'" data-v="-1">−</button>'+
@@ -1305,7 +1305,7 @@ function viewGoalPage(id){
     '<button class="btn sec" data-act="goal-save-plan" data-id="'+id+'" style="margin-top:8px">حفظ الخطة</button></div>';
   out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">آخر التطورات</div>'+
     ((g.updates||[]).length?(g.updates||[]).slice().reverse().map(function(u){
-      return '<div style="padding:5px 0;border-bottom:1px solid var(--line)"><div class="muted" style="font-size:11px">'+esc(fmtDay(parseKey(u.at)))+'</div><div style="font-size:13px;white-space:pre-wrap">'+esc(u.text)+'</div></div>';
+      return '<div style="padding:5px 0;border-bottom:1px solid var(--line)"><div class="muted" style="font-size:11px">'+esc(fmtDay(u.at))+'</div><div style="font-size:13px;white-space:pre-wrap">'+esc(u.text)+'</div></div>';
     }).join(''):'<div class="muted" style="font-size:12px">لسه مفيش تطورات</div>')+
     '<div class="row2" style="margin-top:8px"><input class="inp" data-field="gupd" placeholder="إيه اللي اتحرك؟" style="flex:1">'+
     '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="goal-upd-add" data-id="'+id+'">أضف</button></div></div>';
@@ -1397,7 +1397,7 @@ function openGoalsReview(catId){
     '<div class="hint" style="margin-bottom:8px">اختار هدف واحد لكل فئة تشتغل عليه الشهر ده.</div>'+rows+
     (dormant.length?'<div class="gtitle" style="margin:12px 2px 4px">أهداف راكدة</div>'+dormant.map(function(g){
       return '<div class="card" style="margin:6px 0"><b style="font-size:13px">'+esc(g.title)+'</b>'+
-        '<div class="hint" style="margin-top:4px">آخر حركة '+esc(fmtDay(parseKey(g.last||g.start)))+'</div>'+
+        '<div class="hint" style="margin-top:4px">آخر حركة '+esc(fmtDay(g.last||g.start))+'</div>'+
         '<div class="mini" style="margin-top:6px;flex-wrap:wrap"><button data-act="dorm-work" data-id="'+g.id+'">أشتغل عليه</button>'+
         '<button data-act="dorm-later" data-id="'+g.id+'">أأجله شهر</button>'+
         '<button data-act="dorm-drop" data-id="'+g.id+'">أتخلى عنه</button></div></div>';
