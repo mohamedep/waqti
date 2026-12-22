@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 19:55';</script>
+<script>var BUILD='2026-12-22 20:10';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -106,10 +106,10 @@ h1,h2,h3,p{margin:0}
 .sechead{display:flex;align-items:center;gap:8px;width:100%;padding:4px 2px 6px;font-weight:700}
 .sechead .cnt{font-size:11px;color:var(--muted);font-weight:600}
 .sechead .chev{color:var(--muted);font-size:12px}
-.subhead{display:flex;align-items:center;gap:8px;margin:10px 2px 6px}
-.subhead i{width:4px;height:15px;border-radius:99px;display:block;flex:none}
-.subhead .subname{font-weight:800;font-size:12.5px;color:var(--card-ink)}
-.subhead .subcnt{font-size:11px;font-weight:700;color:var(--card-muted);margin-inline-start:auto}
+.subhead{display:flex;align-items:center;gap:6px;margin:12px 0 6px;padding:4px 8px;border-radius:10px}
+.subhead .sbar{width:5px;align-self:stretch;min-height:20px;border-radius:99px;display:block;flex:none}
+.subhead .subname{flex:1;text-align:right;font-weight:800;font-size:12.5px;color:var(--card-ink)}
+.subhead .subcnt{font-size:11px;font-weight:800;color:var(--card-muted)}
 .gtitle{font-size:12px;font-weight:700;color:var(--muted);margin:4px 4px 8px}
 /* tasks */
 .trow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
@@ -948,8 +948,13 @@ function viewInbox(){
           if(!live[sb.id])return;
           var its=items.filter(function(t){return t.subId===sb.id;});
           var so=its.filter(function(t){return !t.done;}).length;
-          out+='<div class="subhead"><i style="background:'+esc(sb.color||'#b08a4a')+'"></i>'+
-            '<span class="subname">'+esc(sb.name)+'</span><span class="subcnt">'+(its.length-so)+'/'+its.length+'</span></div>'+
+          var col=sb.color||'#b08a4a';
+          out+='<div class="subhead" style="background:'+esc(col)+'14">'+
+            '<i class="sbar" style="background:'+esc(col)+'"></i>'+
+            '<span class="subname">'+esc(sb.name)+'</span>'+
+            '<span class="subcnt">'+(its.length-so)+'/'+its.length+'</span>'+
+            '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" data-sub="'+sb.id+'" aria-label="مهمة جديدة" style="width:22px;height:22px;font-size:15px">+</button>'+
+            '<button class="dots" data-act="sub-menu" data-id="'+sb.id+'" aria-label="خيارات القسم الفرعي" style="font-size:15px;height:22px;width:20px">⋮</button></div>'+
             its.map(function(t){return taskCard(t);}).join('');
         });
       }
@@ -1751,11 +1756,20 @@ function openSecDelete(id){
     '<div class="row2 acts"><button class="btn danger" data-act="sec-del-yes" data-id="'+id+'">حذف</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
 }
+function openSubMenu(id){
+  var sb=Store.get('subs',id);if(!sb)return;
+  openSheet('<div class="sheet-title">'+esc(sb.name)+'</div>'+
+    '<button class="opt" data-act="sub-edit" data-id="'+id+'"><span style="flex:1">تعديل</span>'+ico('pencil')+'</button>'+
+    '<button class="opt" data-act="sub-up" data-id="'+id+'"><span style="flex:1">تحريك فوق</span><span class="muted">↑</span></button>'+
+    '<button class="opt" data-act="sub-down" data-id="'+id+'"><span style="flex:1">تحريك تحت</span><span class="muted">↓</span></button>'+
+    '<button class="opt" data-act="sub-del" data-id="'+id+'"><span style="flex:1;color:#a8483f">حذف القسم الفرعي</span>'+ico('trash')+'</button>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
+}
 function openSubSheet(id,sectionId){
   var sb=id?Store.get('subs',id):null;
-  draft=sb?{id:sb.id,sectionId:sb.sectionId,name:sb.name,color:sb.color||SUBCOLORS[0],
+  draft=sb?{id:sb.id,sectionId:sb.sectionId,name:sb.name,color:sb.color||SUBCOLORS[0],__sub:true,
       dayMode:((sb.days||[]).length?'some':'all'),days:(sb.days||[]).slice()}
-    :{id:null,sectionId:sectionId,name:'',color:SUBCOLORS[0],dayMode:'all',days:[]};
+    :{id:null,sectionId:sectionId,name:'',color:SUBCOLORS[0],dayMode:'all',days:[],__sub:true};
   renderSubSheet();
 }
 function renderSubSheet(){
@@ -1802,9 +1816,9 @@ function openSectionsPanel(mode){
     '<button class="opt" data-act="sec-new" style="color:var(--gold-d)"><span style="flex:1">+ قسم جديد</span></button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
-function openTaskSheet(sectionId,existing){
+function openTaskSheet(sectionId,existing,subId){
   var t=existing?JSON.parse(JSON.stringify(existing))
-    :{id:null,text:'',desc:'',quadrant:'',sectionId:sectionId||'',priority:0,due:'',dueTime:'',duration:0,reminders:[],tags:[],repeat:null};
+    :{id:null,text:'',desc:'',quadrant:'',sectionId:sectionId||'',subId:subId||'',priority:0,due:'',dueTime:'',duration:0,reminders:[],tags:[],repeat:null};
   t.reminders=(t.reminders||[]).slice();t.tags=(t.tags||[]).slice();
   draft=t;t.__kind='task';
   state.tsOpen='';
@@ -2966,7 +2980,9 @@ document.addEventListener('click',function(e){
       if(to<0||to>=ids.length)break;
       ids.splice(pos,1);ids.splice(to,0,usb.id);
       ids.forEach(function(xid,i4){Store.update('subs',xid,{order:i4+1});});
-      renderSubSheet();break;
+      if(draft&&draft.__sub&&draft.id===usb.id)renderSubSheet();
+      else{closeSheet();render(true);}
+      break;
     }
     case 'sub-pick': openSubPicker();break;
     case 'pick-sub': if(draft){draft.subId=t.dataset.id||'';renderTaskSheet();}break;
@@ -3054,7 +3070,8 @@ document.addEventListener('click',function(e){
     case 'new-section': openNewSection();break;
     case 'new-task': openTaskSectionPicker();break;
     case 'pick-sec': openTaskSheet(t.dataset.id);break;
-    case 'add-task': openTaskSheet(t.dataset.sec);break;
+    case 'add-task': openTaskSheet(t.dataset.sec,null,t.dataset.sub||'');break;
+    case 'sub-menu': openSubMenu(id);break;
     case 'save-section':{
       var n=(draft.name||'').trim();
       if(!n){toast('اكتب اسم القسم');return;}
