@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 19:45';</script>
+<script>var BUILD='2026-12-22 19:55';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -936,8 +936,8 @@ function viewInbox(){
       out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
         '<button style="flex:1;text-align:right;font-weight:700" data-act="toggle-sec" data-id="'+sc.id+'">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'</button>'+
         '<span class="cntc">'+dn+'/'+items.length+'</span>'+
-        '<button class="dots" data-act="sec-menu" data-id="'+sc.id+'" aria-label="خيارات القسم" style="font-size:17px;height:26px;width:24px">⋮</button>'+
-        '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" aria-label="مهمة جديدة">+</button></div>';
+        '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" aria-label="مهمة جديدة">+</button>'+
+        '<button class="dots" data-act="sec-menu" data-id="'+sc.id+'" aria-label="خيارات القسم" style="font-size:17px;height:26px;width:24px;margin-inline-start:2px">⋮</button></div>';
       if(!sc.collapsed){
         var subs=secSubs(sc.id);
         var live={};
