@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 14:50';</script>
+<script>var BUILD='2026-12-22 15:10';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -425,6 +425,19 @@ function playTick(){
     g.gain.exponentialRampToValueAtTime(0.0001,t+0.14);
     o.connect(g);g.connect(AC.destination);
     o.start(t);o.stop(t+0.15);
+  }catch(e){}
+}
+
+/* صوت إتمام المهمة (ملف محلي جوه التطبيق) */
+var DONE_AUD=null;
+function doneSoundOn(){var ui=Store.get('settings','ui');return !ui||ui.doneSound!==false;}
+function playDoneSound(){
+  if(!doneSoundOn())return;
+  try{
+    if(!DONE_AUD){DONE_AUD=new Audio('./done.mp3');DONE_AUD.preload='auto';}
+    try{DONE_AUD.currentTime=0;}catch(e){}
+    var pr=DONE_AUD.play();
+    if(pr&&pr.catch)pr.catch(function(){});
   }catch(e){}
 }
 
@@ -1543,6 +1556,8 @@ function viewSettings(){
   out+='<div class="gtitle">الصوت</div><div class="card"><div class="srow">'+
     '<span class="srow-l">صوت التعليم<span class="srow-s">تن قصير لما تحدد حاجة إنها تمت</span></span>'+
     '<button class="sw'+(soundOn()?' on':'')+'" data-act="toggle-sound" role="switch" aria-checked="'+(soundOn()?'true':'false')+'" aria-label="صوت التعليم"><i></i></button></div>'+
+    '<div class="srow"><span class="srow-l">صوت إتمام المهمة<span class="srow-s">صوت قصير لما تعلّم على مهمة إنها خلصت</span></span>'+
+    '<button class="sw'+(doneSoundOn()?' on':'')+'" data-act="toggle-done-sound" role="switch" aria-checked="'+(doneSoundOn()?'true':'false')+'" aria-label="صوت إتمام المهمة"><i></i></button></div>'+
     '<div class="srow" style="display:block"><span class="srow-l">نغمة الإشعارات</span>'+
       TONES.map(function(tn){
         return '<div style="display:flex;align-items:center;gap:8px;margin-top:8px">'+
@@ -2597,6 +2612,13 @@ document.addEventListener('click',function(e){
     }
     case 'set-tone':{saveTone(t.dataset.v);render(true);break;}
     case 'preview-tone':{playTone(t.dataset.v);break;}
+    case 'toggle-done-sound':{
+      var dui=Store.get('settings','ui');
+      var dson=doneSoundOn();
+      if(dui)Store.update('settings','ui',{doneSound:!dson});else Store.add('settings',{id:'ui',doneSound:!dson});
+      if(!dson)playDoneSound();
+      render(true);break;
+    }
     case 'toggle-sound':{
       var sui=Store.get('settings','ui');
       var son=soundOn();
@@ -3000,7 +3022,7 @@ document.addEventListener('click',function(e){
         var wasDone=!!tk.done;
         Store.update('tasks',id,{done:!wasDone,doneAt:(!wasDone?todayKey():'')});
         if(!wasDone){
-          playTick();
+          playDoneSound();
           var nx2=repeatNextTask(tk);
           if(nx2)Store.add('tasks',nx2);
         }
