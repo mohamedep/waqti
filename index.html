@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 16:10';</script>
+<script>var BUILD='2026-12-22 19:15';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -330,7 +330,7 @@ function toast(msg){var t=el('toast');t.textContent=msg;t.classList.add('on');cl
    the rest of the app never touches localStorage. */
 var Store=(function(){
   var KEY='waqti.v1';
-  var EMPTY={sections:[],tasks:[],habits:[],days:[],logs:[],quotes:[],groups:[],gitems:[],notes:[],settings:[],sleep:[],goals:[]};
+  var EMPTY={sections:[],tasks:[],habits:[],days:[],logs:[],quotes:[],groups:[],gitems:[],notes:[],settings:[],sleep:[],goals:[],hidden:[]};
   var data=load();
   function load(){
     try{
@@ -923,6 +923,7 @@ function viewInbox(){
     var vk=dayF||todayKey();
     secs.forEach(function(sc){
       if(!secOnDay(sc,vk))return;
+      if(secHiddenOn(vk,sc.id))return;
       var items=tasks.filter(function(t){return t.sectionId===sc.id;});
       if(dayF)items=items.filter(function(t){return t.due===dayF;});
       if(dayF&&!items.length)return;
@@ -931,6 +932,7 @@ function viewInbox(){
       out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
         '<button style="flex:1;text-align:right;font-weight:700" data-act="toggle-sec" data-id="'+sc.id+'">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'</button>'+
         '<span class="cntc">'+dn+'/'+items.length+'</span>'+
+        '<button class="dots" data-act="sec-menu" data-id="'+sc.id+'" aria-label="خيارات القسم" style="font-size:17px;height:26px;width:24px">⋮</button>'+
         '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" aria-label="مهمة جديدة">+</button></div>';
       if(!sc.collapsed){
         if(!items.length){
@@ -1198,7 +1200,7 @@ function tokSet(t,exp){
 function localAt(){return Number(localStorage.getItem('waqti.upd')||0)||0;}
 function syncHasData(d){
   if(!d)return false;
-  var n=0;['tasks','habits','sections','notes','days','logs','quotes','groups','gitems','sleep','goals'].forEach(function(k){n+=(d[k]||[]).length;});
+  var n=0;['tasks','habits','sections','notes','days','logs','quotes','groups','gitems','sleep','goals','hidden'].forEach(function(k){n+=(d[k]||[]).length;});
   return n>0;
 }
 function syncPayload(){return {app:'waqti',v:1,at:localAt()||Date.now(),data:Store.readAll()};}
@@ -1424,7 +1426,7 @@ function nativeSyncSoon(force){
 function nativeCount(){try{return nativeReminders().length;}catch(e){return 0;}}
 
 var bkText='';
-function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings','sleep','goals'];}
+function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings','sleep','goals','hidden'];}
 function backupJson(){
   return JSON.stringify({app:'waqti',v:1,at:new Date().toISOString(),data:Store.readAll()},null,1);
 }
@@ -1641,6 +1643,11 @@ function secOnDay(sc,key){
   if(!dt||isNaN(dt.getTime()))return true;
   return d.indexOf(dt.getDay())>=0;
 }
+/* إخفاء قسم في يوم واحد بس */
+function hideId(day,secId){return day+'|'+secId;}
+function secHiddenOn(day,secId){return !!Store.get('hidden',hideId(day,secId));}
+function hideSecOn(day,secId){var id=hideId(day,secId);if(!Store.get('hidden',id))Store.add('hidden',{id:id,date:day,sectionId:secId});}
+function unhideSecOn(day,secId){Store.remove('hidden',hideId(day,secId));}
 function secDaysText(sc){
   var d=secDays(sc);
   if(!d.length)return 'كل الأيام';
@@ -1696,6 +1703,14 @@ function openTaskSectionPicker(){
 }
 
 var secPanelMode='list';
+function openSecMenu(id){
+  var sc=Store.get('sections',id);if(!sc)return;
+  var day=state.inboxDay||todayKey();
+  var hid=secHiddenOn(day,id);
+  openSheet('<div class="sheet-title">'+esc((sc.icon?sc.icon+' ':'')+sc.name)+'</div>'+
+    '<button class="opt" data-act="sec-hide" data-id="'+id+'" data-day="'+day+'"><span style="flex:1">'+(hid?'رجّع القسم':'امسح القسم النهاردة')+'</span><span class="muted">'+(hid?'↺':'✕')+'</span></button>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
+}
 function openSectionsPanel(mode){
   secPanelMode=mode==='sheet'?'sheet':'list';
   var secs=Store.readAll().sections||[];
@@ -2341,8 +2356,11 @@ function openSecOrder(){
   openSheet('<div class="sheet-title">ترتيب الأقسام</div>'+
     '<div class="hint" style="margin-bottom:10px">اللي فوق بيظهر الأول في شاشة المهام.</div>'+
     secs.map(function(sc,i){
+      var hidT=secHiddenOn(todayKey(),sc.id);
       return '<div class="srow" style="background:var(--bg);border-radius:12px;padding:4px 10px;margin-bottom:6px">'+
-        '<span class="srow-l">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'<span class="srow-s">'+esc(secDaysText(sc))+'</span></span>'+
+        '<span class="srow-l">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+
+          '<span class="srow-s">'+esc(secDaysText(sc))+(hidT?' · <span style="color:var(--gold-d);font-weight:800">متخفي النهاردة</span>':'')+'</span></span>'+
+        (hidT?'<button class="editbtn" data-act="sec-unhide" data-id="'+sc.id+'">رجّعه</button>':'')+
         '<button class="editbtn" data-act="sec-move" data-id="'+sc.id+'" data-dir="-1"'+(i===0?' style="opacity:.3"':'')+'>↑</button>'+
         '<button class="editbtn" data-act="sec-move" data-id="'+sc.id+'" data-dir="1"'+(i===secs.length-1?' style="opacity:.3"':'')+'>↓</button>'+
       '</div>';
@@ -2814,6 +2832,14 @@ document.addEventListener('click',function(e){
     case 'inbox-new-section': openNewSection();break;
     case 'tab-order': openTabOrder();break;
     case 'sec-order': openSecOrder();break;
+    case 'sec-menu': openSecMenu(id);break;
+    case 'sec-hide':{
+      var sdy=t.dataset.day||todayKey(),sid2=t.dataset.id;
+      if(secHiddenOn(sdy,sid2)){unhideSecOn(sdy,sid2);toast('رجّع القسم');}
+      else{hideSecOn(sdy,sid2);toast('القسم متخفي النهاردة');}
+      closeSheet();render(true);break;
+    }
+    case 'sec-unhide':{unhideSecOn(todayKey(),t.dataset.id);render();toast('رجّع القسم');break;}
     case 'sec-mode': if(draft){draft.dayMode=t.dataset.m||'all';renderNewSection();} break;
     case 'sec-day':{
       if(!draft)break;
