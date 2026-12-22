@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 22:20';</script>
+<script>var BUILD='2026-12-22 22:35';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -566,7 +566,7 @@ function viewPrayers(){
       }).join('')+'</div></div>';
   }).join('');
 
-  var out='<div class="phead"><div class="brand"><img src="./icon-192.png" alt=""><h1>'+APP_TITLE+'</h1></div>'+
+  var out='<div class="phead">'+appBrand(false)+
     '<button class="dots" data-act="app-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+=dayStrip();
   out+='<div class="card"><div class="sumrow"><div><div class="lbl">'+(state.date===todayKey()?'مجموع اليوم':fmtDay(state.date))+'</div>'+
@@ -790,7 +790,7 @@ function viewHabits(){
   var k=state.date,d=parseKey(k);
   var list=Store.readAll().habits.filter(function(h){return habitActive(h,d);});
   var secs=Store.readAll().sections;
-  var out='<div class="phead"><h1 style="flex:1;text-align:right;margin:0">'+APP_TITLE+'</h1>'+
+  var out='<div class="phead">'+appBrand(true)+
     '<button class="plus" data-act="add-habit">+</button>'+
     '<button class="dots" data-act="habits-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>'+dayStrip();
   var ow=overallRate(7),om=overallRate(30);
@@ -905,7 +905,7 @@ function viewInbox(){
   var done=list.filter(function(t){return t.done;});
   var title=sec?(sec.icon?sec.icon+' '+sec.name:sec.name):'المهام';
   var out='<div class="phead">'+
-    '<h1 style="flex:1;text-align:right;margin:0">'+APP_TITLE+'</h1>'+
+    appBrand(true)+
     '<button class="dots" data-act="open-sections" aria-label="الأقسام" style="font-size:19px;line-height:1">☰</button>'+
     (list.length?'<span class="cntc">'+done.length+'/'+list.length+'</span>':'')+
     '<button class="plus" data-act="inbox-add" aria-label="إضافة">+</button>'+
@@ -1147,7 +1147,7 @@ function viewReports(){
     return '<tr><td class="dcol">'+DAYS_FULL[d.getDay()]+'<small>'+d.getDate()+' '+MONTHS[d.getMonth()]+'</small></td>'+
       cells+'<td>'+totCell+'</td></tr>';
   }).join('');
-  var out='<div class="phead"><h1 style="flex:1;text-align:right;margin:0">'+APP_TITLE+'</h1>'+
+  var out='<div class="phead">'+appBrand(true)+
     '<button class="dots" data-act="app-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+=monthCard();
   out+=goalsCard();
@@ -1223,7 +1223,7 @@ function viewGoals(){
   if(v.s==='goal')return viewGoalPage(v.id);
   var cs=gcats(),mk=monKey();
   var out='<div class="phead"><button class="dots" data-act="goals-back" aria-label="رجوع" style="font-size:20px">‹</button>'+
-    '<h1 style="flex:1;text-align:right;margin:0">'+APP_TITLE+'</h1>'+
+    appBrand(true)+
     '<button class="dots" data-act="goals-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   var mon=cs.filter(function(c){return monthGoal(c.id,mk);});
   out+='<div class="gtitle">أهداف شهر '+mk.split('-')[1]+'</div>';
@@ -1255,7 +1255,7 @@ function viewGoalCat(id){
   var c=Store.get('gcats',id);if(!c)return viewGoals();
   var gs=ggoals(id),mk=monKey(),mg=monthGoal(id,mk);
   var out='<div class="phead"><button class="dots" data-act="goals-home" aria-label="رجوع" style="font-size:20px">‹</button>'+
-    '<h1 style="flex:1;text-align:right;margin:0">'+APP_TITLE+'</h1>'+
+    appBrand(true)+
     '<button class="dots" data-act="cat-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+='<div class="card" style="padding:0;overflow:hidden">'+catCover(c)+
     '<div style="padding:10px 12px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">'+esc(c.name)+'</b><span class="chip">'+catProg(id)+'٪</span></div>'+
@@ -1285,7 +1285,7 @@ function viewGoalPage(id){
   var g=ggoal(id);if(!g)return viewGoals();
   var c=Store.get('gcats',g.catId);
   var out='<div class="phead"><button class="dots" data-act="cat-open" data-id="'+g.catId+'" aria-label="رجوع" style="font-size:20px">‹</button>'+
-    '<h1 style="flex:1;text-align:right;margin:0">'+APP_TITLE+'</h1>'+
+    appBrand(true)+
     '<button class="dots" data-act="goal-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+='<div class="card">'+
     '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+(c?'<span class="chip">'+esc(c.name)+'</span>':'')+
@@ -1827,7 +1827,7 @@ function acctCardHtml(){
 }
 
 function viewSettings(){
-  var out='<div class="phead"><h1 style="flex:1;text-align:right;margin:0">'+APP_TITLE+'</h1>'+
+  var out='<div class="phead">'+appBrand(true)+
     '<button class="dots" data-act="app-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+='<div class="gtitle">الحساب</div><div class="card">'+acctCardHtml()+'</div>';
   out+='<div class="gtitle">أسماء التابات</div><div class="card">';
@@ -2585,6 +2585,7 @@ function openMoreMenu(){
 }
 var DOTS3='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>';
 var APP_TITLE='فيمَ أفنيت؟';
+function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+'><img src="./icon-192.png" alt=""><h1>'+APP_TITLE+'</h1></div>';}
 function openAppMenu(){
   openSheet('<div class="sheet-title">المنيو</div>'+
     '<button class="opt" data-act="open-goals"><span style="flex:1">الأهداف</span><span class="muted">🎯</span></button>'+
