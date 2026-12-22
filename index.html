@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 21:20';</script>
+<script>var BUILD='2026-12-22 21:30';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1215,9 +1215,9 @@ function viewGoals(){
   if(v.s==='cat')return viewGoalCat(v.id);
   if(v.s==='goal')return viewGoalPage(v.id);
   var cs=gcats(),mk=monKey();
-  var out='<div class="phead"><button class="dots" data-act="goals-back" aria-label="رجوع" style="font-size:20px">‹</button>'+
-    '<h1 style="flex:1;text-align:right;margin:0">الأهداف</h1>'+
-    '<button class="dots" data-act="goals-menu" aria-label="المنيو" style="line-height:1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button></div>';
+  var out='<div class="phead"><button class="dots" data-act="goals-menu" aria-label="المنيو" style="line-height:1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button>'+
+    '<button class="dots" data-act="goals-back" aria-label="رجوع" style="font-size:20px">‹</button>'+
+    '<h1 style="flex:1;text-align:right;margin:0">الأهداف</h1></div>';
   var mon=cs.filter(function(c){return monthGoal(c.id,mk);});
   out+='<div class="gtitle">أهداف شهر '+mk.split('-')[1]+'</div>';
   if(mon.length){
@@ -1247,9 +1247,9 @@ function viewGoals(){
 function viewGoalCat(id){
   var c=Store.get('gcats',id);if(!c)return viewGoals();
   var gs=ggoals(id),mk=monKey(),mg=monthGoal(id,mk);
-  var out='<div class="phead"><button class="dots" data-act="goals-home" aria-label="رجوع" style="font-size:20px">‹</button>'+
-    '<h1 style="flex:1;text-align:right;margin:0">'+esc(c.name)+'</h1>'+
-    '<button class="dots" data-act="cat-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button></div>';
+  var out='<div class="phead"><button class="dots" data-act="cat-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button>'+
+    '<button class="dots" data-act="goals-home" aria-label="رجوع" style="font-size:20px">‹</button>'+
+    '<h1 style="flex:1;text-align:right;margin:0">'+esc(c.name)+'</h1></div>';
   out+='<div class="card" style="padding:0;overflow:hidden">'+catCover(c)+
     '<div style="padding:10px 12px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">'+esc(c.name)+'</b><span class="chip">'+catProg(id)+'٪</span></div>'+
     '<div class="hint" style="margin-top:4px">'+gs.length+' هدف · '+gs.filter(function(g){return g.status==='done';}).length+' اتحقق</div></div></div>';
@@ -1277,9 +1277,9 @@ function viewGoalCat(id){
 function viewGoalPage(id){
   var g=ggoal(id);if(!g)return viewGoals();
   var c=Store.get('gcats',g.catId);
-  var out='<div class="phead"><button class="dots" data-act="cat-open" data-id="'+g.catId+'" aria-label="رجوع" style="font-size:20px">‹</button>'+
-    '<h1 style="flex:1;text-align:right;margin:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(g.title)+'</h1>'+
-    '<button class="dots" data-act="goal-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button></div>';
+  var out='<div class="phead"><button class="dots" data-act="goal-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg></button>'+
+    '<button class="dots" data-act="cat-open" data-id="'+g.catId+'" aria-label="رجوع" style="font-size:20px">‹</button>'+
+    '<h1 style="flex:1;text-align:right;margin:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(g.title)+'</h1></div>';
   out+='<div class="card">'+
     '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+(c?'<span class="chip">'+esc(c.name)+'</span>':'')+
       (g.level==='major'?'<span class="gchip" style="background:#b08a4a1a;color:#b08a4a">هدف عظمى</span>':'')+statusChip(g.status)+'</div>'+
