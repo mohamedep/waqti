@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 08:40';</script>
+<script>var BUILD='2026-12-22 09:05';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -327,7 +327,7 @@ function toast(msg){var t=el('toast');t.textContent=msg;t.classList.add('on');cl
    the rest of the app never touches localStorage. */
 var Store=(function(){
   var KEY='waqti.v1';
-  var EMPTY={sections:[],tasks:[],habits:[],days:[],logs:[],quotes:[],groups:[],gitems:[],notes:[],settings:[],sleep:[]};
+  var EMPTY={sections:[],tasks:[],habits:[],days:[],logs:[],quotes:[],groups:[],gitems:[],notes:[],settings:[],sleep:[],goals:[]};
   var data=load();
   function load(){
     try{
@@ -969,6 +969,73 @@ function monthCard(){
       stat('متوسط النوم',sa?fmtDur(sa):'–')+
     '</div></div>';
 }
+/* ============ week view + goals + year ============ */
+function weekStartKey(){var d=new Date();return keyOf(addDays(d,-((d.getDay()+1)%7)));}
+function openWeekSheet(){
+  var start=parseKey(weekStartKey()),rows='';
+  for(var i=0;i<7;i++){
+    var d=addDays(start,i),k=keyOf(d);
+    var items=(Store.readAll().tasks||[]).filter(function(t){return !t.done&&t.due===k;});
+    rows+='<div class="ghead2" style="margin:12px 4px 4px">'+DAYS_FULL[d.getDay()]+' '+d.getDate()+(k===todayKey()?' · النهاردة':'')+'</div>';
+    rows+=items.length?items.map(function(t){
+      return '<button class="opt" data-act="week-open" data-id="'+t.id+'"><span style="flex:1">'+esc(t.text)+'</span>'+
+        (t.dueTime?'<span class="muted" style="font-size:11px">'+esc(t.dueTime)+'</span>':'')+'</button>';
+    }).join(''):'<div class="muted" style="font-size:12px;padding:2px 8px">مفيش مهام</div>';
+  }
+  var noDue=(Store.readAll().tasks||[]).filter(function(t){return !t.done&&!t.due;});
+  if(noDue.length)rows+='<div class="ghead2" style="margin:12px 4px 4px">من غير موعد</div>'+
+    noDue.map(function(t){return '<button class="opt" data-act="week-open" data-id="'+t.id+'"><span style="flex:1">'+esc(t.text)+'</span></button>';}).join('');
+  openSheet('<div class="sheet-title">أسبوعك</div>'+rows+'<button class="btn sec" data-act="sheet-close" style="margin-top:10px">تم</button>');
+}
+function goalsCard(){
+  var gs=(Store.readAll().goals||[]);
+  var out='<div class="gtitle">الأهداف</div><div class="card">';
+  if(!gs.length){
+    out+='<div class="muted" style="font-size:12px">مفيش أهداف لسه — ضيف هدف وابدأ تحسب تقدمك</div>';
+  }else{
+    out+=gs.map(function(g){
+      var cur=Number(g.current)||0,tar=Math.max(1,Number(g.target)||1);
+      var pct=Math.min(100,Math.round(cur*100/tar));
+      return '<div class="srow" style="align-items:center"><span class="srow-l">'+esc(g.name)+
+        '<span class="srow-s">'+cur+' / '+tar+(g.unit?' '+esc(g.unit):'')+' · '+pct+'٪</span></span>'+
+        '<button class="editbtn" data-act="goal-inc" data-id="'+g.id+'">+1</button>'+
+        '<button class="dots" data-act="goal-open" data-id="'+g.id+'">⋮</button></div>'+
+        '<div style="height:6px;background:var(--line);border-radius:99px;margin:2px 0 8px"><div style="height:6px;width:'+pct+'%;background:var(--gold);border-radius:99px"></div></div>';
+    }).join('');
+  }
+  out+='<button class="btn sec" data-act="goal-add" style="margin-top:6px">هدف جديد</button>';
+  return out+'</div>';
+}
+function openGoalSheet(id){
+  var g=id?Store.get('goals',id):null;
+  draft=g?JSON.parse(JSON.stringify(g)):{id:null,name:'',target:10,current:0,unit:''};
+  renderGoalSheet();
+}
+function renderGoalSheet(){
+  var d=draft||{};
+  openSheet('<div class="sheet-title">'+(d.id?'تعديل الهدف':'هدف جديد')+'</div>'+
+    '<div class="field"><label>الهدف</label><input class="inp" data-field="name" value="'+esc(d.name||'')+'" placeholder="مثال: أقرأ ١٢ كتاب"></div>'+
+    '<div class="row2"><div class="field" style="flex:1"><label>المطلوب</label><input class="inp" type="number" min="1" data-field="target" value="'+(d.target||1)+'"></div>'+
+    '<div class="field" style="flex:1"><label>اللي عملته</label><input class="inp" type="number" min="0" data-field="current" value="'+(d.current||0)+'"></div></div>'+
+    '<div class="field"><label>الوحدة (اختياري)</label><input class="inp" data-field="unit" value="'+esc(d.unit||'')+'" placeholder="كتاب، صفحة، كيلو…"></div>'+
+    '<button class="btn" data-act="goal-save">حفظ</button>'+
+    (d.id?'<div style="height:8px"></div><button class="btn sec" data-act="goal-del">حذف الهدف</button>':'')+
+    '<div style="height:8px"></div><button class="btn sec" data-act="sheet-close">إلغاء</button>');
+}
+function yearCard(){
+  var y=new Date().getFullYear();
+  var done=(Store.readAll().tasks||[]).filter(function(t){
+    if(!t.done)return false;var k=t.doneAt||t.due||t.created||'';return k.indexOf(String(y))===0;
+  }).length;
+  var hr=habitsRateIn(y+'-01-01',y+'-12-31');
+  var sa=sleepAvgIn(y+'-01-01',y+'-12-31');
+  var stat=function(lbl,val){return '<div style="text-align:center"><div class="muted" style="font-size:11px">'+lbl+'</div>'+
+    '<div style="font-weight:800;font-size:17px;color:var(--pri)">'+val+'</div></div>';};
+  return '<div class="card"><div style="font-weight:800;font-size:14px;margin-bottom:8px">ملخص سنة '+y+'</div>'+
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+
+      stat('مهام خلصت',done)+stat('التزام العادات',hr===null?'–':hr+'٪')+stat('متوسط النوم',sa?fmtDur(sa):'–')+
+    '</div></div>';
+}
 function viewReports(){
   var ps=[['w','أسبوع'],['m','شهر'],['2m','شهرين'],['3m','3 شهور']];
   var r=periodRange(state.period);
@@ -989,6 +1056,8 @@ function viewReports(){
   }).join('');
   var out='<div class="phead"><h1>التقارير</h1></div>';
   out+=monthCard();
+  out+=goalsCard();
+  out+=yearCard();
   out+='<div class="chips">'+ps.map(function(p){
     return '<button class="chip'+(state.period===p[0]?' on':'')+'" data-act="period" data-p="'+p[0]+'">'+p[1]+'</button>';
   }).join('')+'</div>';
@@ -1065,7 +1134,7 @@ function tokSet(t,exp){
 function localAt(){return Number(localStorage.getItem('waqti.upd')||0)||0;}
 function syncHasData(d){
   if(!d)return false;
-  var n=0;['tasks','habits','sections','notes','days','logs','quotes','groups','gitems','sleep'].forEach(function(k){n+=(d[k]||[]).length;});
+  var n=0;['tasks','habits','sections','notes','days','logs','quotes','groups','gitems','sleep','goals'].forEach(function(k){n+=(d[k]||[]).length;});
   return n>0;
 }
 function syncPayload(){return {app:'waqti',v:1,at:localAt()||Date.now(),data:Store.readAll()};}
@@ -1291,7 +1360,7 @@ function nativeSyncSoon(force){
 function nativeCount(){try{return nativeReminders().length;}catch(e){return 0;}}
 
 var bkText='';
-function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings','sleep'];}
+function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings','sleep','goals'];}
 function backupJson(){
   return JSON.stringify({app:'waqti',v:1,at:new Date().toISOString(),data:Store.readAll()},null,1);
 }
@@ -2029,6 +2098,7 @@ function openInboxMenu(){
     '<button class="opt" data-act="inbox-group"><span style="flex:1">تجميع</span>'+ico('cal')+'</button>'+
     '<button class="opt" data-act="toggle-inbox-done"><span style="flex:1">'+(state.inboxDoneOpen?'إخفاء المكتملة':'إظهار المكتملة')+'</span>'+ico('check')+'</button>'+
     '<button class="opt" data-act="inbox-new-section"><span style="flex:1">قسم جديد</span>'+ico('plus')+'</button>'+
+    '<button class="opt" data-act="week-view"><span style="flex:1">عرض الأسبوع</span><span class="muted">▤</span></button>'+
     '<button class="opt" data-act="sec-order"><span style="flex:1">ترتيب الأقسام</span><span class="muted">⇅</span></button>'+
     '<button class="opt" data-act="notifs"><span style="flex:1">الإشعارات'+(notifUnread()?' ('+notifUnread()+')':'')+'</span><span class="muted">🔔</span></button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
@@ -2493,6 +2563,27 @@ document.addEventListener('click',function(e){
 
     /* habits */
     case 'sleep-open': openSleepSheet();break;
+    case 'week-view': openWeekSheet();break;
+    case 'week-open':{var wt=Store.get('tasks',id);if(wt)openTaskSheet(null,wt);break;}
+    case 'goal-add': openGoalSheet();break;
+    case 'goal-open': openGoalSheet(id);break;
+    case 'goal-inc':{
+      var g1=Store.get('goals',id);
+      if(g1)Store.update('goals',id,{current:(Number(g1.current)||0)+1});
+      render(true);break;
+    }
+    case 'goal-save':{
+      if(!draft)break;
+      var gn=String(draft.name||'').trim();
+      if(!gn){toast('اكتب اسم الهدف');break;}
+      var payload={name:gn,target:Math.max(1,parseInt(draft.target,10)||1),current:Math.max(0,parseInt(draft.current,10)||0),unit:String(draft.unit||'').trim()};
+      if(draft.id)Store.update('goals',draft.id,payload);else Store.add('goals',payload);
+      closeSheet();render(true);toast('اتحفظ الهدف');break;
+    }
+    case 'goal-del':{
+      if(draft&&draft.id)Store.remove('goals',draft.id);
+      closeSheet();render(true);toast('اتحذف');break;
+    }
     case 'mon-prev':{
       var cur=monRange(state.mon||monKey(new Date()));
       state.mon=monKey(new Date(cur.y,cur.m-1,1));render(true);break;
