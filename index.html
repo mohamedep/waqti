@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-22 20:25';</script>
+<script>var BUILD='2026-12-22 20:35';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -106,6 +106,24 @@ h1,h2,h3,p{margin:0}
 .sechead{display:flex;align-items:center;gap:8px;width:100%;padding:4px 2px 6px;font-weight:700}
 .sechead .cnt{font-size:11px;color:var(--muted);font-weight:600}
 .sechead .chev{color:var(--muted);font-size:12px}
+.gchip{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;flex:none}
+.gbar{position:relative;height:7px;border-radius:99px;background:#ece7dc;overflow:hidden;margin-top:7px}
+.gbar i{position:absolute;inset-inline-start:0;top:0;bottom:0;background:var(--gold);border-radius:99px}
+.gbar .gmark{position:absolute;top:-2px;bottom:-2px;width:2px;background:#14243b;opacity:.45;border-radius:2px}
+.gcov{height:84px;background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff}
+.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gcat{background:var(--card);color:var(--card-ink);border-radius:16px;overflow:hidden;text-align:right;border:0;box-shadow:0 1px 2px rgba(20,36,59,.06);padding:0}
+.gcatn{display:block;font-weight:800;font-size:13.5px;padding:8px 10px 0}
+.gcatp{display:block;font-size:11px;color:var(--card-muted);padding:2px 10px 10px}
+.gmon{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.gmoncard{flex:none;width:200px;background:var(--card);color:var(--card-ink);border-radius:14px;padding:10px;text-align:right;border:0;box-shadow:0 1px 2px rgba(20,36,59,.06)}
+.gmoncat{display:block;font-size:10.5px;font-weight:800;color:var(--gold-d)}
+.gmonttl{display:block;font-size:13px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmonpct{display:block;font-size:11px;color:var(--card-muted);margin-top:2px}
+.gimgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.gimg{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;display:block}
+.gimg img{width:100%;height:100%;object-fit:cover;display:block}
+.gimg button{position:absolute;top:2px;inset-inline-end:2px;background:rgba(20,36,59,.7);color:#fff;border:0;border-radius:99px;width:18px;height:18px;font-size:11px;line-height:1}
 .subhead{display:flex;align-items:center;gap:6px;margin:12px 0 6px;padding:4px 8px;border-radius:10px}
 .subhead .sbar{width:5px;align-self:stretch;min-height:20px;border-radius:99px;display:block;flex:none}
 .subhead .subname{flex:1;text-align:right;font-weight:800;font-size:12.5px;color:var(--card-ink)}
@@ -335,7 +353,7 @@ function toast(msg){var t=el('toast');t.textContent=msg;t.classList.add('on');cl
    the rest of the app never touches localStorage. */
 var Store=(function(){
   var KEY='waqti.v1';
-  var EMPTY={sections:[],tasks:[],habits:[],days:[],logs:[],quotes:[],groups:[],gitems:[],notes:[],settings:[],sleep:[],goals:[],hidden:[],subs:[]};
+  var EMPTY={sections:[],tasks:[],habits:[],days:[],logs:[],quotes:[],groups:[],gitems:[],notes:[],settings:[],sleep:[],goals:[],hidden:[],subs:[],gcats:[],ggoals:[],gmonths:[]};
   var data=load();
   function load(){
     try{
@@ -1139,6 +1157,254 @@ function viewReports(){
   return out;
 }
 
+
+/* ============ الأهداف ============ */
+var GOAL_STATUS=[['new','لم يبدأ','#7a8494'],['active','شغال عليه','#2f5d4a'],['done','تحقق','#b08a4a'],['later','مؤجل','#c9a227'],['drop','تم التخلي عنه','#a8483f']];
+function gcats(){return (Store.readAll().gcats||[]).slice().sort(function(a,b){return (a.order||0)-(b.order||0);});}
+function ggoals(catId){return (Store.readAll().ggoals||[]).filter(function(g){return !catId||g.catId===catId;});}
+function ggoal(id){return Store.get('ggoals',id);}
+function goalProg(g){
+  if(!g)return 0;
+  if(g.measure==='num'){var t=Number(g.target)||0;return t?Math.max(0,Math.min(100,Math.round((Number(g.cur)||0)*100/t))):0;}
+  var st=g.steps||[];if(!st.length)return 0;
+  var d=st.filter(function(x){return x.done;}).length;
+  return Math.round(d*100/st.length);
+}
+function catProg(id){
+  var gs=ggoals(id).filter(function(g){return g.status!=='drop';});
+  if(!gs.length)return 0;
+  var t=0;gs.forEach(function(g){t+=goalProg(g);});
+  return Math.round(t/gs.length);
+}
+function monKey(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1);}
+function monthGoal(catId,mk){
+  mk=mk||monKey();
+  var r=Store.get('gmonths',mk+'|'+catId);
+  return r?ggoal(r.goalId):null;
+}
+function goalTimePct(g){
+  if(!g||!g.start||!g.due)return null;
+  var a=parseKey(g.start).getTime(),b=parseKey(g.due).getTime(),n=Date.now();
+  if(!(b>a))return null;
+  return Math.max(0,Math.min(100,Math.round((n-a)*100/(b-a))));
+}
+function statusChip(st){
+  var f=GOAL_STATUS.filter(function(x){return x[0]===(st||'new');})[0]||GOAL_STATUS[0];
+  return '<span class="gchip" style="background:'+f[2]+'1a;color:'+f[2]+'">'+f[1]+'</span>';
+}
+function goalBar(g){
+  var pr=goalProg(g),tp=goalTimePct(g);
+  var mark=tp===null?'':'<i class="gmark" style="inset-inline-start:'+tp+'%"></i>';
+  return '<div class="gbar"><i style="width:'+pr+'%"></i>'+mark+'</div>';
+}
+function catCover(c){
+  if(c&&c.cover)return '<div class="gcov" style="background-image:url('+esc(c.cover)+')"></div>';
+  return '<div class="gcov" style="background:'+((c&&c.color)||'#eef0f3')+'">'+((c&&c.icon)?esc(c.icon):'◎')+'</div>';
+}
+function touchGoal(id,patch){
+  var g=ggoal(id);if(!g)return;
+  patch.last=todayKey();
+  Store.update('ggoals',id,patch);
+}
+function viewGoals(){
+  var v=state.gview||{s:'home'};
+  if(v.s==='cat')return viewGoalCat(v.id);
+  if(v.s==='goal')return viewGoalPage(v.id);
+  var cs=gcats(),mk=monKey();
+  var out='<div class="phead"><button class="dots" data-act="goals-back" aria-label="رجوع" style="font-size:20px">‹</button>'+
+    '<h1 style="flex:1;text-align:right;margin:0">الأهداف</h1>'+
+    '<button class="dots" data-act="goals-menu">⋮</button></div>';
+  var mon=cs.filter(function(c){return monthGoal(c.id,mk);});
+  out+='<div class="gtitle">أهداف شهر '+mk.split('-')[1]+'</div>';
+  if(mon.length){
+    out+='<div class="gmon">'+mon.map(function(c){
+      var g=monthGoal(c.id,mk);
+      return '<button class="gmoncard" data-act="goal-open" data-id="'+g.id+'"><span class="gmoncat">'+esc(c.name)+'</span>'+
+        '<span class="gmonttl">'+esc(g.title)+'</span>'+goalBar(g)+
+        '<span class="gmonpct">'+goalProg(g)+'٪</span></button>';
+    }).join('')+'</div>';
+  }else{
+    out+='<div class="card"><div class="muted" style="font-size:12px">لسه مختارش هدف الشهر. اعمل المراجعة الشهرية واختار هدف لكل فئة.</div>'+
+      '<button class="btn sec" data-act="goals-review" style="margin-top:8px">المراجعة الشهرية</button></div>';
+  }
+  out+='<div class="gtitle" style="margin-top:14px">الفئات</div>';
+  if(!cs.length){
+    out+='<div class="empty"><div class="ei">🎯</div><div>مفيش فئات لسه</div><div class="muted" style="font-size:12px;margin-top:4px">اعمل فئة (شغل، رياضة، دين…) وبعدها ضيف جواها أهدافك</div></div>';
+  }else{
+    out+='<div class="ggrid">'+cs.map(function(c){
+      var n=ggoals(c.id).length;
+      return '<button class="gcat" data-act="cat-open" data-id="'+c.id+'">'+catCover(c)+
+        '<span class="gcatn">'+esc(c.name)+'</span><span class="gcatp">'+n+' هدف · '+catProg(c.id)+'٪</span></button>';
+    }).join('')+'</div>';
+  }
+  out+='<button class="btn" data-act="cat-new" style="margin-top:12px">+ فئة جديدة</button>';
+  return out;
+}
+function viewGoalCat(id){
+  var c=Store.get('gcats',id);if(!c)return viewGoals();
+  var gs=ggoals(id),mk=monKey(),mg=monthGoal(id,mk);
+  var out='<div class="phead"><button class="dots" data-act="goals-home" aria-label="رجوع" style="font-size:20px">‹</button>'+
+    '<h1 style="flex:1;text-align:right;margin:0">'+esc(c.name)+'</h1>'+
+    '<button class="dots" data-act="cat-menu" data-id="'+id+'">⋮</button></div>';
+  out+='<div class="card" style="padding:0;overflow:hidden">'+catCover(c)+
+    '<div style="padding:10px 12px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">'+esc(c.name)+'</b><span class="chip">'+catProg(id)+'٪</span></div>'+
+    '<div class="hint" style="margin-top:4px">'+gs.length+' هدف · '+gs.filter(function(g){return g.status==='done';}).length+' اتحقق</div></div></div>';
+  out+='<div class="gtitle" style="margin-top:12px">هدف الشهر</div>';
+  if(mg){
+    out+='<div class="card"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">'+esc(mg.title)+'</b><span class="chip">'+goalProg(mg)+'٪</span></div>'+goalBar(mg)+'</div>';
+  }else{
+    out+='<div class="card"><div class="muted" style="font-size:12px">مفيش هدف مختار للشهر ده</div><button class="btn sec" data-act="goals-review" data-id="'+id+'" style="margin-top:8px">اختار هدف الشهر</button></div>';
+  }
+  out+='<div class="gtitle" style="margin-top:12px">الأهداف</div>';
+  if(!gs.length){
+    out+='<div class="card"><div class="muted" style="font-size:12px">مفيش أهداف في الفئة دي لسه</div></div>';
+  }else{
+    out+=gs.map(function(g){
+      var lvl=g.level==='major'?'<span class="gchip" style="background:#b08a4a1a;color:#b08a4a">عظمى</span>':'';
+      return '<div class="card" data-act="goal-open" data-id="'+g.id+'" style="cursor:pointer">'+
+        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="flex:1;font-size:14px">'+esc(g.title)+'</b>'+lvl+statusChip(g.status)+'</div>'+
+        goalBar(g)+
+        '<div class="hint" style="margin-top:5px">'+goalProg(g)+'٪'+(g.due?' · الموعد '+esc(fmtDay(parseKey(g.due))):'')+(goalTimePct(g)!==null?' · الوقت '+goalTimePct(g)+'٪':'')+'</div></div>';
+    }).join('');
+  }
+  out+='<button class="btn" data-act="goal-new" data-id="'+id+'" style="margin-top:12px">+ هدف جديد</button>';
+  return out;
+}
+function viewGoalPage(id){
+  var g=ggoal(id);if(!g)return viewGoals();
+  var c=Store.get('gcats',g.catId);
+  var out='<div class="phead"><button class="dots" data-act="cat-open" data-id="'+g.catId+'" aria-label="رجوع" style="font-size:20px">‹</button>'+
+    '<h1 style="flex:1;text-align:right;margin:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(g.title)+'</h1>'+
+    '<button class="dots" data-act="goal-menu" data-id="'+id+'">⋮</button></div>';
+  out+='<div class="card">'+
+    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+(c?'<span class="chip">'+esc(c.name)+'</span>':'')+
+      (g.level==='major'?'<span class="gchip" style="background:#b08a4a1a;color:#b08a4a">هدف عظمى</span>':'')+statusChip(g.status)+'</div>'+
+    goalBar(g)+
+    '<div class="hint" style="margin-top:6px">التقدم '+goalProg(g)+'٪'+
+      (goalTimePct(g)!==null?' · الوقت المنقضي '+goalTimePct(g)+'٪':'')+
+      (g.due?' · الموعد '+esc(fmtDay(parseKey(g.due))):'')+'</div></div>';
+  if(g.measure==='num'){
+    out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">القياس</div>'+
+      '<div style="display:flex;align-items:center;gap:10px"><button class="editbtn" data-act="goal-num" data-id="'+id+'" data-v="-1">−</button>'+
+      '<b style="flex:1;text-align:center;font-size:18px">'+(Number(g.cur)||0)+' / '+(Number(g.target)||0)+(g.unit?' '+esc(g.unit):'')+'</b>'+
+      '<button class="editbtn" data-act="goal-num" data-id="'+id+'" data-v="1">+</button></div>'+
+      '<div class="row2" style="margin-top:8px"><input class="inp" type="number" data-field="gnum" value="'+(Number(g.cur)||0)+'" style="flex:1">'+
+      '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="goal-set-num" data-id="'+id+'">حفظ</button></div></div>';
+  }else{
+    out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">الخطوات</div>'+
+      ((g.steps||[]).length?(g.steps||[]).map(function(st,i){
+        return '<div class="srow" style="padding:5px 0"><button class="tbox'+(st.done?' on':'')+'" data-act="goal-step" data-id="'+id+'" data-i="'+i+'" style="width:22px;height:22px">'+(st.done?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.8l5.2 5.2L20 6.8"/></svg>':'')+'</button>'+
+          '<span class="srow-l" style="font-size:13px'+(st.done?';text-decoration:line-through;color:var(--card-muted)':'')+'">'+esc(st.t)+'</span>'+
+          '<button class="dots" data-act="goal-step-del" data-id="'+id+'" data-i="'+i+'" style="font-size:14px;width:22px;height:22px">✕</button></div>';
+      }).join(''):'<div class="muted" style="font-size:12px">مفيش خطوات لسه</div>')+
+      '<div class="row2" style="margin-top:8px"><input class="inp" data-field="gstep" placeholder="خطوة جديدة" style="flex:1">'+
+      '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="goal-step-add" data-id="'+id+'">أضف</button></div></div>';
+  }
+  out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">الخطة</div>'+
+    '<textarea class="inp" data-field="gplan" placeholder="اكتب خطتك…" style="min-height:100px">'+esc(g.plan||'')+'</textarea>'+
+    '<button class="btn sec" data-act="goal-save-plan" data-id="'+id+'" style="margin-top:8px">حفظ الخطة</button></div>';
+  out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">آخر التطورات</div>'+
+    ((g.updates||[]).length?(g.updates||[]).slice().reverse().map(function(u){
+      return '<div style="padding:5px 0;border-bottom:1px solid var(--line)"><div class="muted" style="font-size:11px">'+esc(fmtDay(parseKey(u.at)))+'</div><div style="font-size:13px;white-space:pre-wrap">'+esc(u.text)+'</div></div>';
+    }).join(''):'<div class="muted" style="font-size:12px">لسه مفيش تطورات</div>')+
+    '<div class="row2" style="margin-top:8px"><input class="inp" data-field="gupd" placeholder="إيه اللي اتحرك؟" style="flex:1">'+
+    '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="goal-upd-add" data-id="'+id+'">أضف</button></div></div>';
+  out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">صور ولينكات</div>'+
+    ((g.images||[]).length?'<div class="gimgs">'+(g.images||[]).map(function(im,i){
+      return '<span class="gimg"><img src="'+esc(im)+'" alt=""><button data-act="goal-img-del" data-id="'+id+'" data-i="'+i+'">✕</button></span>';
+    }).join('')+'</div>':'')+
+    '<label class="editbtn" style="display:inline-block;margin-top:8px">إضافة صورة<input type="file" accept="image/*" id="gimg" style="display:none"></label>'+
+    ((g.links||[]).length?(g.links||[]).map(function(l,i){
+      return '<div class="srow" style="padding:5px 0"><a href="'+esc(l)+'" target="_blank" rel="noopener" style="flex:1;font-size:12.5px;color:var(--gold-d);word-break:break-all">'+esc(l)+'</a>'+
+        '<button class="dots" data-act="goal-link-del" data-id="'+id+'" data-i="'+i+'" style="font-size:14px;width:22px;height:22px">✕</button></div>';
+    }).join(''):'')+
+    '<div class="row2" style="margin-top:8px"><input class="inp" data-field="glink" placeholder="https://…" style="flex:1">'+
+    '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="goal-link-add" data-id="'+id+'">أضف</button></div></div>';
+  return out;
+}
+function openCatSheet(id){
+  var c=id?Store.get('gcats',id):null;
+  draft=c?{id:c.id,name:c.name,icon:c.icon||'',color:c.color||'#eef0f3',cover:c.cover||''}
+    :{id:null,name:'',icon:'',color:'#eef0f3',cover:''};
+  renderCatSheet();
+}
+var CATICONS=['💼','🏃','🕌','📚','💰','❤️','🧠','🎯'];
+function renderCatSheet(){
+  var d=draft||{};
+  openSheet('<div class="sheet-title">'+(d.id?'تعديل الفئة':'فئة جديدة')+'</div>'+
+    '<div class="field"><label>الاسم</label><input class="inp" data-field="name" value="'+esc(d.name||'')+'" placeholder="مثال: الشغل" autofocus></div>'+
+    '<div class="field"><label>الرمز</label><div class="mini" style="flex-wrap:wrap">'+
+      CATICONS.map(function(ic){return '<button class="'+(d.icon===ic?'on':'')+'" data-act="cat-icon" data-v="'+ic+'">'+ic+'</button>';}).join('')+'</div></div>'+
+    '<div class="field"><label>اللون (لو مفيش صورة غلاف)</label><div class="colgrid">'+
+      ['#2f5d4a','#3b5b8a','#6b4a8a','#a8483f','#8a6a2f','#14243b','#4a7c63','#7a8494','#c9a227','#b08a4a'].map(function(cl){
+        return '<button class="colsw'+(d.color===cl?' on':'')+'" data-act="cat-color" data-v="'+cl+'" aria-label="'+cl+'" style="background:'+cl+';height:34px"></button>';
+      }).join('')+'</div></div>'+
+    '<label class="editbtn" style="display:inline-block">صورة الغلاف<input type="file" accept="image/*" id="gcover" style="display:none"></label>'+
+    (d.cover?'<div class="gimgs"><span class="gimg"><img src="'+esc(d.cover)+'" alt=""><button data-act="cat-cover-del">✕</button></span></div>':'')+
+    '<div class="row2 acts" style="margin-top:12px"><button class="btn" data-act="cat-save">حفظ</button>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>'+
+    (d.id?'<div style="height:8px"></div><button class="btn danger" data-act="cat-del" data-id="'+d.id+'">حذف الفئة</button>':''));
+}
+function openGoalSheet(id,catId){
+  var g=id?ggoal(id):null;
+  draft=g?JSON.parse(JSON.stringify(g)):{id:null,catId:catId||'',title:'',level:'normal',status:'new',measure:'steps',steps:[],cur:0,target:10,unit:'',start:todayKey(),due:'',plan:'',updates:[],images:[],links:[]};
+  renderGoalSheet();
+}
+function renderGoalSheet(){
+  var d=draft||{};
+  var cs=gcats();
+  openSheet('<div class="sheet-title">'+(d.id?'تعديل الهدف':'هدف جديد')+'</div>'+
+    '<div class="field"><label>الهدف</label><input class="inp" data-field="title" value="'+esc(d.title||'')+'" placeholder="مثال: أتعلم التصميم" autofocus></div>'+
+    '<div class="field"><label>الفئة</label><div class="mini" style="flex-wrap:wrap">'+
+      cs.map(function(c){return '<button class="'+(d.catId===c.id?'on':'')+'" data-act="goal-cat" data-v="'+c.id+'">'+esc(c.name)+'</button>';}).join('')+'</div></div>'+
+    '<div class="field"><label>المستوى</label><div class="mini">'+
+      '<button class="'+(d.level!=='major'?'on':'')+'" data-act="goal-level" data-v="normal">عادي</button>'+
+      '<button class="'+(d.level==='major'?'on':'')+'" data-act="goal-level" data-v="major">عظمى</button></div></div>'+
+    '<div class="field"><label>الحالة</label><div class="mini" style="flex-wrap:wrap">'+
+      GOAL_STATUS.map(function(st){return '<button class="'+(d.status===st[0]?'on':'')+'" data-act="goal-status" data-v="'+st[0]+'">'+st[1]+'</button>';}).join('')+'</div></div>'+
+    '<div class="field"><label>القياس</label><div class="mini">'+
+      '<button class="'+(d.measure!=='num'?'on':'')+'" data-act="goal-measure" data-v="steps">خطوات</button>'+
+      '<button class="'+(d.measure==='num'?'on':'')+'" data-act="goal-measure" data-v="num">رقم</button></div></div>'+
+    (d.measure==='num'
+      ? '<div class="row2"><div class="field" style="flex:1"><label>المطلوب</label><input class="inp" type="number" min="1" data-field="target" value="'+(d.target||1)+'"></div>'+
+        '<div class="field" style="flex:1"><label>الوحدة</label><input class="inp" data-field="unit" value="'+esc(d.unit||'')+'" placeholder="كتاب، كيلو…"></div></div>'
+      : '<div class="hint" style="margin-bottom:8px">الخطوات بتتضاف من صفحة الهدف بعد الحفظ.</div>')+
+    '<div class="row2"><div class="field" style="flex:1"><label>البداية</label><input class="inp" type="date" data-field="start" value="'+esc(d.start||'')+'"></div>'+
+    '<div class="field" style="flex:1"><label>الموعد</label><input class="inp" type="date" data-field="due" value="'+esc(d.due||'')+'"></div></div>'+
+    '<div class="row2 acts" style="margin-top:12px"><button class="btn" data-act="goal-save">حفظ</button>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>'+
+    (d.id?'<div style="height:8px"></div><button class="btn danger" data-act="goal-del" data-id="'+d.id+'">حذف الهدف</button>':''));
+}
+function openGoalsReview(catId){
+  var cs=gcats(),mk=monKey();
+  if(catId)cs=cs.filter(function(c){return c.id===catId;});
+  if(!cs.length){toast('اعمل فئة الأول');return;}
+  var rows=cs.map(function(c){
+    var gs=ggoals(c.id).filter(function(g){return g.status!=='drop';});
+    var cur=monthGoal(c.id,mk);
+    return '<div class="field"><label>'+esc(c.name)+'</label><div class="mini" style="flex-wrap:wrap">'+
+      (gs.length?gs.map(function(g){
+        return '<button class="'+(cur&&cur.id===g.id?'on':'')+'" data-act="mon-pick" data-cat="'+c.id+'" data-id="'+g.id+'">'+esc(g.title)+'</button>';
+      }).join(''):'<span class="muted" style="font-size:12px">مفيش أهداف</span>')+'</div></div>';
+  }).join('');
+  var dormant=(Store.readAll().ggoals||[]).filter(function(g){
+    if(g.status==='done'||g.status==='drop')return false;
+    var last=g.last||g.start||'';
+    if(!last)return false;
+    return (Date.now()-parseKey(last).getTime())/86400000>=60;
+  });
+  openSheet('<div class="sheet-title">المراجعة الشهرية</div>'+
+    '<div class="hint" style="margin-bottom:8px">اختار هدف واحد لكل فئة تشتغل عليه الشهر ده.</div>'+rows+
+    (dormant.length?'<div class="gtitle" style="margin:12px 2px 4px">أهداف راكدة</div>'+dormant.map(function(g){
+      return '<div class="card" style="margin:6px 0"><b style="font-size:13px">'+esc(g.title)+'</b>'+
+        '<div class="hint" style="margin-top:4px">آخر حركة '+esc(fmtDay(parseKey(g.last||g.start)))+'</div>'+
+        '<div class="mini" style="margin-top:6px;flex-wrap:wrap"><button data-act="dorm-work" data-id="'+g.id+'">أشتغل عليه</button>'+
+        '<button data-act="dorm-later" data-id="'+g.id+'">أأجله شهر</button>'+
+        '<button data-act="dorm-drop" data-id="'+g.id+'">أتخلى عنه</button></div></div>';
+    }).join(''):'')+
+    '<button class="btn sec" data-act="sheet-close" style="margin-top:8px">تم</button>');
+}
+
 /* ============ view: settings ============ */
 /* ============ colours (big card + task card) ============ */
 function colorPrefs(){
@@ -1220,7 +1486,7 @@ function tokSet(t,exp){
 function localAt(){return Number(localStorage.getItem('waqti.upd')||0)||0;}
 function syncHasData(d){
   if(!d)return false;
-  var n=0;['tasks','habits','sections','notes','days','logs','quotes','groups','gitems','sleep','goals','hidden','subs'].forEach(function(k){n+=(d[k]||[]).length;});
+  var n=0;['tasks','habits','sections','notes','days','logs','quotes','groups','gitems','sleep','goals','hidden','subs','gcats','ggoals','gmonths'].forEach(function(k){n+=(d[k]||[]).length;});
   return n>0;
 }
 function syncPayload(){return {app:'waqti',v:1,at:localAt()||Date.now(),data:Store.readAll()};}
@@ -1446,7 +1712,7 @@ function nativeSyncSoon(force){
 function nativeCount(){try{return nativeReminders().length;}catch(e){return 0;}}
 
 var bkText='';
-function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings','sleep','goals','hidden','subs'];}
+function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings','sleep','goals','hidden','subs','gcats','ggoals','gmonths'];}
 function backupJson(){
   return JSON.stringify({app:'waqti',v:1,at:new Date().toISOString(),data:Store.readAll()},null,1);
 }
@@ -1646,10 +1912,22 @@ function closeSheet(){
 window.addEventListener('popstate',function(){
   if(backSkip){backSkip=false;return;}
   if(sheetOpen){closeSheetNow();return;}
+  if(state.tab==='goals'){
+    var gv=state.gview||{s:'home'};
+    if(gv.s==='goal'){state.gview={s:'cat',id:gv.cat};render();return;}
+    if(gv.s==='cat'){state.gview={s:'home'};render();return;}
+    state.tab='inbox';render();return;
+  }
   if(state.tab!=='prayers'){state.tab='prayers';render();return;}
 });
 window.AndroidBack=function(){
   if(sheetOpen){closeSheet();return true;}
+  if(state.tab==='goals'){
+    var gv2=state.gview||{s:'home'};
+    if(gv2.s==='goal'){state.gview={s:'cat',id:gv2.cat};render();return true;}
+    if(gv2.s==='cat'){state.gview={s:'home'};render();return true;}
+    state.tab='inbox';render();return true;
+  }
   if(state.tab!=='prayers'){state.tab='prayers';render();return true;}
   return false;
 };
@@ -2283,6 +2561,7 @@ function openInboxMenu(){
     '<button class="opt" data-act="inbox-new-section"><span style="flex:1">قسم جديد</span>'+ico('plus')+'</button>'+
     '<button class="opt" data-act="week-view"><span style="flex:1">عرض الأسبوع</span><span class="muted">▤</span></button>'+
     '<button class="opt" data-act="sec-order"><span style="flex:1">ترتيب الأقسام</span><span class="muted">⇅</span></button>'+
+    '<button class="opt" data-act="open-goals"><span style="flex:1">الأهداف</span><span class="muted">🎯</span></button>'+
     '<button class="opt" data-act="notifs"><span style="flex:1">الإشعارات'+(notifUnread()?' ('+notifUnread()+')':'')+'</span><span class="muted">🔔</span></button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
 }
@@ -2478,7 +2757,7 @@ function renderTabs(){
 }
 function render(keepScroll){
   var y=window.scrollY||0;
-  var html=state.tab==='prayers'?viewPrayers():state.tab==='habits'?viewHabits():state.tab==='inbox'?viewInbox():state.tab==='settings'?viewSettings():viewReports();
+  var html=state.tab==='prayers'?viewPrayers():state.tab==='habits'?viewHabits():state.tab==='inbox'?viewInbox():state.tab==='goals'?viewGoals():state.tab==='settings'?viewSettings():viewReports();
   el('view').innerHTML=html;
   renderTabs();
   if(keepScroll===true)window.scrollTo(0,y);else window.scrollTo(0,0);
@@ -2531,6 +2810,40 @@ document.addEventListener('change',function(e){
   };
   rd.readAsDataURL(file);
 });
+document.addEventListener('change',function(e){
+  var f=e.target;if(!f||!f.id)return;
+  if(f.id==='gcover'&&f.files&&f.files[0]){
+    gImgCompress(f.files[0],function(dt){if(dt&&draft){draft.cover=dt;renderCatSheet();}});
+    return;
+  }
+  if(f.id==='gimg'&&f.files&&f.files[0]){
+    var gid=(state.gview&&state.gview.id)||'';
+    if(!ggoal(gid))return;
+    if((ggoal(gid).images||[]).length>=10){toast('أقصى ١٠ صور للهدف');return;}
+    gImgCompress(f.files[0],function(dt){
+      if(!dt){toast('الصورة مش اتقرت');return;}
+      var ims=(ggoal(gid).images||[]).slice();ims.push(dt);
+      touchGoal(gid,{images:ims});render(true);toast('اتضافت الصورة');
+    });
+    return;
+  }
+});
+function gImgCompress(file,cb){
+  var rd=new FileReader();
+  rd.onload=function(){
+    var im=new Image();
+    im.onload=function(){
+      var mx=900,w=im.width,h=im.height;
+      if(w>mx){h=Math.round(h*mx/w);w=mx;}
+      var cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(im,0,0,w,h);
+      try{cb(cv.toDataURL('image/jpeg',0.8));}catch(e){cb('');}
+    };
+    im.onerror=function(){cb('');};
+    im.src=String(rd.result||'');
+  };
+  rd.readAsDataURL(file);
+}
 document.addEventListener('keydown',function(e){
   if(e.key!=='Enter')return;
   var f=e.target;
@@ -3120,6 +3433,148 @@ document.addEventListener('click',function(e){
     case 'ts-date': openTaskDate();break;
     case 'ts-sections': openSectionsPanel('sheet');break;
     case 'open-sections': openSectionsPanel('list');break;
+    case 'open-goals': state.tab='goals';state.gview={s:'home'};closeSheet();render();break;
+    case 'goals-back': case 'goals-home': state.tab='inbox';render();break;
+    case 'goals-menu':
+      openSheet('<div class="sheet-title">الأهداف</div>'+
+        '<button class="opt" data-act="cat-new"><span style="flex:1">فئة جديدة</span>'+ico('plus')+'</button>'+
+        '<button class="opt" data-act="goals-review"><span style="flex:1">المراجعة الشهرية</span><span class="muted">▤</span></button>'+
+        '<button class="opt" data-act="goals-back"><span style="flex:1">رجوع للمهام</span><span class="muted">‹</span></button>'+
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button>');break;
+    case 'cat-new': openCatSheet(null);break;
+    case 'cat-open': state.gview={s:'cat',id:id};closeSheet();render();break;
+    case 'cat-menu':
+      openSheet('<div class="sheet-title">'+esc((Store.get('gcats',id)||{}).name||'الفئة')+'</div>'+
+        '<button class="opt" data-act="cat-edit" data-id="'+id+'"><span style="flex:1">تعديل الفئة</span>'+ico('pencil')+'</button>'+
+        '<button class="opt" data-act="goals-review" data-id="'+id+'"><span style="flex:1">اختار هدف الشهر</span><span class="muted">▤</span></button>'+
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button>');break;
+    case 'cat-edit': openCatSheet(id);break;
+    case 'cat-icon': if(draft){draft.icon=t.dataset.v;renderCatSheet();}break;
+    case 'cat-color': if(draft){draft.color=t.dataset.v;renderCatSheet();}break;
+    case 'cat-cover-del': if(draft){draft.cover='';renderCatSheet();}break;
+    case 'cat-save':{
+      if(!draft)break;
+      var cn=String(draft.name||'').trim();
+      if(!cn){toast('اكتب اسم الفئة');break;}
+      if(draft.id)Store.update('gcats',draft.id,{name:cn,icon:draft.icon||'',color:draft.color||'#eef0f3',cover:draft.cover||''});
+      else{
+        var ord=0;gcats().forEach(function(c){if((c.order||0)>ord)ord=c.order||0;});
+        Store.add('gcats',{id:'gc'+Date.now(),name:cn,icon:draft.icon||'',color:draft.color||'#eef0f3',cover:draft.cover||'',order:ord+1});
+      }
+      closeSheet();render(true);toast('اتحفظ');break;
+    }
+    case 'cat-del':{
+      (Store.readAll().ggoals||[]).filter(function(g){return g.catId===id;}).forEach(function(g){Store.remove('ggoals',g.id);});
+      (Store.readAll().gmonths||[]).filter(function(m){return m.catId===id;}).forEach(function(m){Store.remove('gmonths',m.id);});
+      Store.remove('gcats',id);
+      state.gview={s:'home'};closeSheet();render(true);toast('اتمسحت الفئة');break;
+    }
+    case 'goal-new': openGoalSheet(null,id);break;
+    case 'goal-open': state.gview={s:'goal',id:id};closeSheet();render();break;
+    case 'goal-menu':
+      openSheet('<div class="sheet-title">'+esc((ggoal(id)||{}).title||'الهدف')+'</div>'+
+        '<button class="opt" data-act="goal-edit" data-id="'+id+'"><span style="flex:1">تعديل الهدف</span>'+ico('pencil')+'</button>'+
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button>');break;
+    case 'goal-edit': openGoalSheet(id);break;
+    case 'goal-cat': if(draft){draft.catId=t.dataset.v;renderGoalSheet();}break;
+    case 'goal-level': if(draft){draft.level=t.dataset.v;renderGoalSheet();}break;
+    case 'goal-status': if(draft){draft.status=t.dataset.v;renderGoalSheet();}break;
+    case 'goal-measure': if(draft){draft.measure=t.dataset.v;renderGoalSheet();}break;
+    case 'goal-save':{
+      if(!draft)break;
+      var gt=String(draft.title||'').trim();
+      if(!gt){toast('اكتب الهدف');break;}
+      if(!draft.catId){toast('اختار الفئة');break;}
+      var pl={title:gt,catId:draft.catId,level:draft.level||'normal',status:draft.status||'new',
+        measure:draft.measure==='num'?'num':'steps',target:Math.max(1,parseInt(draft.target,10)||1),
+        unit:(draft.unit||'').trim(),start:draft.start||todayKey(),due:draft.due||'',
+        plan:draft.plan||'',updates:draft.updates||[],images:draft.images||[],links:draft.links||[],
+        steps:draft.steps||[],cur:Number(draft.cur)||0,last:todayKey()};
+      if(draft.id)Store.update('ggoals',draft.id,pl);
+      else{pl.id='gg'+Date.now();pl.created=todayKey();Store.add('ggoals',pl);}
+      closeSheet();render(true);toast('اتحفظ');break;
+    }
+    case 'goal-del':{
+      var gdel=ggoal(id),catBack=gdel?gdel.catId:'';
+      Store.remove('ggoals',id);
+      (Store.readAll().gmonths||[]).filter(function(m){return m.goalId===id;}).forEach(function(m){Store.remove('gmonths',m.id);});
+      state.gview=catBack?{s:'cat',id:catBack}:{s:'home'};
+      closeSheet();render(true);toast('اتمسح الهدف');break;
+    }
+    case 'goal-num':{
+      var gn=ggoal(id);if(!gn)break;
+      var nv=Math.max(0,(Number(gn.cur)||0)+Number(t.dataset.v||0));
+      touchGoal(id,{cur:nv});render(true);break;
+    }
+    case 'goal-set-num':{
+      if(!ggoal(id))break;
+      var val=Math.max(0,parseInt((draft&&draft.gnum)||0,10)||0);
+      touchGoal(id,{cur:val});toast('اتحفظ');render(true);break;
+    }
+    case 'goal-step':{
+      var gs1=ggoal(id);if(!gs1)break;
+      var arr1=(gs1.steps||[]).slice(),si1=Number(t.dataset.i);
+      if(arr1[si1])arr1[si1].done=!arr1[si1].done;
+      touchGoal(id,{steps:arr1});
+      if(arr1[si1]&&arr1[si1].done)playDoneSound();
+      render(true);break;
+    }
+    case 'goal-step-add':{
+      var gs2=ggoal(id);if(!gs2)break;
+      var stxt=String((draft&&draft.gstep)||'').trim();
+      if(!stxt){toast('اكتب الخطوة');break;}
+      var arr2=(gs2.steps||[]).slice();arr2.push({t:stxt,done:false});
+      touchGoal(id,{steps:arr2});draft.gstep='';render(true);break;
+    }
+    case 'goal-step-del':{
+      var gs3=ggoal(id);if(!gs3)break;
+      var arr3=(gs3.steps||[]).slice();arr3.splice(Number(t.dataset.i),1);
+      touchGoal(id,{steps:arr3});render(true);break;
+    }
+    case 'goal-save-plan':{
+      touchGoal(id,{plan:(draft&&draft.gplan)||''});toast('اتحفظت الخطة');render(true);break;
+    }
+    case 'goal-upd-add':{
+      var gs4=ggoal(id);if(!gs4)break;
+      var ut=String((draft&&draft.gupd)||'').trim();
+      if(!ut){toast('اكتب التطور');break;}
+      var ups=(gs4.updates||[]).slice();ups.push({at:todayKey(),text:ut});
+      touchGoal(id,{updates:ups});draft.gupd='';render(true);toast('اتضاف');break;
+    }
+    case 'goal-link-add':{
+      var gs5=ggoal(id);if(!gs5)break;
+      var lk=String((draft&&draft.glink)||'').trim();
+      if(!lk){toast('اكتب اللينك');break;}
+      if(!/^https?:\/\//i.test(lk))lk='https://'+lk;
+      var lks=(gs5.links||[]).slice();lks.push(lk);
+      touchGoal(id,{links:lks});draft.glink='';render(true);break;
+    }
+    case 'goal-link-del':{
+      var gs6=ggoal(id);if(!gs6)break;
+      var lks2=(gs6.links||[]).slice();lks2.splice(Number(t.dataset.i),1);
+      touchGoal(id,{links:lks2});render(true);break;
+    }
+    case 'goal-img-del':{
+      var gs7=ggoal(id);if(!gs7)break;
+      var ims=(gs7.images||[]).slice();ims.splice(Number(t.dataset.i),1);
+      touchGoal(id,{images:ims});render(true);break;
+    }
+    case 'goals-review': openGoalsReview(id||'');break;
+    case 'mon-pick':{
+      var mid=t.dataset.cat+'|'+monKey();
+      var ex=Store.get('gmonths',mid);
+      if(ex)Store.update('gmonths',mid,{goalId:t.dataset.id,catId:t.dataset.cat});
+      else Store.add('gmonths',{id:mid,catId:t.dataset.cat,goalId:t.dataset.id});
+      render(true);toast('اتختار هدف الشهر');break;
+    }
+    case 'dorm-work': touchGoal(id,{status:'active'});closeSheet();render(true);toast('تمام، شغال عليه');break;
+    case 'dorm-later':{
+      if(!ggoal(id))break;
+      var nd=new Date();nd.setDate(nd.getDate()+30);
+      touchGoal(id,{status:'later',due:keyOf(nd)});closeSheet();render(true);toast('اتأجل شهر');break;
+    }
+    case 'dorm-drop': touchGoal(id,{status:'drop'});closeSheet();render(true);toast('اتسجل إنك تخليت عنه');break;
+
     case 'pick-section':{
       var sid=t.dataset.sec||'';
       if(secPanelMode==='sheet'&&draft){draft.sectionId=sid;renderTaskSheet();}
