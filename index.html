@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 17:05';</script>
+<script>var BUILD='2026-12-23 18:50';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -884,7 +884,8 @@ function taskCard(t){
     chips+='<span class="chip">'+dn+'/'+ck.length+'</span>';
   }
   if(t.wontDo)chips+='<span class="chip" style="background:#fbeae7;color:#a8483f">مش هعملها</span>';
-  var cst=t.color?' style="background:color-mix(in srgb, '+esc(t.color)+' 15%, var(--icard));border-inline-start:4px solid '+esc(t.color)+'"':'';
+  var tc=taskColor(t);
+  var cst=tc?' style="background:color-mix(in srgb, '+esc(tc)+' 15%, var(--icard));border-inline-start:4px solid '+esc(tc)+'"':'';
   return '<div class="icard"'+cst+'>'+
     '<button class="tbox'+(t.done?' on':'')+'" data-act="toggle-task" data-id="'+t.id+'">'+(t.done?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.8l5.2 5.2L20 6.8"/></svg>':'')+'</button>'+
     '<div class="imain"><div class="ittl'+((t.done||t.wontDo)?' done':'')+'">'+esc(t.text)+'</div>'+
@@ -2527,6 +2528,22 @@ function secOnDay(sc,key){
 }
 /* أقسام فرعية جوه القسم */
 var SUBCOLORS=['#b08a4a','#2f5d4a','#a8483f','#14243b','#3b5b8a','#6b4a8a','#4a7c63','#8a6a2f','#7a8494','#c9a227'];
+var SECCOLORS=['#3b5b8a','#a8483f','#2f5d4a','#6b4a8a','#8a6a2f','#4a7c63','#7a8494','#c9a227','#b08a4a','#14243b'];
+function secColor(sc){
+  if(!sc)return '';
+  if(sc.color)return sc.color;
+  var list=Store.readAll().sections||[];
+  var i=-1;for(var k=0;k<list.length;k++)if(list[k].id===sc.id){i=k;break;}
+  return SECCOLORS[(i<0?0:i)%SECCOLORS.length];
+}
+function taskColor(t){
+  if(!t)return '';
+  if(t.color)return t.color;
+  var sb=t.subId?Store.get('subs',t.subId):null;
+  if(sb&&sb.color)return sb.color;
+  var sc=t.sectionId?Store.get('sections',t.sectionId):null;
+  return secColor(sc);
+}
 function secSubs(sectionId){
   return (Store.readAll().subs||[]).filter(function(x){return x.sectionId===sectionId;})
     .sort(function(a,b){return (a.order||0)-(b.order||0);});
@@ -2606,6 +2623,8 @@ function openSecMenu(id){
   var subs=secSubs(id);
   openSheet('<div class="sheet-title">'+esc((sc.icon?sc.icon+' ':'')+sc.name)+'</div>'+
     '<button class="opt" data-act="sec-hide" data-id="'+id+'" data-day="'+day+'"><span style="flex:1">'+(hid?'رجّع القسم':'امسح القسم النهاردة')+'</span><span class="muted">'+(hid?'↺':'✕')+'</span></button>'+
+    '<button class="opt" data-act="sec-color-open" data-id="'+id+'"><span style="flex:1">لون القسم</span><span class="muted">'+
+      '<i style="display:inline-block;width:13px;height:13px;border-radius:50%;background:'+esc(secColor(sc))+';vertical-align:-2px"></i></span></button>'+
     '<button class="opt" data-act="sec-del" data-id="'+id+'"><span style="flex:1;color:#a8483f">حذف القسم نهائي</span>'+ico('trash')+'</button>'+
     '<button class="opt" data-act="sub-new" data-id="'+id+'" style="color:var(--gold-d)"><span style="flex:1">+ قسم فرعي</span>'+ico('plus')+'</button>'+
     (subs.length?'<div class="gtitle" style="margin:10px 4px 2px">الأقسام الفرعية</div>'+subs.map(function(sb){
@@ -2835,10 +2854,16 @@ function renderTaskSheet(){
       '<div class="mini">'+PRI.map(function(x){
         return '<button class="'+((t.priority||0)===Number(x[0])?'on':'')+'" data-act="ts-pri" data-p="'+x[0]+'">'+((Number(x[0])>0)?'<span class="pflag p'+x[0]+'" style="vertical-align:-2px;margin-inline-end:4px">'+ICON.flag+'</span>':'')+x[1]+'</button>';
       }).join('')+'</div>')+
-    tsRow('color','اللون',(t.color?'<i style="display:inline-block;width:13px;height:13px;border-radius:50%;background:'+esc(t.color)+';vertical-align:-2px"></i>':'بدون لون'),
-      '<div class="mini" style="flex-wrap:wrap">'+TCOLORS.map(function(cl){
-        return '<button class="'+(t.color===cl?'on':'')+'" data-act="ts-color" data-v="'+cl+'" aria-label="'+cl+'" style="width:30px;height:30px;border-radius:50%;background:'+cl+';border:2px solid '+(t.color===cl?'var(--ink)':'transparent')+'"></button>';
-      }).join('')+'<button class="'+(t.color?'':'on')+'" data-act="ts-color" data-v="">بدون لون</button></div>')+
+    (function(){
+      var eff=taskColor(t);
+      var lbl=(!t.color?'تلقائي':'يدوي');
+      return tsRow('color','اللون',(eff?'<i style="display:inline-block;width:13px;height:13px;border-radius:50%;background:'+esc(eff)+';vertical-align:-2px"></i> ':'')+lbl,
+        '<div class="mini" style="flex-wrap:wrap;margin-bottom:8px">'+
+          '<button class="'+(!t.color?'on':'')+'" data-act="ts-color" data-v="">تلقائي (لون القسم)</button></div>'+
+        '<div class="mini" style="flex-wrap:wrap">'+TCOLORS.map(function(cl){
+          return '<button class="'+(t.color===cl?'on':'')+'" data-act="ts-color" data-v="'+cl+'" aria-label="'+cl+'" style="width:30px;height:30px;border-radius:50%;background:'+cl+';border:2px solid '+(t.color===cl?'var(--ink)':'transparent')+'"></button>';
+        }).join('')+'</div>');
+    })()+
     (function(){
       var at=t.attachments||[];
       return tsRow('att','مرفقات',(at.length?at.length+' مرفق':'مفيش'),
@@ -3950,6 +3975,20 @@ document.addEventListener('click',function(e){
       closeSheet();render(true);toast('اتحذف القسم');break;
     }
     case 'sub-new': openSubSheet(null,id);break;
+    case 'sec-color-open':{
+      var scC=Store.get('sections',id);if(!scC)break;
+      openSheet('<div class="sheet-title">لون القسم</div>'+
+        '<div class="hint" style="margin-bottom:8px">كل مهام القسم بتاخد اللون ده تلقائي، وأي مهمة ليها لون يدوي بتفضل بلونها.</div>'+
+        '<div class="mini" style="flex-wrap:wrap">'+SECCOLORS.map(function(cl){
+          return '<button class="'+(secColor(scC)===cl?'on':'')+'" data-act="sec-color-set" data-id="'+id+'" data-v="'+cl+'" aria-label="'+cl+'" style="width:32px;height:32px;border-radius:50%;background:'+cl+';border:2px solid '+(secColor(scC)===cl?'var(--ink)':'transparent')+'"></button>';
+        }).join('')+'</div>'+
+        '<button class="btn sec" data-act="sheet-close" style="margin-top:10px">إغلاق</button>');
+      break;
+    }
+    case 'sec-color-set':{
+      Store.update('sections',id,{color:t.dataset.v||''});
+      closeSheet();render(true);toast('اتغير لون القسم');break;
+    }
     case 'sub-edit': openSubSheet(id,null);break;
     case 'sub-color': if(draft){draft.color=t.dataset.v;renderSubSheet();}break;
     case 'sub-mode': if(draft){draft.dayMode=t.dataset.m;renderSubSheet();}break;
