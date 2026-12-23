@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 15:50';</script>
+<script>var BUILD='2026-12-23 17:05';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -432,7 +432,7 @@ var Store=(function(){
     add:function(col,item){if(!item.id)item.id=uid();data[col].push(item);persist();return item;},
     update:function(col,id,patch){var it=this.get(col,id);if(!it)return null;for(var k in patch)it[k]=patch[k];persist();return it;},
     remove:function(col,id){data[col]=data[col].filter(function(x){return x.id!==id;});persist();},
-    writeAll:function(next){data=next;persist();}
+    writeAll:function(next){var out={};for(var c in EMPTY){out[c]=Array.isArray(next&&next[c])?next[c]:[];}data=out;persist();}
   };
 })();
 
@@ -1906,8 +1906,41 @@ function drivePut(tok,id,payload){
   return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{Authorization:'Bearer '+tok,'content-type':'multipart/related; boundary='+b},body:multipart})
     .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.json();});
 }
+function keepAcct(next){
+  try{
+    var cur=(Store.readAll().settings||[]).filter(function(x){return x.id==='account';})[0];
+    if(!cur)return next;
+    next.settings=(next.settings||[]).filter(function(x){return x.id!=='account';});
+    next.settings.push(cur);
+  }catch(e){}
+  return next;
+}
+function snapSave(tag){
+  try{
+    var cur=Store.readAll();
+    var packed=JSON.stringify({at:Date.now(),tag:tag||'',data:cur});
+    localStorage.setItem('waqti.snap',packed);
+    return true;
+  }catch(e){return false;}
+}
+function snapInfo(){
+  try{
+    var o=JSON.parse(localStorage.getItem('waqti.snap')||'null');
+    if(!o||!o.data)return null;
+    return {at:o.at,tag:o.tag||'',data:o.data};
+  }catch(e){return null;}
+}
+function snapRestore(){
+  var o=snapInfo();
+  if(!o){toast('مفيش نسخة محفوظة');return;}
+  openSheet('<div class="sheet-title">رجّع النسخة المحفوظة؟</div>'+
+    '<p class="muted" style="margin-bottom:14px">محفوظة '+esc(notifWhen(o.at))+' · فيها '+(o.data.tasks||[]).length+' مهمة و'+(o.data.gpages||[]).length+' صفحة.</p>'+
+    '<div class="row2 acts"><button class="btn" data-act="snap-apply">رجّعها</button>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
+}
 function syncApply(rem){
-  try{Store.writeAll(rem.data);}catch(e){return;}
+  snapSave('before-sync');
+  try{Store.writeAll(keepAcct(rem.data));}catch(e){return;}
   try{localStorage.setItem('waqti.upd',String(Number(rem.at)||Date.now()));}catch(e){}
   syncState.at=Number(rem.at)||Date.now();
   toast('اتزامنت من جهاز تاني');
@@ -1926,7 +1959,7 @@ function syncPull(quiet){
       var locHas=syncHasData(Store.readAll()),remHas=syncHasData(rem.data);
       if(remHas&&!locHas){syncApply(rem);return true;}
       if(!remHas&&locHas)return syncPush(true);
-      if(remAt>locAt+1500){syncApply(rem);return true;}
+      if(remAt>locAt+1500){pendingRemote=rem;syncAskRemote(rem);return false;}
       if(locAt>remAt+1500)return syncPush(true);
       syncState.at=remAt||locAt;renderSyncNote();
       return false;
@@ -1953,6 +1986,58 @@ function syncPushSoon(){
   pushTimer=setTimeout(function(){syncPush(false);},3000);
 }
 window.__waqtiSync={pull:syncPull,push:syncPush,pushSoon:syncPushSoon,state:syncState};
+var pendingRemote=null,recData=null;
+function syncAskRemote(rem){
+  var n=function(k){return ((rem.data||{})[k]||[]).length;};
+  openSheet('<div class="sheet-title">فيه نسخة أحدث على السحابة</div>'+
+    '<p class="muted" style="margin-bottom:10px">السحابة فيها نسخة بتاريخ '+esc(notifWhen(Number(rem.at)||Date.now()))+' فيها '+n('tasks')+' مهمة و'+n('gpages')+' صفحة، وهي أحدث من اللي على الجهاز.</p>'+
+    '<p class="muted" style="margin-bottom:12px">بياناتك الحالية بتتحفظ كنسخة قبل أي استبدال.</p>'+
+    '<div class="row2 acts"><button class="btn" data-act="sync-take-remote">نزّل نسخة السحابة</button>'+
+    '<button class="btn sec" data-act="sync-keep-local">سيب بيانات الجهاز</button></div>');
+}
+function recList(){
+  var tok=tokGet();
+  if(!tok){toast('سجّل دخول بجوجل الأول');startSignIn();return;}
+  openSheet('<div class="sheet-title">استرجاع نسخة من السحابة</div><div class="hint">بندوّر على نسخ الملف القديمة…</div>');
+  driveFind(tok).then(function(f){
+    if(!f)throw new Error('مفيش ملف مزامنة على السحابة');
+    return fetch('https://www.googleapis.com/drive/v3/files/'+f.id+'/revisions?fields=revisions(id,modifiedTime,size)&pageSize=200',{headers:{Authorization:'Bearer '+tok}})
+      .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.json();});
+  }).then(function(d){
+    var revs=(d&&d.revisions||[]).slice().reverse();
+    if(!revs.length)throw new Error('مفيش نسخ قديمة محفوظة');
+    openSheet('<div class="sheet-title">استرجاع نسخة من السحابة</div>'+
+      '<div class="hint" style="margin-bottom:8px">اختار النسخة اللي عايز ترجّعها. الأحدث فوق.</div>'+
+      revs.map(function(rv){
+        return '<button class="opt" data-act="rec-pick" data-rev="'+esc(String(rv.id))+'"><span style="flex:1">'+esc(notifWhen(Date.parse(rv.modifiedTime)||Date.now()))+'</span><span class="muted">'+Math.max(1,Math.round((Number(rv.size)||0)/1024))+' ك.ب</span></button>';
+      }).join('')+
+      '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
+  }).catch(function(e){
+    openSheet('<div class="sheet-title">استرجاع نسخة</div><p class="muted" style="margin-bottom:14px">'+esc(String((e&&e.message)||e))+'</p>'+
+      '<button class="btn sec" data-act="sheet-close">إغلاق</button>');
+  });
+}
+function recPick(revId){
+  var tok=tokGet();
+  if(!tok){toast('سجّل دخول بجوجل الأول');return;}
+  openSheet('<div class="sheet-title">بنقرا النسخة…</div>');
+  driveFind(tok).then(function(f){
+    if(!f)throw new Error('مفيش ملف مزامنة');
+    return fetch('https://www.googleapis.com/drive/v3/files/'+f.id+'/revisions/'+encodeURIComponent(revId)+'?alt=media',{headers:{Authorization:'Bearer '+tok}})
+      .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.text();});
+  }).then(function(txt){
+    var obj=JSON.parse(txt);
+    if(!obj||!obj.data)throw new Error('النسخة دي فاضية');
+    recData=obj.data;
+    var n=function(k){return (obj.data[k]||[]).length;};
+    openSheet('<div class="sheet-title">النسخة دي فيها</div>'+
+      '<div class="hint" style="line-height:1.9">'+n('tasks')+' مهمة · '+n('habits')+' عادة · '+n('sections')+' قسم · '+n('notes')+' ملاحظة<br>'+n('ggoals')+' هدف · '+n('gcats')+' مجال · '+n('gpages')+' صفحة · '+n('logs')+' تسجيل</div>'+
+      '<div class="row2 acts" style="margin-top:12px"><button class="btn" data-act="rec-apply">رجّع النسخة دي</button>'+
+      '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
+  }).catch(function(e){
+    openSheet('<div class="sheet-title">مشكلة</div><p class="muted" style="margin-bottom:14px">'+esc(String((e&&e.message)||e))+'</p><button class="btn sec" data-act="sheet-close">إغلاق</button>');
+  });
+}
 function syncNote(){
   var a=acctGet();
   if(!a)return 'سجّل دخول بجوجل عشان بياناتك تتزامن بين أجهزتك.';
@@ -2187,9 +2272,11 @@ function acctCardHtml(){
       (a.picture?'<img src="'+esc(a.picture)+'" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line)">':'')+'</div>'+
       '<div class="srow" style="margin-top:6px"><span class="srow-l">المزامنة<span class="srow-s" id="syncNote">'+esc(syncNote())+'</span></span></div>'+
       '<button class="btn sec" data-act="sync-now" style="margin-top:8px">زامن دلوقتي</button>'+
+      '<button class="btn sec" data-act="rec-open" style="margin-top:8px">استرجاع نسخة أقدم من السحابة</button>'+
+      (snapInfo()?'<button class="btn sec" data-act="snap-open" style="margin-top:8px">رجّع النسخة اللي قبل آخر مزامنة</button>':'')+
       '<button class="btn sec" data-act="acct-out" style="margin-top:8px">تسجيل خروج</button>';
   }
-  return '<div class="srow"><span class="srow-l">مش مسجّل دخول<span class="srow-s">بياناتك على جهازك، والتسجيل مش بيعمل نسخة سحابية</span></span></div>'+
+  return '<div class="srow"><span class="srow-l">مش مسجّل دخول<span class="srow-s">بياناتك على جهازك. لو سجّلت بجوجل بتتزامن مع أجهزتك التانية</span></span></div>'+
     '<div style="display:flex;justify-content:center;margin-top:8px">'+googleBtnHtml()+'</div>';
 }
 
@@ -3454,6 +3541,29 @@ document.addEventListener('click',function(e){
     case 'tab': if(state.tab!==t.dataset.tab)navPush();state.tab=t.dataset.tab;render();break;
     case 'google-in': startSignIn();break;
     case 'sync-now': syncNow();break;
+    case 'rec-open': recList();break;
+    case 'rec-pick': recPick(t.dataset.rev);break;
+    case 'rec-apply':{
+      if(!recData){toast('مفيش نسخة مختارة');break;}
+      snapSave('before-restore');
+      Store.writeAll(keepAcct(recData));recData=null;
+      closeSheet();render(true);toast('رجعت النسخة');break;
+    }
+    case 'snap-open': snapRestore();break;
+    case 'snap-apply':{
+      var so=snapInfo();
+      if(!so){toast('مفيش نسخة محفوظة');break;}
+      Store.writeAll(keepAcct(so.data));closeSheet();render(true);toast('رجعت النسخة المحفوظة');break;
+    }
+    case 'sync-take-remote':{
+      var pr=pendingRemote;pendingRemote=null;
+      if(!pr){toast('مفيش نسخة');break;}
+      syncApply(pr);closeSheet();break;
+    }
+    case 'sync-keep-local':{
+      pendingRemote=null;closeSheet();
+      syncPush(true);toast('سيبت بيانات الجهاز');break;
+    }
     case 'col-open': openColorSheet(t.dataset.t);break;
     case 'col-pick':{
       var patch={};patch[t.dataset.t]=t.dataset.v;
