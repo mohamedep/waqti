@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 15:25';</script>
+<script>var BUILD='2026-12-23 15:50';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -2287,7 +2287,18 @@ function viewSettings(){
 var sheetOpen=false,backSkip=false;
 function openSheet(html,mode){
   var bcls='backdrop'+(mode==='side'?' side':(mode==='right'?' right':''));
-  el('sheet-root').innerHTML='<div class="'+bcls+'" data-act="sheet-close"><div class="sheet">'+html+'</div></div>';
+  var root=el('sheet-root'),cur=root.firstElementChild;
+  if(cur&&cur.className&&(' '+cur.className+' ').indexOf(' backdrop ')>-1){
+    var sh=cur.querySelector('.sheet');
+    if(sh){
+      if(cur.className!==bcls)cur.className=bcls;
+      sh.innerHTML=html;
+      sheetOpen=true;
+      sheetFit();
+      return;
+    }
+  }
+  root.innerHTML='<div class="'+bcls+'" data-act="sheet-close"><div class="sheet">'+html+'</div></div>';
   sheetOpen=true;
   sheetFit();
   try{history.pushState({sheet:1},'');}catch(e){}
@@ -2676,10 +2687,10 @@ function renderTaskDate(){
 }
 function tsRow(key,label,sum,body){
   var open=state.tsOpen===key;
-  return '<div class="tsrow'+(open?' open':'')+'">'+
+  return '<div class="tsrow'+(open?' open':'')+'" data-tsrow="'+key+'">'+
     '<button class="tshead" data-act="ts-row" data-k="'+key+'"><span class="tsl">'+label+'</span>'+
       '<span class="tss">'+sum+'</span><span class="chev">'+(open?'▾':'▸')+'</span></button>'+
-    (open?'<div class="tsbody">'+body+'</div>':'')+'</div>';
+    '<div class="tsbody"'+(open?'':' style="display:none"')+'>'+body+'</div></div>';
 }
 var TCOLORS=['#b08a4a','#2f5d4a','#3b5b8a','#6b4a8a','#a8483f','#4a7c63','#8a6a2f','#7a8494','#c9a227','#14243b'];
 function renderTaskSheet(){
@@ -2706,7 +2717,7 @@ function renderTaskSheet(){
   }
   openSheet('<div class="sheet-title">'+(t.id?'تعديل مهمة':'مهمة جديدة')+'</div>'+
     (secName?'<div class="hint" style="margin-bottom:10px">في قسم: '+esc(secName)+'</div>':'')+
-    '<div class="field"><label>المهمة</label><textarea class="inp" data-field="text" placeholder="اكتب المهمة" autofocus>'+esc(t.text)+'</textarea></div>'+
+    '<div class="field"><label>المهمة</label><textarea class="inp" data-field="text" placeholder="اكتب المهمة"'+(t.id?'':' autofocus')+'>'+esc(t.text)+'</textarea></div>'+
     '<div class="field"><label>وصف (اختياري)</label><textarea class="inp" data-field="desc" placeholder="تفاصيل تظهر تحت المهمة">'+esc(t.desc||'')+'</textarea></div>'+
     (function(){
       var ck=t.check||[];
@@ -3601,7 +3612,21 @@ document.addEventListener('click',function(e){
       break;
     }
     case 'open-task-tags':{openTagPicker('task');break;}
-    case 'ts-row':{var tk2=t.dataset.k;state.tsOpen=(state.tsOpen===tk2?'':tk2);renderTaskSheet();break;}
+    case 'ts-row':{
+      var tk2=t.dataset.k,rowEl=t.closest('.tsrow'),wasOpen=(state.tsOpen===tk2);
+      Array.prototype.forEach.call(document.querySelectorAll('#sheet-root .tsrow.open'),function(r){
+        r.classList.remove('open');
+        var b=r.querySelector('.tsbody');if(b)b.style.display='none';
+        var c=r.querySelector('.chev');if(c)c.textContent='▸';
+      });
+      if(!wasOpen&&rowEl){
+        rowEl.classList.add('open');
+        var b2=rowEl.querySelector('.tsbody');if(b2)b2.style.display='';
+        var c2=rowEl.querySelector('.chev');if(c2)c2.textContent='▾';
+      }
+      state.tsOpen=wasOpen?'':tk2;
+      break;
+    }
     case 'toggle-smart':{var sp2=inboxPrefs();savePrefs({smart:!sp2.smart});render(true);break;}
     case 'set-defpri':{savePrefs({defPri:Number(t.dataset.p)||0});render(true);break;}
     case 'set-defdue':{
