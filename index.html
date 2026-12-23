@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 14:55';</script>
+<script>var BUILD='2026-12-23 15:25';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -884,7 +884,7 @@ function taskCard(t){
     chips+='<span class="chip">'+dn+'/'+ck.length+'</span>';
   }
   if(t.wontDo)chips+='<span class="chip" style="background:#fbeae7;color:#a8483f">مش هعملها</span>';
-  var cst=t.color?' style="border-inline-start:4px solid '+esc(t.color)+'"':'';
+  var cst=t.color?' style="background:color-mix(in srgb, '+esc(t.color)+' 15%, var(--icard));border-inline-start:4px solid '+esc(t.color)+'"':'';
   return '<div class="icard"'+cst+'>'+
     '<button class="tbox'+(t.done?' on':'')+'" data-act="toggle-task" data-id="'+t.id+'">'+(t.done?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.8l5.2 5.2L20 6.8"/></svg>':'')+'</button>'+
     '<div class="imain"><div class="ittl'+((t.done||t.wontDo)?' done':'')+'">'+esc(t.text)+'</div>'+
