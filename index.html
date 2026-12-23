@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 02:45';</script>
+<script>var BUILD='2026-12-23 02:52';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -132,16 +132,17 @@ h1,h2,h3,p{margin:0}
 .gimg img{width:100%;height:100%;object-fit:cover;display:block}
 .gimg button{position:absolute;top:2px;inset-inline-end:2px;background:rgba(20,36,59,.7);color:#fff;border:0;border-radius:99px;width:18px;height:18px;font-size:11px;line-height:1}
 /* goals v2: cards, filters, blocks */
-.fchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.fchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.fchips::-webkit-scrollbar{display:none;height:0}
 .fchips button{flex:none;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700;color:var(--card-ink)}
 .fchips button.on{background:var(--pri);color:#f4f1ea;border-color:var(--pri)}
 .gcard{display:block;width:100%;text-align:right;background:var(--card);color:var(--card-ink);border:0;border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(20,36,59,.06)}
 .gcard .gt{font-weight:800;font-size:14px}
 .gcard .gn{font-size:11.5px;color:var(--card-muted);margin-top:3px}
 .blk{background:var(--bg);border-radius:12px;padding:6px 10px;margin-bottom:8px;position:relative;border:1px solid var(--line)}
-.blk-bar{display:flex;align-items:center;gap:2px;margin-bottom:2px}
+.blk-bar{display:flex;align-items:center;gap:4px;margin-bottom:4px;border-bottom:1px solid var(--line);padding-bottom:2px}
 .blk-t{font-size:10px;font-weight:800;color:var(--card-muted);flex:1}
-.blk-bar button{background:none;border:0;color:var(--card-muted);font-size:13px;width:26px;height:24px;line-height:1}
+.blk-bar button{background:none;border:0;color:var(--card-muted);font-size:15px;width:30px;height:26px;line-height:1;border-radius:8px}
 .blk textarea,.blk input.inp{width:100%;border:0;background:transparent;font:inherit;color:var(--card-ink);resize:vertical;padding:2px 0}
 .blk ul{margin:0;padding-inline-start:18px;font-size:13.5px;color:var(--card-ink)}
 .blk .bimg{width:100%;border-radius:10px;display:block;margin:2px 0}
