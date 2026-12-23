@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 19:00';</script>
+<script>var BUILD='2026-12-23 19:25';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1176,6 +1176,96 @@ function yearCard(){
       stat('مهام خلصت',done)+stat('التزام العادات',hr===null?'–':hr+'٪')+stat('متوسط النوم',sa?fmtDur(sa):'–')+
     '</div></div>';
 }
+/* ===== رسم بياني لإنجاز المهام: يوم ← أسبوع ← شهر ===== */
+function tasksOnDay(k){return (Store.readAll().tasks||[]).filter(function(t){return taskDay(t)===k;});}
+function doneOnDay(k){return tasksOnDay(k).filter(function(t){return t.done;}).length;}
+function repScope(){return state.repScope||'day';}
+function repDay(){return state.repDay||todayKey();}
+function weekKeysOf(k){
+  var d=parseKey(k),start=addDays(d,-((d.getDay()+1)%7)),out=[];
+  for(var i=0;i<7;i++)out.push(keyOf(addDays(start,i)));
+  return out;
+}
+function monthKeysOf(k){
+  var d=parseKey(k),y=d.getFullYear(),m=d.getMonth(),n=new Date(y,m+1,0).getDate(),out=[];
+  for(var i=1;i<=n;i++)out.push(keyOf(new Date(y,m,i)));
+  return out;
+}
+function repBar(done,tot,w){
+  var pct=tot?Math.round(done*100/tot):0;
+  return '<div style="height:'+(w||8)+'px;background:#ece7dc;border-radius:99px;overflow:hidden">'+
+    '<div style="height:100%;width:'+pct+'%;background:var(--gold);border-radius:99px"></div></div>';
+}
+function repDayChart(day){
+  var ts=tasksOnDay(day),done=ts.filter(function(t){return t.done;}).length,tot=ts.length;
+  var pct=tot?Math.round(done*100/tot):0;
+  var out='<div style="display:flex;align-items:baseline;gap:8px;margin:2px 0 8px">'+
+    '<div style="font-size:30px;font-weight:800;line-height:1">'+done+'</div>'+
+    '<div class="muted" style="font-size:13px;font-weight:700">من '+tot+' مهمة · '+pct+'%</div></div>'+
+    repBar(done,tot,12);
+  var secs=Store.readAll().sections||[];
+  var rows=secs.map(function(sc){
+    var its=ts.filter(function(t){return t.sectionId===sc.id;});
+    if(!its.length)return '';
+    var dn=its.filter(function(t){return t.done;}).length;
+    return '<div style="display:flex;align-items:center;gap:8px;margin-top:9px">'+
+      '<i style="width:9px;height:9px;border-radius:50%;background:'+esc(secColor(sc))+';flex:none"></i>'+
+      '<span style="flex:1;font-size:13px;font-weight:700">'+esc(sc.name)+'</span>'+
+      '<span class="muted" style="font-size:12px;font-weight:700">'+dn+'/'+its.length+'</span></div>'+
+      '<div style="margin:4px 0 0 0">'+repBar(dn,its.length,6)+'</div>';
+  }).join('');
+  var loose=ts.filter(function(t){return !t.sectionId;});
+  if(loose.length){
+    var ld=loose.filter(function(t){return t.done;}).length;
+    rows+='<div style="display:flex;align-items:center;gap:8px;margin-top:9px">'+
+      '<i style="width:9px;height:9px;border-radius:50%;background:#7a8494;flex:none"></i>'+
+      '<span style="flex:1;font-size:13px;font-weight:700">بدون قسم</span>'+
+      '<span class="muted" style="font-size:12px;font-weight:700">'+ld+'/'+loose.length+'</span></div>';
+  }
+  if(!tot)out+='<div class="muted" style="font-size:12px;margin-top:8px">مفيش مهام في اليوم ده</div>';
+  return out+rows;
+}
+function repWeekChart(day){
+  var keys=weekKeysOf(day),tk=todayKey();
+  var bars=keys.map(function(k){
+    var ts=tasksOnDay(k),dn=ts.filter(function(t){return t.done;}).length,tot=ts.length;
+    var h=tot?Math.max(4,Math.round(dn*100/tot)):4;
+    var d=parseKey(k);
+    return '<div data-act="rep-day-pick" data-d="'+k+'" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">'+
+      '<div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:3px">'+(dn||'')+'</div>'+
+      '<div style="width:100%;height:'+h+'%;min-height:4px;background:'+(k===tk?'var(--gold)':'#d9d2c4')+';border-radius:8px 8px 4px 4px"></div>'+
+      '<div style="font-size:10.5px;font-weight:700;margin-top:5px;color:'+(k===day?'var(--ink)':'var(--muted)')+'">'+DAYS_FULL[d.getDay()].slice(0,3)+'</div>'+
+      '<div style="font-size:10px;color:var(--muted)">'+d.getDate()+'</div></div>';
+  }).join('');
+  return '<div style="display:flex;gap:5px;align-items:flex-end;height:118px">'+bars+'</div>'+
+    '<div class="muted" style="font-size:11.5px;margin-top:6px">ارتفاع العمود = نسبة اللي خلصته من مهام اليوم</div>';
+}
+function repMonthChart(day){
+  var keys=monthKeysOf(day),tk=todayKey();
+  var max=1;
+  keys.forEach(function(k){var n=doneOnDay(k);if(n>max)max=n;});
+  var bars=keys.map(function(k){
+    var n=doneOnDay(k),h=Math.max(2,Math.round(n*100/max));
+    var d=parseKey(k);
+    return '<div data-act="rep-day-pick" data-d="'+k+'" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%">'+
+      '<div style="width:100%;height:'+h+'%;min-height:2px;background:'+(k===tk?'var(--gold)':'#d9d2c4')+';border-radius:4px 4px 2px 2px"></div></div>';
+  }).join('');
+  var d0=parseKey(day);
+  return '<div style="display:flex;gap:2px;align-items:flex-end;height:90px">'+bars+'</div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:5px"><span>1</span><span>'+d0.getDate()+'</span><span>'+new Date(d0.getFullYear(),d0.getMonth()+1,0).getDate()+'</span></div>'+
+    '<div class="muted" style="font-size:11.5px;margin-top:4px">ارتفاع العمود = عدد المهام اللي خلصتها في اليوم · أعلى يوم '+max+'</div>';
+}
+function taskChartCard(){
+  var sc=repScope(),day=repDay();
+  var seg=[['day','يوم'],['week','أسبوع'],['month','شهر']].map(function(x){
+    return '<button class="chip'+(sc===x[0]?' on':'')+'" data-act="rep-scope" data-s="'+x[0]+'">'+x[1]+'</button>';
+  }).join('');
+  var body=sc==='week'?repWeekChart(day):(sc==='month'?repMonthChart(day):repDayChart(day));
+  return '<div class="card" data-act="rep-cycle" style="cursor:pointer">'+
+    '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">'+
+      '<div style="flex:1;font-weight:800;font-size:15px">إنجاز المهام</div>'+seg+'</div>'+
+    body+'</div>';
+}
 function viewReports(){
   var ps=[['w','أسبوع'],['m','شهر'],['2m','شهرين'],['3m','3 شهور']];
   var r=periodRange(state.period);
@@ -1196,6 +1286,7 @@ function viewReports(){
   }).join('');
   var out='<div class="phead">'+SECBTN+appBrand(true)+
     '<button class="dots" data-act="app-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
+  out+=taskChartCard();
   out+=monthCard();
   out+=goalsCard();
   out+=yearCard();
@@ -3638,6 +3729,9 @@ document.addEventListener('click',function(e){
     case 'inbox-day': state.inboxDay=t.dataset.key;render();break;
     case 'inbox-day-clear': state.inboxDay='';render();break;
     case 'period': state.period=t.dataset.p;render();break;
+    case 'rep-scope': state.repScope=t.dataset.s||'day';render();break;
+    case 'rep-cycle': state.repScope=(repScope()==='day'?'week':(repScope()==='week'?'month':'day'));render();break;
+    case 'rep-day-pick': state.repDay=t.dataset.d||todayKey();state.repScope='day';render();break;
 
     /* custom sections */
     case 'group-add': openGroupSheet();break;
