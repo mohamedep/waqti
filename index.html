@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 13:02';</script>
+<script>var BUILD='2026-12-23 13:20';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -233,10 +233,13 @@ h1,h2,h3,p{margin:0}
 .drw-av-t{display:grid;place-items:center;background:var(--gold-l);color:var(--gold-d);font-weight:800;font-size:18px}
 .drw-name{font-weight:800;font-size:15px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
 .drw-list{flex:1;overflow:auto;overscroll-behavior:contain}
-.drw-row{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:13px 8px;border-radius:12px;font:inherit;color:var(--card-ink)}
+.drw-row{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:13px 8px;border-radius:12px;font:inherit;color:var(--card-ink);cursor:pointer;text-align:right}
 .drw-row:active{background:var(--bg)}
 .drw-ic{font-size:17px;width:26px;text-align:center;flex:none}
-.drw-l{flex:1;text-align:right;font-size:14.5px;font-weight:700}
+.drw-l{flex:0 1 auto;min-width:0;text-align:right;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drw-sp{flex:1}
+.drw-more{flex:none;background:none;border:0;font-size:17px;line-height:1;color:var(--card-muted);padding:6px 8px;font-family:inherit}
+.drw-more:active{color:var(--card-ink)}
 .drw-n{font-size:12px;color:var(--card-muted);font-weight:700}
 .drw-foot{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding-top:6px}
 .drw-add{flex:1;display:flex;align-items:center;gap:8px;background:none;border:0;font:inherit;font-weight:800;color:var(--card-ink);padding:12px 8px}
@@ -958,9 +961,6 @@ function viewInbox(){
     }).join('')+'</div>';
   }
   out+=inboxDayStrip();
-  if(dayF){
-    out+='<div class="chips" style="margin:0 0 8px"><button class="chip" data-act="inbox-day-clear" style="background:var(--gold-l);color:var(--gold-d);font-weight:700">كل المهام ✕</button></div>';
-  }
   var hasAny;
   if(dayF)hasAny=tasks.some(function(t){return t.due===dayF;});
   else if(state.listId)hasAny=list.length>0;
@@ -1455,6 +1455,10 @@ function backupHint(){
     '<button class="editbtn" data-act="bk-export">تصدير دلوقتي</button>'+
     '<button class="dots" data-act="bk-hint-x" aria-label="إخفاء">✕</button></div></div>';
 }
+function pageCount(id){
+  var bs=(Store.get('gpages',id)||{}).blocks||[];
+  return bs.filter(function(b){return b&&b.t!=='head';}).length;
+}
 function openPagesMenu(){
   var ps=pagesOf(),a=acctGet();
   var nm=(a&&(a.name||a.email))||'فيمَ أفنيت؟';
@@ -1463,9 +1467,10 @@ function openPagesMenu(){
     '<div class="drw-name">'+esc(nm)+'</div></div>';
   out+='<div class="drw-list">';
   var gc=(Store.readAll().ggoals||[]).length;
-  out+='<button class="drw-row" data-act="open-goals"><span class="drw-ic">'+esc(goalsPageIcon())+'</span><span class="drw-l">'+esc(goalsPageName())+'</span><span class="drw-n">'+(gc||'')+'</span></button>';
+  out+='<div class="drw-row" data-act="open-goals"><span class="drw-ic">'+esc(goalsPageIcon())+'</span><span class="drw-l">'+esc(goalsPageName())+'</span><span class="drw-n">'+(gc||'')+'</span><span class="drw-sp"></span><button class="drw-more" data-act="row-menu" data-kind="goals" aria-label="خيارات">⋮</button></div>';
   ps.forEach(function(pg){
-    out+='<button class="drw-row" data-act="page-open" data-id="'+pg.id+'"><span class="drw-ic">'+esc(pg.icon||'📄')+'</span><span class="drw-l">'+esc(pg.title)+'</span></button>';
+    var n=pageCount(pg.id);
+    out+='<div class="drw-row" data-act="page-open" data-id="'+pg.id+'"><span class="drw-ic">'+esc(pg.icon||'📄')+'</span><span class="drw-l">'+esc(pg.title)+'</span><span class="drw-n">'+(n||'')+'</span><span class="drw-sp"></span><button class="drw-more" data-act="row-menu" data-kind="page" data-id="'+pg.id+'" aria-label="خيارات">⋮</button></div>';
   });
   out+='</div>';
   out+='<div class="drw-foot">'+
@@ -1475,7 +1480,7 @@ function openPagesMenu(){
 }
 function openIconSheet(kind,id){
   var cur=(kind==='goals')?goalsPageIcon():(((Store.get('gpages',id)||{}).icon)||'📄');
-  openSheet('<div class="sheet-title">تغيير الأيقونة</div>'+
+  openSheet('<div class="sheet-title">تعديل الأيقونة</div>'+
     '<div class="mini" style="flex-wrap:wrap">'+
       PAGEICONS.map(function(ic){
         return '<button class="'+(cur===ic?'on':'')+'" data-act="icon-set" data-kind="'+kind+'" data-id="'+(id||'')+'" data-v="'+ic+'">'+ic+'</button>';
@@ -3976,7 +3981,7 @@ document.addEventListener('click',function(e){
     case 'goals-menu':
       openSheet('<div class="sheet-title">'+esc(goalsPageName())+'</div>'+
         '<button class="opt" data-act="goals-rename"><span style="flex:1">تعديل الاسم</span>'+ico('pencil')+'</button>'+
-        '<button class="opt" data-act="icon-open" data-kind="goals"><span style="flex:1">تغيير الأيقونة</span><span class="muted">'+esc(goalsPageIcon())+'</span></button>'+
+        '<button class="opt" data-act="icon-open" data-kind="goals"><span style="flex:1">تعديل الأيقونة</span><span class="muted">'+esc(goalsPageIcon())+'</span></button>'+
         '<button class="opt" data-act="cat-new"><span style="flex:1">مجال جديد</span>'+ico('plus')+'</button>'+
         '<button class="opt" data-act="goals-review"><span style="flex:1">المراجعة الشهرية</span><span class="muted">▤</span></button>'+
         '<button class="opt" data-act="cat-order"><span style="flex:1">ترتيب المجالات</span><span class="muted">⇅</span></button>'+
@@ -4152,6 +4157,16 @@ document.addEventListener('click',function(e){
     case 'page-back': state.tab='inbox';state.pageId='';render();navPop();break;
     case 'page-new': openPageSheet(null);break;
     case 'page-edit': openPageSheet(id);break;
+    case 'row-menu':{
+      var kd0=t.dataset.kind||'page',rid0=t.dataset.id||'';
+      var ttl0=(kd0==='goals')?goalsPageName():((Store.get('gpages',rid0)||{}).title||'صفحة');
+      var icn0=(kd0==='goals')?goalsPageIcon():(((Store.get('gpages',rid0)||{}).icon)||'📄');
+      openSheet('<div class="sheet-title">'+esc(ttl0)+'</div>'+
+        '<button class="opt" data-act="'+(kd0==='goals'?'goals-rename':'page-edit')+'" data-id="'+rid0+'"><span style="flex:1">تعديل الاسم</span>'+ico('pencil')+'</button>'+
+        '<button class="opt" data-act="icon-open" data-kind="'+kd0+'" data-id="'+rid0+'"><span style="flex:1">تعديل الأيقونة</span><span class="muted">'+esc(icn0)+'</span></button>'+
+        (kd0==='goals'?'':'<button class="opt" data-act="page-del" data-id="'+rid0+'"><span style="flex:1">حذف الصفحة</span><span class="muted">✕</span></button>')+
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
+    }
     case 'icon-open': openIconSheet(t.dataset.kind||'page',t.dataset.id||'');break;
     case 'icon-set':{
       var kd=t.dataset.kind||'page',ic2=t.dataset.v||'';
@@ -4174,7 +4189,7 @@ document.addEventListener('click',function(e){
     case 'page-menu':
       openSheet('<div class="sheet-title">'+esc((Store.get('gpages',id)||{}).title||'صفحة')+'</div>'+
         '<button class="opt" data-act="page-edit" data-id="'+id+'"><span style="flex:1">تعديل الاسم</span>'+ico('pencil')+'</button>'+
-        '<button class="opt" data-act="icon-open" data-kind="page" data-id="'+id+'"><span style="flex:1">تغيير الأيقونة</span><span class="muted">'+esc((Store.get('gpages',id)||{}).icon||'📄')+'</span></button>'+
+        '<button class="opt" data-act="icon-open" data-kind="page" data-id="'+id+'"><span style="flex:1">تعديل الأيقونة</span><span class="muted">'+esc((Store.get('gpages',id)||{}).icon||'📄')+'</span></button>'+
         '<button class="opt" data-act="page-del" data-id="'+id+'"><span style="flex:1">حذف الصفحة</span><span class="muted">✕</span></button>'+
         '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
     case 'page-save':{
