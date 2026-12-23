@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 03:45';</script>
+<script>var BUILD='2026-12-23 03:52';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -2252,7 +2252,7 @@ function viewSettings(){
 /* ============ sheets ============ */
 var sheetOpen=false,backSkip=false;
 function openSheet(html,mode){
-  var bcls=mode==='side'?'backdrop side':'backdrop';
+  var bcls='backdrop'+(mode==='side'?' side':(mode==='right'?' right':''));
   el('sheet-root').innerHTML='<div class="'+bcls+'" data-act="sheet-close"><div class="sheet">'+html+'</div></div>';
   sheetOpen=true;
   sheetFit();
