@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 19:25';</script>
+<script>var BUILD='2026-12-23 19:40';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1234,7 +1234,7 @@ function repWeekChart(day){
     return '<div data-act="rep-day-pick" data-d="'+k+'" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">'+
       '<div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:3px">'+(dn||'')+'</div>'+
       '<div style="width:100%;height:'+h+'%;min-height:4px;background:'+(k===tk?'var(--gold)':'#d9d2c4')+';border-radius:8px 8px 4px 4px"></div>'+
-      '<div style="font-size:10.5px;font-weight:700;margin-top:5px;color:'+(k===day?'var(--ink)':'var(--muted)')+'">'+DAYS_FULL[d.getDay()].slice(0,3)+'</div>'+
+      '<div style="font-size:10px;font-weight:700;margin-top:5px;white-space:nowrap;color:'+(k===day?'var(--ink)':'var(--muted)')+'">'+DAYS[d.getDay()]+'</div>'+
       '<div style="font-size:10px;color:var(--muted)">'+d.getDate()+'</div></div>';
   }).join('');
   return '<div style="display:flex;gap:5px;align-items:flex-end;height:118px">'+bars+'</div>'+
