@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 21:05';</script>
+<script>var BUILD='2026-12-23 21:20';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1233,7 +1233,10 @@ function repWeekChart(day){
     var h=tot?Math.max(4,Math.round(dn*100/tot)):4;
     var d=parseKey(k);
     return '<div data-act="rep-day-pick" data-d="'+k+'" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">'+
-      '<div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:3px;white-space:nowrap">'+(dn?(dn+'<span style="font-size:8px;font-weight:700"> '+(dn===2?'مهمتان':(dn>=3&&dn<=10?'مهام':'مهمة'))+'</span>'):'')+'</div>'+
+      '<div style="height:26px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;margin-bottom:3px">'+
+        (dn?('<div style="font-size:11px;font-weight:800;line-height:1.1;color:var(--muted)">'+dn+'</div>'+
+             '<div style="font-size:7.5px;font-weight:700;line-height:1.2;color:var(--muted)">'+(dn===2?'مهمتان':(dn>=3&&dn<=10?'مهام':'مهمة'))+'</div>'):'')+
+      '</div>'+
       '<div style="width:100%;height:'+h+'%;min-height:4px;background:'+(k===tk?'var(--gold)':'#d9d2c4')+';border-radius:8px 8px 4px 4px"></div>'+
       '<div style="height:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;margin-top:5px;width:100%">'+
         '<div style="font-size:9.5px;font-weight:700;line-height:1.15;text-align:center;color:'+(k===day?'var(--ink)':'var(--muted)')+'">'+DAYS_EG[d.getDay()]+'</div>'+
