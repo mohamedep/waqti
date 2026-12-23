@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 13:20';</script>
+<script>var BUILD='2026-12-23 14:20';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -587,7 +587,7 @@ function alertsFor(){
 }
 
 function inboxDayStrip(){
-  var f=state.inboxDay||'';
+  var f=state.inboxDay||todayKey();
   var sel=parseKey(f||todayKey());
   var start=addDays(sel,-((sel.getDay()+1)%7));   /* من السبت للجمعة */
   var t=todayKey();
@@ -940,12 +940,17 @@ function currentSection(){
   if(!state.listId)return null;
   return (Store.readAll().sections||[]).filter(function(x){return x.id===state.listId;})[0]||null;
 }
+function taskDay(t){
+  if(!t)return todayKey();
+  if(t.due)return t.due;
+  return t.created||todayKey();
+}
 function viewInbox(){
   var sec=currentSection();
   var tasks=Store.readAll().tasks;
-  var dayF=state.inboxDay||'';
+  var dayF=state.inboxDay||todayKey();
   var list=tasks.filter(function(t){return (t.sectionId||'')===(state.listId||'');});
-  if(dayF)list=list.filter(function(t){return t.due===dayF;});
+  list=list.filter(function(t){return taskDay(t)===dayF;});
   var open=sortTaskList(list.filter(function(t){return !t.done;}));
   var done=list.filter(function(t){return t.done;});
   var title=sec?(sec.icon?sec.icon+' '+sec.name:sec.name):'المهام';
@@ -962,9 +967,9 @@ function viewInbox(){
   }
   out+=inboxDayStrip();
   var hasAny;
-  if(dayF)hasAny=tasks.some(function(t){return t.due===dayF;});
-  else if(state.listId)hasAny=list.length>0;
-  else hasAny=tasks.length>0||(Store.readAll().notes||[]).length>0;
+  var dayTasks=tasks.filter(function(t){return taskDay(t)===dayF;});
+  if(state.listId)hasAny=list.length>0;
+  else hasAny=dayTasks.length>0||(Store.readAll().sections||[]).some(function(sc){return secOnDay(sc,dayF)&&!secHiddenOn(dayF,sc.id);})||(Store.readAll().notes||[]).length>0;
   if(!hasAny){
     out+='<div class="empty"><div class="ei">📝</div><div>'+(dayF?'مفيش مهام في اليوم ده':'مفيش مهام لسه')+'</div>'+
       '<div class="muted" style="font-size:12px;margin-top:4px">دوس + وتضيف أول مهمة</div></div>';
@@ -979,7 +984,7 @@ function viewInbox(){
       out+='<div class="ghead2">'+esc(g)+'</div>'+seen[g].map(cardHtml).join('');
     });
   }
-  var notes=dayF?[]:(Store.readAll().notes||[]);
+  var notes=(Store.readAll().notes||[]);
   if(!state.listId&&notes.length){
     out+='<button class="donehead" data-act="toggle-notes"><span class="chev">'+(state.notesOpen?'▾':'▸')+'</span><span style="flex:1">ملاحظات</span><span class="cntc">'+notes.length+'</span></button>';
     if(state.notesOpen){
@@ -1000,8 +1005,7 @@ function viewInbox(){
       if(!secOnDay(sc,vk))return;
       if(secHiddenOn(vk,sc.id))return;
       var items=tasks.filter(function(t){return t.sectionId===sc.id;});
-      if(dayF)items=items.filter(function(t){return t.due===dayF;});
-      if(dayF&&!items.length)return;
+      items=items.filter(function(t){return taskDay(t)===dayF;});
       var o=items.filter(function(t){return !t.done;}).length;
       var dn=items.length-o;
       out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
@@ -1353,6 +1357,7 @@ var PAGEICONS=['📄','📚','🗒️','📝','🎯','💼','🏃','🕌','💰'
 function goalsPageRec(){return (Store.readAll().gpages||[]).filter(function(p){return p.id==='goals';})[0]||null;}
 function goalsPageName(){var g=goalsPageRec();return (g&&g.title)||'الأهداف';}
 function goalsPageIcon(){var g=goalsPageRec();return (g&&g.icon)||'🎯';}
+function goalsPageDeleted(){var g=goalsPageRec();return !!(g&&g.deleted);}
 function setGoalsPage(patch){
   var g=goalsPageRec();
   if(g)Store.update('gpages','goals',patch);
@@ -1467,7 +1472,11 @@ function openPagesMenu(){
     '<div class="drw-name">'+esc(nm)+'</div></div>';
   out+='<div class="drw-list">';
   var gc=(Store.readAll().ggoals||[]).length;
+  if(goalsPageDeleted()){
+    out+='<div class="drw-row" data-act="goals-restore"><span class="drw-ic">↺</span><span class="drw-l">استرجاع الأهداف</span><span class="drw-sp"></span></div>';
+  }else{
   out+='<div class="drw-row" data-act="open-goals"><span class="drw-ic">'+esc(goalsPageIcon())+'</span><span class="drw-l">'+esc(goalsPageName())+'</span><span class="drw-n">'+(gc||'')+'</span><span class="drw-sp"></span><button class="drw-more" data-act="row-menu" data-kind="goals" aria-label="خيارات">⋮</button></div>';
+  }
   ps.forEach(function(pg){
     var n=pageCount(pg.id);
     out+='<div class="drw-row" data-act="page-open" data-id="'+pg.id+'"><span class="drw-ic">'+esc(pg.icon||'📄')+'</span><span class="drw-l">'+esc(pg.title)+'</span><span class="drw-n">'+(n||'')+'</span><span class="drw-sp"></span><button class="drw-more" data-act="row-menu" data-kind="page" data-id="'+pg.id+'" aria-label="خيارات">⋮</button></div>';
@@ -2875,7 +2884,7 @@ function quickAddInbox(){
   if(!v){if(inp)inp.focus();return;}
   var pf=inboxPrefs(),sp=pf.smart?smartParse(v):{due:'',time:''};
   Store.add('tasks',{text:v,desc:'',quadrant:'',sectionId:'',done:false,created:todayKey(),order:Date.now(),
-    priority:pf.defPri||0,due:sp.due||pf.defDue||'',dueTime:sp.time||'',reminders:(sp.time||pf.defRem)?[(sp.time||pf.defRem)]:[],tags:(state.pendingTags||[]).slice(),sectionId:state.listId||''});
+    priority:pf.defPri||0,due:sp.due||pf.defDue||(state.inboxDay||todayKey()),dueTime:sp.time||'',reminders:(sp.time||pf.defRem)?[(sp.time||pf.defRem)]:[],tags:(state.pendingTags||[]).slice(),sectionId:state.listId||''});
   state.pendingTags=[];
   render(true);
   var ni=el('cinbox');
@@ -3475,7 +3484,7 @@ document.addEventListener('click',function(e){
       acctSet(null);render();toast('اتسجّل خروج');break;
     }
     case 'pick-day': state.date=t.dataset.key;render();break;
-    case 'inbox-day': state.inboxDay=(state.inboxDay===t.dataset.key?'':t.dataset.key);render();break;
+    case 'inbox-day': state.inboxDay=t.dataset.key;render();break;
     case 'inbox-day-clear': state.inboxDay='';render();break;
     case 'period': state.period=t.dataset.p;render();break;
 
@@ -3963,7 +3972,7 @@ document.addEventListener('click',function(e){
       var tags=tagsTxt===null?(draft.tags||[]).slice():(tagsTxt.trim()?tagsTxt.split(/[،,]/).map(function(x){return x.trim();}).filter(Boolean):[]);
       var subOk='';secSubs(draft.sectionId||'').forEach(function(sb){if(sb.id===draft.subId)subOk=sb.id;});
       var payload={text:txt,desc:(draft.desc||'').trim(),quadrant:draft.quadrant||'',sectionId:draft.sectionId||'',subId:subOk,
-        priority:Number(draft.priority)||0,due:draft.due||'',dueTime:draft.dueTime||'',
+        priority:Number(draft.priority)||0,due:draft.due||(draft.id?'':(state.inboxDay||todayKey())),dueTime:draft.dueTime||'',
         duration:Math.max(0,parseInt(draft.duration,10)||0),
         reminders:(draft.reminders||[]).slice(),tags:tags,repeat:rr2,
         check:(draft.check||[]).slice(),wontDo:!!draft.wontDo,attachments:(draft.attachments||[]).slice()};
@@ -3986,6 +3995,7 @@ document.addEventListener('click',function(e){
         '<button class="opt" data-act="goals-review"><span style="flex:1">المراجعة الشهرية</span><span class="muted">▤</span></button>'+
         '<button class="opt" data-act="cat-order"><span style="flex:1">ترتيب المجالات</span><span class="muted">⇅</span></button>'+
         '<button class="opt" data-act="goals-back"><span style="flex:1">رجوع للمهام</span><span class="muted">‹</span></button>'+
+        '<button class="opt" data-act="goals-del" style="color:#a8483f"><span style="flex:1">حذف الأهداف</span><span class="muted">✕</span></button>'+
         '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
     case 'cat-new': openCatSheet(null);break;
     case 'cat-order': openCatOrder();break;
@@ -4164,7 +4174,9 @@ document.addEventListener('click',function(e){
       openSheet('<div class="sheet-title">'+esc(ttl0)+'</div>'+
         '<button class="opt" data-act="'+(kd0==='goals'?'goals-rename':'page-edit')+'" data-id="'+rid0+'"><span style="flex:1">تعديل الاسم</span>'+ico('pencil')+'</button>'+
         '<button class="opt" data-act="icon-open" data-kind="'+kd0+'" data-id="'+rid0+'"><span style="flex:1">تعديل الأيقونة</span><span class="muted">'+esc(icn0)+'</span></button>'+
-        (kd0==='goals'?'':'<button class="opt" data-act="page-del" data-id="'+rid0+'"><span style="flex:1">حذف الصفحة</span><span class="muted">✕</span></button>')+
+        (kd0==='goals'
+          ?'<button class="opt" data-act="goals-del" style="color:#a8483f"><span style="flex:1">حذف الأهداف</span><span class="muted">✕</span></button>'
+          :'<button class="opt" data-act="page-del" data-id="'+rid0+'" style="color:#a8483f"><span style="flex:1">حذف الصفحة</span><span class="muted">✕</span></button>')+
         '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
     }
     case 'icon-open': openIconSheet(t.dataset.kind||'page',t.dataset.id||'');break;
@@ -4205,9 +4217,33 @@ document.addEventListener('click',function(e){
       closeSheet();render();toast('اتحفظت');break;
     }
     case 'page-del':{
+      openSheet('<div class="sheet-title">حذف الصفحة؟</div>'+
+        '<p class="muted" style="margin-bottom:14px">هتتحذف الصفحة «'+esc((Store.get('gpages',id)||{}).title||'')+'» وكل اللي جواها من على الجهاز.</p>'+
+        '<div class="row2 acts"><button class="btn danger" data-act="page-del-yes" data-id="'+id+'">امسح</button>'+
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');break;
+    }
+    case 'page-del-yes':{
       Store.remove('gpages',id);
       if(state.pageId===id){state.tab='inbox';state.pageId='';}
       closeSheet();render(true);toast('اتمسحت');break;
+    }
+    case 'goals-del':{
+      openSheet('<div class="sheet-title">حذف الأهداف؟</div>'+
+        '<p class="muted" style="margin-bottom:14px">هيتحذف قسم الأهداف بكل مجالاته وأهدافه ومراجعاته من على الجهاز. مش هينفع ترجّعها إلا من نسخة احتياطية.</p>'+
+        '<div class="row2 acts"><button class="btn danger" data-act="goals-del-yes">امسح</button>'+
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');break;
+    }
+    case 'goals-del-yes':{
+      (Store.readAll().ggoals||[]).slice().forEach(function(g){Store.remove('ggoals',g.id);});
+      (Store.readAll().gcats||[]).slice().forEach(function(c){Store.remove('gcats',c.id);});
+      (Store.readAll().gmonths||[]).slice().forEach(function(m){Store.remove('gmonths',m.id);});
+      setGoalsPage({deleted:true});
+      state.tab='inbox';state.gview={s:'home'};
+      closeSheet();render(true);toast('اتحذفت الأهداف');break;
+    }
+    case 'goals-restore':{
+      setGoalsPage({deleted:false});
+      state.gview={s:'home'};closeSheet();render(true);toast('رجعت الأهداف');break;
     }
     case 'blk-add':{
       var bgA=t.dataset.gid,btA=t.dataset.t;
@@ -4369,7 +4405,9 @@ document.addEventListener('click',function(e){
       if(kind==='groups'){
         itemsOf(did).forEach(function(x){Store.remove('gitems',x.id);});
       }
-      Store.remove(kind,did);closeSheet();render();toast('اتمسح');break;
+      Store.remove(kind,did);
+      if(kind==='gpages'&&state.pageId===did){state.tab='inbox';state.pageId='';}
+      closeSheet();render();toast('اتمسح');break;
     }
 
     /* quote */
