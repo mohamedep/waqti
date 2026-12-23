@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 04:05';</script>
+<script>var BUILD='2026-12-23 04:15';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -2372,7 +2372,7 @@ function dMove(e){
   if(e.cancelable)e.preventDefault();
   if(drag.mode==='close'){
     drag.sheet.style.transition='none';
-    drag.sheet.style.transform='translateX('+Math.max(0,dx)+'px)';
+    drag.sheet.style.transform='translateX('+Math.min(drag.w,Math.max(0,dx))+'px)';
   }else{
     if(!drag.sheet){
       openPagesMenu();
@@ -2381,7 +2381,7 @@ function dMove(e){
       drag.w=drag.sheet.getBoundingClientRect().width||drag.w;
       drag.sheet.style.transition='none';
     }
-    drag.sheet.style.transform='translateX('+(drag.w+Math.min(0,dx))+'px)';
+    drag.sheet.style.transform='translateX('+Math.max(0,drag.w+Math.min(0,dx))+'px)';
   }
 }
 function dEnd(){
