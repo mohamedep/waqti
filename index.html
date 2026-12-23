@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 20:12';</script>
+<script>var BUILD='2026-12-23 20:25';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1289,10 +1289,7 @@ function viewReports(){
   }).join('');
   var out='<div class="phead">'+SECBTN+appBrand(true)+
     '<button class="dots" data-act="app-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
-  out+=taskChartCard();
-  out+=monthCard();
-  out+=goalsCard();
-  out+=yearCard();
+  /* جدول الصلاة أول حاجة في الصفحة */
   out+='<div class="chips">'+ps.map(function(p){
     return '<button class="chip'+(state.period===p[0]?' on':'')+'" data-act="period" data-p="'+p[0]+'">'+p[1]+'</button>';
   }).join('')+'</div>';
@@ -1300,12 +1297,16 @@ function viewReports(){
   out+='<div class="card"><table class="grid"><thead><tr><th></th>'+
     PRAYERS.map(function(p){return '<th>'+p.s+'</th>';}).join('')+'<th>المجموع</th></tr></thead>'+
     '<tbody>'+rows+'</tbody></table></div>';
-  out+='<div class="legend" style="margin:0 4px">'+
+  out+='<div class="legend" style="margin:0 4px 10px">'+
     '<span><i class="dot" style="background:var(--s3)"></i>3</span>'+
     '<span><i class="dot" style="background:var(--s2)"></i>2</span>'+
     '<span><i class="dot" style="background:var(--s1)"></i>1</span>'+
     '<span><i class="dot" style="background:var(--s0)"></i>0</span>'+
     '<span><i class="dot" style="background:#ede9e0"></i>مش مسجل</span></div>';
+  out+=taskChartCard();
+  out+=monthCard();
+  out+=goalsCard();
+  out+=yearCard();
   return out;
 }
 
