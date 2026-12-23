@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 03:00';</script>
+<script>var BUILD='2026-12-23 03:12';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -221,6 +221,9 @@ h1,h2,h3,p{margin:0}
 .backdrop{position:fixed;inset:0;background:rgba(20,36,59,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(1px)}
 .sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:92%;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;animation:up .18s ease-out}
 @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.backdrop.side{align-items:stretch;justify-content:flex-start;direction:ltr}
+.backdrop.side .sheet{direction:rtl;width:50%;max-width:50%;height:100%;max-height:100%;border-radius:0 18px 18px 0;padding-top:calc(16px + env(safe-area-inset-top));animation:sideIn .18s ease-out}
+@keyframes sideIn{from{transform:translateX(-100%);opacity:.75}to{transform:none;opacity:1}}
 .sheet-title{font-size:17px;font-weight:800;margin-bottom:12px}
 @keyframes slideL{from{opacity:.35;transform:translateX(34px)}to{opacity:1;transform:none}}
 @keyframes slideR{from{opacity:.35;transform:translateX(-34px)}to{opacity:1;transform:none}}
@@ -1422,7 +1425,6 @@ function openPagesMenu(){
   ps.forEach(function(pg){
     out+='<button class="opt" data-act="page-open" data-id="'+pg.id+'"><span style="flex:1">'+((pg.icon?esc(pg.icon)+' ':'')+esc(pg.title))+'</span><span class="muted">›</span></button>';
   });
-  out+='<button class="opt" data-act="open-sections"><span style="flex:1">أقسام المهام</span><span class="muted">☰</span></button>';
   out+='<button class="btn sec" data-act="sheet-close">إلغاء</button>';
   openSheet(out);
 }
@@ -2202,8 +2204,9 @@ function viewSettings(){
 
 /* ============ sheets ============ */
 var sheetOpen=false,backSkip=false;
-function openSheet(html){
-  el('sheet-root').innerHTML='<div class="backdrop" data-act="sheet-close"><div class="sheet">'+html+'</div></div>';
+function openSheet(html,mode){
+  var bcls=mode==='side'?'backdrop side':'backdrop';
+  el('sheet-root').innerHTML='<div class="'+bcls+'" data-act="sheet-close"><div class="sheet">'+html+'</div></div>';
   sheetOpen=true;
   sheetFit();
   try{history.pushState({sheet:1},'');}catch(e){}
@@ -2889,20 +2892,21 @@ var APP_TITLE='فيمَ أفنيت؟';
 function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+'><img src="./icon-192.png" alt=""><h1>'+APP_TITLE+'</h1></div>';}
 function openAppMenu(){
   openSheet('<div class="sheet-title">المنيو</div>'+
-    '<button class="opt" data-act="open-goals"><span style="flex:1">الأهداف</span><span class="muted">🎯</span></button>'+
+    
     '<button class="opt" data-act="notifs"><span style="flex:1">الإشعارات'+(notifUnread()?' ('+notifUnread()+')':'')+'</span><span class="muted">🔔</span></button>'+
-    '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');
 }
 function openHabitsMenu(){
   openSheet('<div class="sheet-title">العادات</div>'+
     '<button class="opt" data-act="inbox-new-section"><span style="flex:1">قسم جديد</span>'+ico('plus')+'</button>'+
     '<button class="opt" data-act="sec-order"><span style="flex:1">ترتيب الأقسام</span><span class="muted">⇅</span></button>'+
-    '<button class="opt" data-act="open-goals"><span style="flex:1">الأهداف</span><span class="muted">🎯</span></button>'+
+    
     '<button class="opt" data-act="notifs"><span style="flex:1">الإشعارات'+(notifUnread()?' ('+notifUnread()+')':'')+'</span><span class="muted">🔔</span></button>'+
-    '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');
 }
 function openInboxMenu(){
   openSheet('<div class="sheet-title">المهام</div>'+
+    '<button class="opt" data-act="open-sections"><span style="flex:1">الأقسام</span><span class="muted">☰</span></button>'+
     '<button class="opt" data-act="sel-on"><span style="flex:1">تحديد متعدد</span>'+ico('check')+'</button>'+
     '<button class="opt" data-act="inbox-sort"><span style="flex:1">ترتيب</span>'+ico('arrow')+'</button>'+
     '<button class="opt" data-act="inbox-group"><span style="flex:1">تجميع</span>'+ico('cal')+'</button>'+
@@ -2910,9 +2914,9 @@ function openInboxMenu(){
     '<button class="opt" data-act="inbox-new-section"><span style="flex:1">قسم جديد</span>'+ico('plus')+'</button>'+
     '<button class="opt" data-act="week-view"><span style="flex:1">عرض الأسبوع</span><span class="muted">▤</span></button>'+
     '<button class="opt" data-act="sec-order"><span style="flex:1">ترتيب الأقسام</span><span class="muted">⇅</span></button>'+
-    '<button class="opt" data-act="open-goals"><span style="flex:1">الأهداف</span><span class="muted">🎯</span></button>'+
+    
     '<button class="opt" data-act="notifs"><span style="flex:1">الإشعارات'+(notifUnread()?' ('+notifUnread()+')':'')+'</span><span class="muted">🔔</span></button>'+
-    '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');
 }
 function openTaskMenu(id){
   var t=Store.get('tasks',id);if(!t)return;
@@ -3830,7 +3834,7 @@ document.addEventListener('click',function(e){
         '<button class="opt" data-act="goals-review"><span style="flex:1">المراجعة الشهرية</span><span class="muted">▤</span></button>'+
         '<button class="opt" data-act="cat-order"><span style="flex:1">ترتيب المجالات</span><span class="muted">⇅</span></button>'+
         '<button class="opt" data-act="goals-back"><span style="flex:1">رجوع للمهام</span><span class="muted">‹</span></button>'+
-        '<button class="btn sec" data-act="sheet-close">إلغاء</button>');break;
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
     case 'cat-new': openCatSheet(null);break;
     case 'cat-order': openCatOrder();break;
     case 'cat-move':{
@@ -3848,7 +3852,7 @@ document.addEventListener('click',function(e){
         '<button class="opt" data-act="cat-edit" data-id="'+id+'"><span style="flex:1">تعديل المجال</span>'+ico('pencil')+'</button>'+
         '<button class="opt" data-act="cat-archive" data-id="'+id+'"><span style="flex:1">'+(Store.get('gcats',id)&&Store.get('gcats',id).archived?'إرجاع المجال':'أرشفة المجال')+'</span><span class="muted">⌫</span></button>'+
         '<button class="opt" data-act="goals-review" data-id="'+id+'"><span style="flex:1">اختار هدف الشهر</span><span class="muted">▤</span></button>'+
-        '<button class="btn sec" data-act="sheet-close">إلغاء</button>');break;
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
     case 'cat-edit': openCatSheet(id);break;
     case 'cat-icon': if(draft){draft.icon=t.dataset.v;renderCatSheet();}break;
     case 'cat-color': if(draft){draft.color=t.dataset.v;renderCatSheet();}break;
@@ -3877,7 +3881,7 @@ document.addEventListener('click',function(e){
     case 'goal-menu':
       openSheet('<div class="sheet-title">'+esc((ggoal(id)||{}).title||'الهدف')+'</div>'+
         '<button class="opt" data-act="goal-edit" data-id="'+id+'"><span style="flex:1">تعديل الهدف</span>'+ico('pencil')+'</button>'+
-        '<button class="btn sec" data-act="sheet-close">إلغاء</button>');break;
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
     case 'goal-edit': openGoalSheet(id);break;
     case 'goal-cat': if(draft){draft.catId=t.dataset.v;renderGoalSheet();}break;
     case 'goal-level': if(draft){draft.level=t.dataset.v;renderGoalSheet();}break;
@@ -3997,7 +4001,7 @@ document.addEventListener('click',function(e){
       openSheet('<div class="sheet-title">'+esc((Store.get('gpages',id)||{}).title||'صفحة')+'</div>'+
         '<button class="opt" data-act="page-edit" data-id="'+id+'"><span style="flex:1">تعديل الاسم</span>'+ico('pencil')+'</button>'+
         '<button class="opt" data-act="page-del" data-id="'+id+'"><span style="flex:1">حذف الصفحة</span><span class="muted">✕</span></button>'+
-        '<button class="btn sec" data-act="sheet-close">إلغاء</button>');break;
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
     case 'page-save':{
       if(!draft)break;
       var ptt=String(draft.title||'').trim();
