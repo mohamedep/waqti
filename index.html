@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 03:12';</script>
+<script>var BUILD='2026-12-23 03:22';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -591,7 +591,7 @@ function viewPrayers(){
       }).join('')+'</div></div>';
   }).join('');
 
-  var out='<div class="phead">'+appBrand(false)+
+  var out='<div class="phead">'+SECBTN+appBrand(false)+
     '<button class="dots" data-act="app-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+=dayStrip();
   out+='<div class="card"><div class="sumrow"><div><div class="lbl">'+(state.date===todayKey()?'مجموع اليوم':fmtDay(state.date))+'</div>'+
@@ -815,7 +815,7 @@ function viewHabits(){
   var k=state.date,d=parseKey(k);
   var list=Store.readAll().habits.filter(function(h){return habitActive(h,d);});
   var secs=Store.readAll().sections;
-  var out='<div class="phead">'+appBrand(true)+
+  var out='<div class="phead">'+SECBTN+appBrand(true)+
     '<button class="plus" data-act="add-habit">+</button>'+
     '<button class="dots" data-act="habits-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>'+dayStrip();
   var ow=overallRate(7),om=overallRate(30);
@@ -1172,7 +1172,7 @@ function viewReports(){
     return '<tr><td class="dcol">'+DAYS_FULL[d.getDay()]+'<small>'+d.getDate()+' '+MONTHS[d.getMonth()]+'</small></td>'+
       cells+'<td>'+totCell+'</td></tr>';
   }).join('');
-  var out='<div class="phead">'+appBrand(true)+
+  var out='<div class="phead">'+SECBTN+appBrand(true)+
     '<button class="dots" data-act="app-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+=monthCard();
   out+=goalsCard();
@@ -1444,7 +1444,7 @@ function renderPageSheet(){
 function viewPage(id){
   var pg=Store.get('gpages',id);
   if(!pg){state.tab='inbox';state.pageId='';return viewInbox();}
-  var out='<div class="phead"><button class="dots" data-act="page-back" aria-label="رجوع" style="font-size:20px">‹</button>'+
+  var out='<div class="phead">'+SECBTN+'<button class="dots" data-act="page-back" aria-label="رجوع" style="font-size:20px">‹</button>'+
     appBrand(true)+
     '<button class="dots" data-act="page-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+='<div class="gtitle">'+((pg.icon?esc(pg.icon)+' ':'')+esc(pg.title))+'</div>';
@@ -1489,7 +1489,7 @@ function viewGoals(){
   if(v.s==='goal')return viewGoalPage(v.id);
   seedGoals();
   var cs=activeCats(),mk=monKey();
-  var out='<div class="phead"><button class="dots" data-act="goals-back" aria-label="رجوع" style="font-size:20px">‹</button>'+
+  var out='<div class="phead">'+SECBTN+'<button class="dots" data-act="goals-back" aria-label="رجوع" style="font-size:20px">‹</button>'+
     appBrand(true)+
     '<button class="dots" data-act="goals-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+=backupHint();
@@ -1529,7 +1529,7 @@ function viewGoalCat(id){
     if(f==='active')return g.status==='active'||g.status==='new';
     return g.status===f;
   });
-  var out='<div class="phead"><button class="dots" data-act="goals-home" aria-label="رجوع" style="font-size:20px">‹</button>'+
+  var out='<div class="phead">'+SECBTN+'<button class="dots" data-act="goals-home" aria-label="رجوع" style="font-size:20px">‹</button>'+
     appBrand(true)+
     '<button class="dots" data-act="cat-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+='<div class="card" style="padding:0;overflow:hidden">'+catCover(c)+
@@ -1563,7 +1563,7 @@ function viewGoalPage(id){
   var g=ggoal(id);if(!g)return viewGoals();
   if(!Array.isArray(g.blocks)){Store.update('ggoals',id,{blocks:migrateBlocks(g)});g=ggoal(id);}
   var c=Store.get('gcats',g.catId);
-  var out='<div class="phead"><button class="dots" data-act="cat-open" data-id="'+g.catId+'" aria-label="رجوع" style="font-size:20px">‹</button>'+
+  var out='<div class="phead">'+SECBTN+'<button class="dots" data-act="cat-open" data-id="'+g.catId+'" aria-label="رجوع" style="font-size:20px">‹</button>'+
     appBrand(true)+
     '<button class="dots" data-act="goal-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+='<div class="card">'+
@@ -2113,7 +2113,7 @@ function acctCardHtml(){
 }
 
 function viewSettings(){
-  var out='<div class="phead">'+appBrand(true)+
+  var out='<div class="phead">'+SECBTN+appBrand(true)+
     '<button class="dots" data-act="app-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+='<div class="gtitle">الحساب</div><div class="card">'+acctCardHtml()+'</div>';
   out+='<div class="gtitle">أسماء التابات</div><div class="card">';
@@ -2889,6 +2889,7 @@ function openMoreMenu(){
 }
 var DOTS3='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>';
 var APP_TITLE='فيمَ أفنيت؟';
+var SECBTN='<button class="dots" data-act="pages-menu" aria-label="الصفحات" style="font-size:19px;line-height:1">☰</button>';
 function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+'><img src="./icon-192.png" alt=""><h1>'+APP_TITLE+'</h1></div>';}
 function openAppMenu(){
   openSheet('<div class="sheet-title">المنيو</div>'+
