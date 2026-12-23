@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 03:22';</script>
+<script>var BUILD='2026-12-23 03:32';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -224,6 +224,22 @@ h1,h2,h3,p{margin:0}
 .backdrop.side{align-items:stretch;justify-content:flex-start;direction:ltr}
 .backdrop.side .sheet{direction:rtl;width:50%;max-width:50%;height:100%;max-height:100%;border-radius:0 18px 18px 0;padding-top:calc(16px + env(safe-area-inset-top));animation:sideIn .18s ease-out}
 @keyframes sideIn{from{transform:translateX(-100%);opacity:.75}to{transform:none;opacity:1}}
+.backdrop.right{align-items:stretch;justify-content:flex-end;direction:ltr}
+.backdrop.right .sheet{direction:rtl;width:88%;max-width:88%;height:100%;max-height:100%;border-radius:18px 0 0 18px;padding:calc(18px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;animation:sideInR .2s ease-out}
+@keyframes sideInR{from{transform:translateX(100%);opacity:.75}to{transform:none;opacity:1}}
+.drw-head{display:flex;align-items:center;gap:10px;padding:4px 6px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.drw-av{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
+.drw-av-t{display:grid;place-items:center;background:var(--gold-l);color:var(--gold-d);font-weight:800;font-size:18px}
+.drw-name{font-weight:800;font-size:15px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.drw-list{flex:1;overflow:auto;overscroll-behavior:contain}
+.drw-row{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:13px 8px;border-radius:12px;font:inherit;color:var(--card-ink)}
+.drw-row:active{background:var(--bg)}
+.drw-ic{font-size:17px;width:26px;text-align:center;flex:none}
+.drw-l{flex:1;text-align:right;font-size:14.5px;font-weight:700}
+.drw-n{font-size:12px;color:var(--card-muted);font-weight:700}
+.drw-foot{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding-top:6px}
+.drw-add{flex:1;display:flex;align-items:center;gap:8px;background:none;border:0;font:inherit;font-weight:800;color:var(--card-ink);padding:12px 8px}
+.drw-set{background:none;border:0;font-size:19px;color:var(--card-muted);padding:10px 8px}
 .sheet-title{font-size:17px;font-weight:800;margin-bottom:12px}
 @keyframes slideL{from{opacity:.35;transform:translateX(34px)}to{opacity:1;transform:none}}
 @keyframes slideR{from{opacity:.35;transform:translateX(-34px)}to{opacity:1;transform:none}}
@@ -1419,14 +1435,22 @@ function backupHint(){
     '<button class="dots" data-act="bk-hint-x" aria-label="إخفاء">✕</button></div></div>';
 }
 function openPagesMenu(){
-  var ps=pagesOf();
-  var out='<div class="sheet-title">الصفحات</div>';
-  out+='<button class="opt" data-act="open-goals"><span style="flex:1">الأهداف</span><span class="muted">▤</span></button>';
+  var ps=pagesOf(),a=acctGet();
+  var nm=(a&&(a.name||a.email))||'فيمَ أفنيت؟';
+  var out='<div class="drw-head">'+
+    (a&&a.picture?'<img class="drw-av" src="'+esc(a.picture)+'" alt="">':'<span class="drw-av drw-av-t">'+esc(String(nm).slice(0,1))+'</span>')+
+    '<div class="drw-name">'+esc(nm)+'</div></div>';
+  out+='<div class="drw-list">';
+  var gc=(Store.readAll().ggoals||[]).length;
+  out+='<button class="drw-row" data-act="open-goals"><span class="drw-ic">🎯</span><span class="drw-l">الأهداف</span><span class="drw-n">'+(gc||'')+'</span></button>';
   ps.forEach(function(pg){
-    out+='<button class="opt" data-act="page-open" data-id="'+pg.id+'"><span style="flex:1">'+((pg.icon?esc(pg.icon)+' ':'')+esc(pg.title))+'</span><span class="muted">›</span></button>';
+    out+='<button class="drw-row" data-act="page-open" data-id="'+pg.id+'"><span class="drw-ic">'+esc(pg.icon||'📄')+'</span><span class="drw-l">'+esc(pg.title)+'</span></button>';
   });
-  out+='<button class="btn sec" data-act="sheet-close">إلغاء</button>';
-  openSheet(out);
+  out+='</div>';
+  out+='<div class="drw-foot">'+
+    '<button class="drw-add" data-act="page-new"><span class="drw-ic">＋</span><span class="drw-l">إضافة</span></button>'+
+    '<button class="drw-set" data-act="drw-settings" aria-label="الإعدادات">⚙</button></div>';
+  openSheet(out,'right');
 }
 function openPageSheet(id){
   var pg=id?Store.get('gpages',id):null;
@@ -3994,6 +4018,7 @@ document.addEventListener('click',function(e){
     }
     case 'bk-hint-x': saveGmeta({bkDismiss:todayKey()});render(true);break;
     case 'pages-menu': openPagesMenu();break;
+    case 'drw-settings': state.tab='settings';closeSheet();render();break;
     case 'page-open': state.tab='page';state.pageId=id;closeSheet();render();break;
     case 'page-back': state.tab='inbox';state.pageId='';render();break;
     case 'page-new': openPageSheet(null);break;
