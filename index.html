@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 14:20';</script>
+<script>var BUILD='2026-12-23 14:35';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -969,7 +969,7 @@ function viewInbox(){
   var hasAny;
   var dayTasks=tasks.filter(function(t){return taskDay(t)===dayF;});
   if(state.listId)hasAny=list.length>0;
-  else hasAny=dayTasks.length>0||(Store.readAll().sections||[]).some(function(sc){return secOnDay(sc,dayF)&&!secHiddenOn(dayF,sc.id);})||(Store.readAll().notes||[]).length>0;
+  else hasAny=dayTasks.length>0||(Store.readAll().sections||[]).length>0||(Store.readAll().notes||[]).length>0;
   if(!hasAny){
     out+='<div class="empty"><div class="ei">📝</div><div>'+(dayF?'مفيش مهام في اليوم ده':'مفيش مهام لسه')+'</div>'+
       '<div class="muted" style="font-size:12px;margin-top:4px">دوس + وتضيف أول مهمة</div></div>';
@@ -1002,7 +1002,6 @@ function viewInbox(){
     var secs=Store.readAll().sections||[];
     var vk=dayF||todayKey();
     secs.forEach(function(sc){
-      if(!secOnDay(sc,vk))return;
       if(secHiddenOn(vk,sc.id))return;
       var items=tasks.filter(function(t){return t.sectionId===sc.id;});
       items=items.filter(function(t){return taskDay(t)===dayF;});
