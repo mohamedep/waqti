@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 21:20';</script>
+<script>var BUILD='2026-12-23 22:35';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -422,10 +422,20 @@ var Store=(function(){
     }catch(e){}
     return JSON.parse(JSON.stringify(EMPTY));
   }
+  function sig(d){
+    var out={};
+    for(var c in EMPTY){if(c==='settings')continue;out[c]=Array.isArray(d&&d[c])?d[c]:[];}
+    return JSON.stringify(out);
+  }
   function persist(){
+    var prev=null;
+    try{prev=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
     try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){toast('التخزين مش متاح على المتصفح ده');}
-    try{localStorage.setItem('waqti.upd',String(Date.now()));}catch(e){}
-    try{if(window.__waqtiSync&&window.__waqtiSync.pushSoon)window.__waqtiSync.pushSoon();}catch(e){}
+    /* وقت آخر تغيير حقيقي بس: فتح التطبيق أو ترتيب الأعمدة مش تغيير */
+    if(!prev||sig(prev)!==sig(data)){
+      try{localStorage.setItem('waqti.upd',String(Date.now()));}catch(e){}
+      try{if(window.__waqtiSync&&window.__waqtiSync.pushSoon)window.__waqtiSync.pushSoon();}catch(e){}
+    }
   }
   return {
     readAll:function(){return data;},
@@ -2071,11 +2081,32 @@ function syncPush(force){
   if(syncState.busy)return Promise.resolve(false);
   var locAt=localAt();
   if(!force&&!locAt)return Promise.resolve(false);
+  var locHas=syncHasData(Store.readAll());
   syncState.busy=true;
+  function put(id){
+    return drivePut(tok,id,syncPayload()).then(function(){
+      syncState.busy=false;syncState.err='';syncState.at=localAt();renderSyncNote();return true;
+    });
+  }
+  /* قفل أمان: قبل أي كتابة على السحابة بنقرا اللي عليها الأول.
+     جهاز فاضي أو بياناته أقدم عمره ما يكتب فوق نسخة فيها بيانات. */
   return driveFind(tok).then(function(f){
-    return drivePut(tok,f?f.id:'',syncPayload());
-  }).then(function(){
-    syncState.busy=false;syncState.err='';syncState.at=localAt();renderSyncNote();return true;
+    if(!f)return put('');
+    return driveGet(tok,f.id).then(function(rem){
+      var remHas=syncHasData(rem&&rem.data),remAt=Number(rem&&rem.at)||0;
+      if(remHas&&!locHas){
+        syncState.busy=false;
+        syncApply(rem);
+        toast('الجهاز كان فاضي — نزّلنا نسخة السحابة');
+        return true;
+      }
+      if(remHas&&remAt>locAt+1500){
+        syncState.busy=false;
+        pendingRemote=rem;syncAskRemote(rem);
+        return false;
+      }
+      return put(f.id);
+    });
   }).catch(function(e){syncState.busy=false;syncState.err=String((e&&e.message)||e);renderSyncNote();return false;});
 }
 var pushTimer=null;
