@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 02:52';</script>
+<script>var BUILD='2026-12-23 03:00';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1518,7 +1518,8 @@ function viewGoals(){
   return out;
 }
 function viewGoalCat(id){
-  var c=Store.get('gcats',id);if(!c)return viewGoals();
+  var c=id?Store.get('gcats',id):null;
+  if(!c){state.gview={s:'home'};return viewGoals();}
   var all=ggoals(id),mk=monKey(),mg=monthGoal(id,mk);
   var f=state.gfilter||'all';
   var gs=all.filter(function(g){
@@ -2234,31 +2235,34 @@ function closeSheet(){
   closeSheetNow();
   if(history.state&&history.state.sheet){backSkip=true;try{history.back();}catch(e){backSkip=false;}}
 }
-/* الرجوع خطوة واحدة: الشيت الأول، وبعده التاب الأساسي */
-window.addEventListener('popstate',function(){
-  if(backSkip){backSkip=false;return;}
-  if(sheetOpen){closeSheetNow();return;}
-  if(state.tab==='page'){state.tab='inbox';state.pageId='';render();return;}
-  if(state.tab==='goals'){
-    var gv=state.gview||{s:'home'};
-    if(gv.s==='goal'){state.gview={s:'cat',id:gv.cat};render();return;}
-    if(gv.s==='cat'){state.gview={s:'home'};render();return;}
-    state.tab='inbox';render();return;
-  }
-  if(state.tab!=='prayers'){state.tab='prayers';render();return;}
-});
-window.AndroidBack=function(){
-  if(sheetOpen){closeSheet();return true;}
+/* الرجوع خطوة واحدة: شيت/قايمة مفتوحة، وبعدين المستوى اللي فوق، والآخر خروج */
+function backStep(fromPop){
+  if(sheetOpen){ if(fromPop){closeSheetNow();}else{closeSheet();} return true; }
+  if(state.notesOpen){state.notesOpen=false;render();return true;}
+  if(state.listId){state.listId='';render();return true;}
+  if(state.inboxDay){state.inboxDay='';render(true);return true;}
+  if(state.sel){state.sel=null;render();return true;}
+  if(state.pendingTags&&state.pendingTags.length){state.pendingTags=[];render(true);return true;}
+  if(state.editBlk){state.editBlk='';render(true);return true;}
   if(state.tab==='page'){state.tab='inbox';state.pageId='';render();return true;}
   if(state.tab==='goals'){
-    var gv2=state.gview||{s:'home'};
-    if(gv2.s==='goal'){state.gview={s:'cat',id:gv2.cat};render();return true;}
-    if(gv2.s==='cat'){state.gview={s:'home'};render();return true;}
+    var gv=state.gview||{s:'home'};
+    if(gv.s==='goal'){
+      var gg=ggoal(gv.id),cid=(gg&&gg.catId)||gv.cat||'';
+      state.gview=cid?{s:'cat',id:cid}:{s:'home'};
+      render();return true;
+    }
+    if(gv.s==='cat'){state.gview={s:'home'};render();return true;}
     state.tab='inbox';render();return true;
   }
   if(state.tab!=='prayers'){state.tab='prayers';render();return true;}
   return false;
-};
+}
+window.addEventListener('popstate',function(){
+  if(backSkip){backSkip=false;return;}
+  backStep(true);
+});
+window.AndroidBack=function(){ return backStep(false); };
 
 var WEEK_ORDER=[6,0,1,2,3,4,5];
 function secDays(sc){return (sc&&Array.isArray(sc.days))?sc.days:[];}
@@ -3869,7 +3873,7 @@ document.addEventListener('click',function(e){
       state.gview={s:'home'};closeSheet();render(true);toast('اتمسح المجال');break;
     }
     case 'goal-new': openQuickGoal(id);break;
-    case 'gopen': state.gview={s:'goal',id:id};closeSheet();render();break;
+    case 'gopen':{var gx=ggoal(id);state.gview={s:'goal',id:id,cat:(gx&&gx.catId)||''};closeSheet();render();break;}
     case 'goal-menu':
       openSheet('<div class="sheet-title">'+esc((ggoal(id)||{}).title||'الهدف')+'</div>'+
         '<button class="opt" data-act="goal-edit" data-id="'+id+'"><span style="flex:1">تعديل الهدف</span>'+ico('pencil')+'</button>'+
