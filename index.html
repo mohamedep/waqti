@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-23 22:35';</script>
+<script>var BUILD='2026-12-24 13:05';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -895,6 +895,8 @@ function taskCard(t){
     chips+='<span class="chip">'+dn+'/'+ck.length+'</span>';
   }
   if(t.wontDo)chips+='<span class="chip" style="background:#fbeae7;color:#a8483f">مش هعملها</span>';
+  var _vk=state.inboxDay||todayKey();
+  if(isCarried(t,_vk))chips+='<span class="chip" style="background:#fdf1dd;color:#8a5a12;border:1px solid #8a5a1233">↩ '+esc(carryLabel(taskDay(t)))+'</span>';
   var tc=taskColor(t);
   var cst=tc?' style="background:color-mix(in srgb, '+esc(tc)+' 15%, var(--icard));border-inline-start:4px solid '+esc(tc)+'"':'';
   return '<div class="icard"'+cst+'>'+
@@ -958,12 +960,32 @@ function taskDay(t){
   if(t.due)return t.due;
   return t.created||todayKey();
 }
+/* المهمة اللي ما اتعملتش بتنزل لليوم الحالي بس، وأصلها بيفضل في يومه */
+function isCarried(t,dayF){
+  if(!t||t.done)return false;
+  if(dayF!==todayKey())return false;
+  return taskDay(t)<dayF;
+}
+function inDayView(t,dayF){
+  var d=taskDay(t);
+  if(d===dayF)return true;
+  if(dayF!==todayKey())return false;
+  if(!t.done&&d<dayF)return true;
+  if(t.done&&t.doneAt===dayF)return true;
+  return false;
+}
+function carryLabel(k){
+  var y=keyOf(addDays(new Date(),-1));
+  if(k===y)return 'جاية من امبارح';
+  var d=parseKey(k);
+  return 'جاية من '+d.getDate()+' '+MONTHS[d.getMonth()];
+}
 function viewInbox(){
   var sec=currentSection();
   var tasks=Store.readAll().tasks;
   var dayF=state.inboxDay||todayKey();
   var list=tasks.filter(function(t){return (t.sectionId||'')===(state.listId||'');});
-  list=list.filter(function(t){return taskDay(t)===dayF;});
+  list=list.filter(function(t){return inDayView(t,dayF);});
   var open=sortTaskList(list.filter(function(t){return !t.done;}));
   var done=list.filter(function(t){return t.done;});
   var title=sec?(sec.icon?sec.icon+' '+sec.name:sec.name):'المهام';
@@ -980,7 +1002,7 @@ function viewInbox(){
   }
   out+=inboxDayStrip();
   var hasAny;
-  var dayTasks=tasks.filter(function(t){return taskDay(t)===dayF;});
+  var dayTasks=tasks.filter(function(t){return inDayView(t,dayF);});
   if(state.listId)hasAny=list.length>0;
   else hasAny=dayTasks.length>0||(Store.readAll().sections||[]).length>0||(Store.readAll().notes||[]).length>0;
   if(!hasAny){
@@ -1017,7 +1039,7 @@ function viewInbox(){
     secs.forEach(function(sc){
       if(secHiddenOn(vk,sc.id))return;
       var items=tasks.filter(function(t){return t.sectionId===sc.id;});
-      items=items.filter(function(t){return taskDay(t)===dayF;});
+      items=items.filter(function(t){return inDayView(t,dayF);});
       var o=items.filter(function(t){return !t.done;}).length;
       var dn=items.length-o;
       out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
@@ -1188,7 +1210,15 @@ function yearCard(){
     '</div></div>';
 }
 /* ===== رسم بياني لإنجاز المهام: يوم ← أسبوع ← شهر ===== */
-function tasksOnDay(k){return (Store.readAll().tasks||[]).filter(function(t){return taskDay(t)===k;});}
+function tasksOnDay(k){
+  var tk=todayKey();
+  return (Store.readAll().tasks||[]).filter(function(t){
+    var d=taskDay(t);
+    if(d===k)return true;
+    if(t.done)return t.doneAt===k;   /* بتتحسب في اليوم اللي اتخلصت فيه فعلاً */
+    return k===tk&&d<k;              /* اللي ما اتعملتش بتنزل لليوم الحالي بس */
+  });
+}
 function doneOnDay(k){return tasksOnDay(k).filter(function(t){return t.done;}).length;}
 function repScope(){return state.repScope||'day';}
 function repDay(){return state.repDay||todayKey();}
