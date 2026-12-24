@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-24 13:05';</script>
+<script>var BUILD='2026-12-24 13:25';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -881,6 +881,8 @@ function dueLabel(k){
   return DAYS_FULL[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()];
 }
 function taskCard(t){
+  var vk0=state.inboxDay||todayKey();
+  var dn0=isDoneOn(t,vk0);
   var pr=t.priority||0,chips='';
   var PRC={4:['#fdecea','#c0392b'],3:['#e9f6ee','#2f855a'],2:['#fdf4e0','#9a6b12'],1:['#eef0f3','#5c6672'],0:['#ffffff','#6b7280']};
   if(pr||pr===0){var pc=PRC[pr]||PRC[0];
@@ -895,13 +897,12 @@ function taskCard(t){
     chips+='<span class="chip">'+dn+'/'+ck.length+'</span>';
   }
   if(t.wontDo)chips+='<span class="chip" style="background:#fbeae7;color:#a8483f">مش هعملها</span>';
-  var _vk=state.inboxDay||todayKey();
-  if(isCarried(t,_vk))chips+='<span class="chip" style="background:#fdf1dd;color:#8a5a12;border:1px solid #8a5a1233">↩ '+esc(carryLabel(taskDay(t)))+'</span>';
+  if(isCarried(t,vk0))chips+='<span class="chip" style="background:#fdf1dd;color:#8a5a12;border:1px solid #8a5a1233">↩ '+esc(carryLabel(taskDay(t)))+'</span>';
   var tc=taskColor(t);
   var cst=tc?' style="background:color-mix(in srgb, '+esc(tc)+' 15%, var(--icard));border-inline-start:4px solid '+esc(tc)+'"':'';
   return '<div class="icard"'+cst+'>'+
-    '<button class="tbox'+(t.done?' on':'')+'" data-act="toggle-task" data-id="'+t.id+'">'+(t.done?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.8l5.2 5.2L20 6.8"/></svg>':'')+'</button>'+
-    '<div class="imain"><div class="ittl'+((t.done||t.wontDo)?' done':'')+'">'+esc(t.text)+'</div>'+
+    '<button class="tbox'+(dn0?' on':'')+'" data-act="toggle-task" data-id="'+t.id+'">'+(dn0?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.8l5.2 5.2L20 6.8"/></svg>':'')+'</button>'+
+    '<div class="imain"><div class="ittl'+((dn0||t.wontDo)?' done':'')+'">'+esc(t.text)+'</div>'+
       (t.desc?'<div class="idesc">'+esc(t.desc)+'</div>':'')+
       (chips?'<div class="chips">'+chips+'</div>':'')+'</div>'+
     '<button class="dots" data-act="task-menu" data-id="'+t.id+'">⋮</button></div>';
@@ -960,19 +961,23 @@ function taskDay(t){
   if(t.due)return t.due;
   return t.created||todayKey();
 }
-/* المهمة اللي ما اتعملتش بتنزل لليوم الحالي بس، وأصلها بيفضل في يومه */
+/* المهمة اللي ما اتعملتش بتنزل لليوم الحالي بس، وأصلها بيفضل في يومه.
+   اللي اتلغت (مش هعملها) أو اتعلّمت خلصت من يوم تاني مش بتنزل. */
 function isCarried(t,dayF){
-  if(!t||t.done)return false;
+  if(!t||t.done||t.wontDo||t.doneOn)return false;
   if(dayF!==todayKey())return false;
   return taskDay(t)<dayF;
+}
+/* اتعلّمت خلصت في اليوم ده؟ (يا إما خلصت وهي في يومها، يا إما اتعلّمت من صفحة اليوم ده) */
+function isDoneOn(t,dayF){
+  if(t.done)return (t.doneAt||taskDay(t))===dayF;
+  return t.doneOn===dayF;
 }
 function inDayView(t,dayF){
   var d=taskDay(t);
   if(d===dayF)return true;
-  if(dayF!==todayKey())return false;
-  if(!t.done&&d<dayF)return true;
-  if(t.done&&t.doneAt===dayF)return true;
-  return false;
+  if(isDoneOn(t,dayF))return true;
+  return isCarried(t,dayF);
 }
 function carryLabel(k){
   var y=keyOf(addDays(new Date(),-1));
@@ -986,8 +991,8 @@ function viewInbox(){
   var dayF=state.inboxDay||todayKey();
   var list=tasks.filter(function(t){return (t.sectionId||'')===(state.listId||'');});
   list=list.filter(function(t){return inDayView(t,dayF);});
-  var open=sortTaskList(list.filter(function(t){return !t.done;}));
-  var done=list.filter(function(t){return t.done;});
+  var open=sortTaskList(list.filter(function(t){return !isDoneOn(t,dayF);}));
+  var done=list.filter(function(t){return isDoneOn(t,dayF);});
   var title=sec?(sec.icon?sec.icon+' '+sec.name:sec.name):'المهام';
   var out='<div class="phead">'+
     '<button class="dots" data-act="pages-menu" aria-label="الصفحات" style="font-size:19px;line-height:1">☰</button>'+
@@ -1040,7 +1045,7 @@ function viewInbox(){
       if(secHiddenOn(vk,sc.id))return;
       var items=tasks.filter(function(t){return t.sectionId===sc.id;});
       items=items.filter(function(t){return inDayView(t,dayF);});
-      var o=items.filter(function(t){return !t.done;}).length;
+      var o=items.filter(function(t){return !isDoneOn(t,dayF);}).length;
       var dn=items.length-o;
       out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
         '<button style="flex:1;text-align:right;font-weight:700" data-act="toggle-sec" data-id="'+sc.id+'">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'</button>'+
@@ -1056,7 +1061,7 @@ function viewInbox(){
         subs.forEach(function(sb){
           if(!live[sb.id])return;
           var its=items.filter(function(t){return t.subId===sb.id;});
-          var so=its.filter(function(t){return !t.done;}).length;
+          var so=its.filter(function(t){return !isDoneOn(t,dayF);}).length;
           var col=sb.color||'#b08a4a';
           out+='<div class="subhead" style="background:'+esc(col)+'14">'+
             '<button class="subtoggle" data-act="sub-toggle" data-id="'+sb.id+'">'+
@@ -1215,11 +1220,11 @@ function tasksOnDay(k){
   return (Store.readAll().tasks||[]).filter(function(t){
     var d=taskDay(t);
     if(d===k)return true;
-    if(t.done)return t.doneAt===k;   /* بتتحسب في اليوم اللي اتخلصت فيه فعلاً */
-    return k===tk&&d<k;              /* اللي ما اتعملتش بتنزل لليوم الحالي بس */
+    if(isDoneOn(t,k))return true;    /* اتخلصت في اليوم ده */
+    return k===tk&&isCarried(t,k);   /* اللي ما اتعملتش بتنزل لليوم الحالي بس */
   });
 }
-function doneOnDay(k){return tasksOnDay(k).filter(function(t){return t.done;}).length;}
+function doneOnDay(k){return tasksOnDay(k).filter(function(t){return isDoneOn(t,k);}).length;}
 function repScope(){return state.repScope||'day';}
 function repDay(){return state.repDay||todayKey();}
 function weekKeysOf(k){
@@ -1238,7 +1243,7 @@ function repBar(done,tot,w){
     '<div style="height:100%;width:'+pct+'%;background:var(--gold);border-radius:99px"></div></div>';
 }
 function repDayChart(day){
-  var ts=tasksOnDay(day),done=ts.filter(function(t){return t.done;}).length,tot=ts.length;
+  var ts=tasksOnDay(day),done=ts.filter(function(t){return isDoneOn(t,day);}).length,tot=ts.length;
   var pct=tot?Math.round(done*100/tot):0;
   var out='<div style="display:flex;align-items:baseline;gap:8px;margin:2px 0 8px">'+
     '<div style="font-size:30px;font-weight:800;line-height:1">'+done+'</div>'+
@@ -1248,7 +1253,7 @@ function repDayChart(day){
   var rows=secs.map(function(sc){
     var its=ts.filter(function(t){return t.sectionId===sc.id;});
     if(!its.length)return '';
-    var dn=its.filter(function(t){return t.done;}).length;
+    var dn=its.filter(function(t){return isDoneOn(t,day);}).length;
     return '<div style="display:flex;align-items:center;gap:8px;margin-top:9px">'+
       '<i style="width:9px;height:9px;border-radius:50%;background:'+esc(secColor(sc))+';flex:none"></i>'+
       '<span style="flex:1;font-size:13px;font-weight:700">'+esc(sc.name)+'</span>'+
@@ -1257,7 +1262,7 @@ function repDayChart(day){
   }).join('');
   var loose=ts.filter(function(t){return !t.sectionId;});
   if(loose.length){
-    var ld=loose.filter(function(t){return t.done;}).length;
+    var ld=loose.filter(function(t){return isDoneOn(t,day);}).length;
     rows+='<div style="display:flex;align-items:center;gap:8px;margin-top:9px">'+
       '<i style="width:9px;height:9px;border-radius:50%;background:#7a8494;flex:none"></i>'+
       '<span style="flex:1;font-size:13px;font-weight:700">بدون قسم</span>'+
@@ -1269,7 +1274,7 @@ function repDayChart(day){
 function repWeekChart(day){
   var keys=weekKeysOf(day),tk=todayKey();
   var bars=keys.map(function(k){
-    var ts=tasksOnDay(k),dn=ts.filter(function(t){return t.done;}).length,tot=ts.length;
+    var ts=tasksOnDay(k),dn=ts.filter(function(t){return isDoneOn(t,k);}).length,tot=ts.length;
     var h=tot?Math.max(4,Math.round(dn*100/tot)):4;
     var d=parseKey(k);
     return '<div data-act="rep-day-pick" data-d="'+k+'" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%">'+
@@ -4086,7 +4091,13 @@ document.addEventListener('click',function(e){
       render(true);break;
     }
     case 'sel-done':{
-      (state.sel.ids||[]).forEach(function(x){Store.update('tasks',x,{done:true});});
+      var vSel=state.inboxDay||todayKey();
+      (state.sel.ids||[]).forEach(function(x){
+        var it=Store.get('tasks',x);
+        if(!it)return;
+        if(taskDay(it)===vSel)Store.update('tasks',x,{done:true,doneAt:vSel,doneOn:''});
+        else Store.update('tasks',x,{done:false,doneAt:'',doneOn:vSel});
+      });
       playDoneSound();
       state.sel=null;render(true);toast('اتعملت');break;
     }
@@ -4730,8 +4741,17 @@ document.addEventListener('click',function(e){
     case 'toggle-task':{
       var tk=Store.get('tasks',id);
       if(tk){
-        var wasDone=!!tk.done;
-        Store.update('tasks',id,{done:!wasDone,doneAt:(!wasDone?todayKey():'')});
+        var vDay=state.inboxDay||todayKey();
+        var wasDone=isDoneOn(tk,vDay);
+        if(wasDone){
+          Store.update('tasks',id,{done:false,doneAt:'',doneOn:''});
+        }else if(taskDay(tk)===vDay){
+          /* واقف في يومها → بتتحسب خلصت في يومها */
+          Store.update('tasks',id,{done:true,doneAt:vDay,doneOn:''});
+        }else{
+          /* واقف في يوم لاحق → بتتحسب خلصت النهاردة، وأصلها في يومه يفضل زي ما هو */
+          Store.update('tasks',id,{done:false,doneAt:'',doneOn:vDay});
+        }
         if(!wasDone){
           playDoneSound();
           var nx2=repeatNextTask(tk);
