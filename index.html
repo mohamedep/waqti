@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-24 13:25';</script>
+<script>var BUILD='2026-12-24 13:40';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1006,8 +1006,14 @@ function viewInbox(){
     }).join('')+'</div>';
   }
   out+=inboxDayStrip();
+  var showDone=!!state.inboxDoneOpen;
   var hasAny;
   var dayTasks=tasks.filter(function(t){return inDayView(t,dayF);});
+  var doneCount=dayTasks.filter(function(t){return isDoneOn(t,dayF);}).length;
+  if(doneCount){
+    out+='<div class="chips" style="margin:2px 0 8px"><button class="chip" data-act="toggle-inbox-done" style="font-weight:700">'+
+      (showDone?'إخفاء اللي خلص':'إظهار اللي خلص')+' <span style="opacity:.65">'+doneCount+'</span></button></div>';
+  }
   if(state.listId)hasAny=list.length>0;
   else hasAny=dayTasks.length>0||(Store.readAll().sections||[]).length>0||(Store.readAll().notes||[]).length>0;
   if(!hasAny){
@@ -1034,9 +1040,8 @@ function viewInbox(){
       }).join('');
     }
   }
-  if(done.length){
-    out+='<button class="donehead" data-act="toggle-inbox-done"><span class="chev">'+(state.inboxDoneOpen?'▾':'▸')+'</span><span style="flex:1">تم</span><span class="cntc">'+done.length+'</span></button>';
-    if(state.inboxDoneOpen)out+=done.map(taskCard).join('');
+  if(done.length&&showDone){
+    out+='<div class="ghead2">تم</div>'+done.map(taskCard).join('');
   }
   if(!state.listId){
     var secs=Store.readAll().sections||[];
@@ -1056,11 +1061,13 @@ function viewInbox(){
         var subs=secSubs(sc.id);
         var live={};
         subs.forEach(function(sb){if(subOnDay(sb,vk))live[sb.id]=1;});
-        var loose=items.filter(function(t){return !t.subId||!live[t.subId];});
+        var vis=showDone?items:items.filter(function(t){return !isDoneOn(t,dayF);});
+        var loose=vis.filter(function(t){return !t.subId||!live[t.subId];});
         out+=loose.map(function(t){return taskCard(t);}).join('');
         subs.forEach(function(sb){
           if(!live[sb.id])return;
           var its=items.filter(function(t){return t.subId===sb.id;});
+          var itsVis=showDone?its:its.filter(function(t){return !isDoneOn(t,dayF);});
           var so=its.filter(function(t){return !isDoneOn(t,dayF);}).length;
           var col=sb.color||'#b08a4a';
           out+='<div class="subhead" style="background:'+esc(col)+'14">'+
@@ -1071,7 +1078,7 @@ function viewInbox(){
             '</button>'+
             '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" data-sub="'+sb.id+'" aria-label="مهمة جديدة" style="width:22px;height:22px;font-size:15px">+</button>'+
             '<button class="dots" data-act="sub-menu" data-id="'+sb.id+'" aria-label="خيارات القسم الفرعي" style="font-size:15px;height:22px;width:20px">⋮</button></div>'+
-            (sb.collapsed?'':its.map(function(t){return taskCard(t);}).join(''));
+            (sb.collapsed?'':itsVis.map(function(t){return taskCard(t);}).join(''));
         });
       }
       out+='</div>';
