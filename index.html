@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-24 22:20';</script>
+<script>var BUILD='2026-12-24 22:45';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1063,6 +1063,11 @@ function viewInbox(){
       items=items.filter(function(t){return inDayView(t,dayF);});
       var o=items.filter(function(t){return !isDoneOn(t,dayF);}).length;
       var dn=items.length-o;
+      var visItems=showDone?items:items.filter(function(t){return !isDoneOn(t,dayF);});
+      var isDaily=!(sc.days||[]).length;
+      /* القسم العادي اللي مفيش فيه ولا مهمة ظاهرة في اليوم ده بيختفي هو وعنوانه.
+         القسم اليومي (اللي من غير أيام محددة) بيفضل ظاهر دايمًا. */
+      if(!visItems.length&&!isDaily)return;
       /* القسم اللي كل مهامه خلصت بيفضل ظاهر بشكل باهت؛ بيختفي بس لو المستخدم دوس «إخفاء اللي خلص» */
       var allDone=!!items.length&&!o;
       if(allDone&&!showDone)return;
@@ -1073,7 +1078,6 @@ function viewInbox(){
         '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" aria-label="مهمة جديدة">+</button>'+
         '<button class="dots" data-act="sec-menu" data-id="'+sc.id+'" aria-label="خيارات القسم" style="font-size:17px;height:26px;width:24px;margin-inline-start:2px">⋮</button></div>';
       if(!sc.collapsed){
-        var visItems=showDone?items:items.filter(function(t){return !isDoneOn(t,dayF);});
         var subs=secSubs(sc.id);
         var live={};
         subs.forEach(function(sb){if(subOnDay(sb,vk))live[sb.id]=1;});
@@ -1082,6 +1086,9 @@ function viewInbox(){
         subs.forEach(function(sb){
           if(!live[sb.id])return;
           var its=items.filter(function(t){return t.subId===sb.id;});
+          var itsVis=its.filter(function(t){return showDone||!isDoneOn(t,dayF);});
+          /* القسم الفرعي يختفي هو وعنوانه لو مفيش فيه ولا مهمة ظاهرة في اليوم ده */
+          if(!itsVis.length)return;
           var so=its.filter(function(t){return !isDoneOn(t,dayF);}).length;
           var col=sb.color||'#b08a4a';
           out+='<div class="subhead" style="background:'+esc(col)+'14">'+
@@ -1092,11 +1099,15 @@ function viewInbox(){
             '</button>'+
             '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" data-sub="'+sb.id+'" aria-label="مهمة جديدة" style="width:22px;height:22px;font-size:15px">+</button>'+
             '<button class="dots" data-act="sub-menu" data-id="'+sb.id+'" aria-label="خيارات القسم الفرعي" style="font-size:15px;height:22px;width:20px">⋮</button></div>'+
-            (sb.collapsed?'':its.filter(function(t){return showDone||!isDoneOn(t,dayF);}).map(function(t){return taskCard(t);}).join(''));
+            (sb.collapsed?'':itsVis.map(function(t){return taskCard(t);}).join(''));
         });
       }
       out+='</div>';
     });
+  }
+  if(!state.listId&&!shownSecs&&!open.length&&!done.length&&!doneCount){
+    out+='<div class="empty"><div class="ei">📝</div><div>مفيش مهام في اليوم ده</div>'+
+      '<div class="muted" style="font-size:12px;margin-top:4px">دوس + وتضيف مهمة</div></div>';
   }
   if(!state.listId&&!showDone&&!shownSecs&&doneCount&&!open.length){
     out+='<div class="muted" style="text-align:center;font-size:12.5px;margin:18px 8px;line-height:1.7">كل حاجة النهاردة خلصت ✓<br>لو عايز تراجعها دوس «إظهار اللي خلص»</div>';
