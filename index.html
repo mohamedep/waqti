@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-24 22:05';</script>
+<script>var BUILD='2026-12-24 22:20';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1016,7 +1016,7 @@ function viewInbox(){
     }).join('')+'</div>';
   }
   out+=inboxDayStrip();
-  var showDone=!!state.inboxDoneOpen;
+  var showDone=!state.inboxHideDone;
   var hasAny;
   var dayTasks=tasks.filter(function(t){return inDayView(t,dayF);});
   var doneCount=dayTasks.filter(function(t){return isDoneOn(t,dayF);}).length;
@@ -1063,19 +1063,21 @@ function viewInbox(){
       items=items.filter(function(t){return inDayView(t,dayF);});
       var o=items.filter(function(t){return !isDoneOn(t,dayF);}).length;
       var dn=items.length-o;
-      /* القسم اللي كل مهامه خلصت في اليوم ده بيختفي هو وبورده، لحد ما يتفتح «إظهار اللي خلص» */
-      if(!showDone&&items.length&&!o)return;
+      /* القسم اللي كل مهامه خلصت بيفضل ظاهر بشكل باهت؛ بيختفي بس لو المستخدم دوس «إخفاء اللي خلص» */
+      var allDone=!!items.length&&!o;
+      if(allDone&&!showDone)return;
       shownSecs++;
-      out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
+      out+='<div class="card" style="margin-top:10px'+(allDone?';opacity:.6':'')+'"><div class="sechead">'+
         '<button style="flex:1;text-align:right;font-weight:700" data-act="toggle-sec" data-id="'+sc.id+'">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'</button>'+
         '<span class="cntc">'+dn+'/'+items.length+'</span>'+
         '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" aria-label="مهمة جديدة">+</button>'+
         '<button class="dots" data-act="sec-menu" data-id="'+sc.id+'" aria-label="خيارات القسم" style="font-size:17px;height:26px;width:24px;margin-inline-start:2px">⋮</button></div>';
       if(!sc.collapsed){
+        var visItems=showDone?items:items.filter(function(t){return !isDoneOn(t,dayF);});
         var subs=secSubs(sc.id);
         var live={};
         subs.forEach(function(sb){if(subOnDay(sb,vk))live[sb.id]=1;});
-        var loose=items.filter(function(t){return !t.subId||!live[t.subId];});
+        var loose=visItems.filter(function(t){return !t.subId||!live[t.subId];});
         out+=loose.map(function(t){return taskCard(t);}).join('');
         subs.forEach(function(sb){
           if(!live[sb.id])return;
@@ -1090,7 +1092,7 @@ function viewInbox(){
             '</button>'+
             '<button class="gadd" data-act="add-task" data-sec="'+sc.id+'" data-sub="'+sb.id+'" aria-label="مهمة جديدة" style="width:22px;height:22px;font-size:15px">+</button>'+
             '<button class="dots" data-act="sub-menu" data-id="'+sb.id+'" aria-label="خيارات القسم الفرعي" style="font-size:15px;height:22px;width:20px">⋮</button></div>'+
-            (sb.collapsed?'':its.map(function(t){return taskCard(t);}).join(''));
+            (sb.collapsed?'':its.filter(function(t){return showDone||!isDoneOn(t,dayF);}).map(function(t){return taskCard(t);}).join(''));
         });
       }
       out+='</div>';
@@ -3376,7 +3378,7 @@ function openInboxMenu(){
     '<button class="opt" data-act="sel-on"><span style="flex:1">تحديد متعدد</span>'+ico('check')+'</button>'+
     '<button class="opt" data-act="inbox-sort"><span style="flex:1">ترتيب</span>'+ico('arrow')+'</button>'+
     '<button class="opt" data-act="inbox-group"><span style="flex:1">تجميع</span>'+ico('cal')+'</button>'+
-    '<button class="opt" data-act="toggle-inbox-done"><span style="flex:1">'+(state.inboxDoneOpen?'إخفاء المكتملة':'إظهار المكتملة')+'</span>'+ico('check')+'</button>'+
+    '<button class="opt" data-act="toggle-inbox-done"><span style="flex:1">'+(state.inboxHideDone?'إظهار المكتملة':'إخفاء المكتملة')+'</span>'+ico('check')+'</button>'+
     '<button class="opt" data-act="inbox-new-section"><span style="flex:1">قسم جديد</span>'+ico('plus')+'</button>'+
     '<button class="opt" data-act="week-view"><span style="flex:1">عرض الأسبوع</span><span class="muted">▤</span></button>'+
     '<button class="opt" data-act="sec-order"><span style="flex:1">ترتيب الأقسام</span><span class="muted">⇅</span></button>'+
@@ -4149,7 +4151,7 @@ document.addEventListener('click',function(e){
       (state.sel.ids||[]).forEach(function(x){Store.update('tasks',x,{sectionId:sec2});});
       state.sel=null;closeSheet();render(true);toast('اتنقلت');break;
     }
-    case 'toggle-inbox-done': state.inboxDoneOpen=!state.inboxDoneOpen;if(sheetOpen)closeSheet();render(true);break;
+    case 'toggle-inbox-done': state.inboxHideDone=!state.inboxHideDone;if(sheetOpen)closeSheet();render(true);break;
     case 'inbox-new-section': openNewSection();break;
     case 'tab-order': openTabOrder();break;
     case 'sec-order': openSecOrder();break;
