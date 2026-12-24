@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-24 14:05';</script>
+<script>var BUILD='2026-12-24 15:15';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1052,6 +1052,8 @@ function viewInbox(){
       items=items.filter(function(t){return inDayView(t,dayF);});
       var o=items.filter(function(t){return !isDoneOn(t,dayF);}).length;
       var dn=items.length-o;
+      /* القسم اللي كل مهامه خلصت في اليوم ده بيختفي هو وبورده، لحد ما يتفتح «إظهار اللي خلص» */
+      if(!showDone&&items.length&&!o)return;
       out+='<div class="card" style="margin-top:10px"><div class="sechead">'+
         '<button style="flex:1;text-align:right;font-weight:700" data-act="toggle-sec" data-id="'+sc.id+'">'+(sc.icon?esc(sc.icon)+' ':'')+esc(sc.name)+'</button>'+
         '<span class="cntc">'+dn+'/'+items.length+'</span>'+
