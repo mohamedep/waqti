@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-27 14:50';</script>
+<script>var BUILD='2026-12-27 15:00';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -5237,10 +5237,14 @@ setTimeout(function(){try{if(tokGet())syncPull(true);}catch(e){}},2500);
     var done=false;
     function go(){
       if(done)return; done=true;
-      if(!onLive){ location.replace(LIVE); return; }
+      if(!onLive){ location.replace(LIVE+'?v='+Date.now()); return; }
       var p=[];
       try{ if(window.caches&&caches.keys) p.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));})); }catch(e){}
-      Promise.all(p).catch(function(){}).then(function(){ location.reload(); });
+      Promise.all(p).catch(function(){}).then(function(){
+        /* نحمّل الصفحة من السيرفر من غير كاش المتصفح */
+        try{ location.replace(location.pathname+'?v='+Date.now()); }
+        catch(e){ location.reload(); }
+      });
     }
     try{ if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function(r){ if(r&&r.update) r.update().catch(function(){}); }).catch(function(){}); }catch(e){}
     setTimeout(go,450);
