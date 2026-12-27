@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-24 22:45';</script>
+<script>var BUILD='2026-12-27 14:50';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -471,7 +471,7 @@ var Store=(function(){
 })();
 
 /* ============ app state ============ */
-var state={tab:'prayers',date:todayKey(),period:'w',inboxDoneOpen:false,sort:'due',sortDir:1,group:'none',sel:null,notesOpen:false,listId:'',pendingTags:[],cf:false,tsOpen:'',inboxDay:'',gfilter:'all',pageId:'',editBlk:''};
+var state={tab:'prayers',date:todayKey(),period:'w',inboxDoneOpen:false,periodOff:0,sort:'due',sortDir:1,group:'none',sel:null,notesOpen:false,listId:'',pendingTags:[],cf:false,tsOpen:'',inboxDay:'',gfilter:'all',pageId:'',editBlk:''};
 var draft=null,afterNewSection=false;
 
 /* day record helpers (prayer scores live on one record per day) */
@@ -1122,12 +1122,13 @@ function viewInbox(){
 }
 
 /* ============ reports ============ */
-function periodRange(p){
-  var t=new Date(),end=todayKey(),start;
-  if(p==='w'){var ws=addDays(t,-((t.getDay()+1)%7));return {start:keyOf(ws),end:keyOf(addDays(ws,6))};}
-  if(p==='m')start=keyOf(new Date(t.getFullYear(),t.getMonth(),1));
-  else if(p==='2m')start=keyOf(new Date(t.getFullYear(),t.getMonth()-1,1));
-  else start=keyOf(new Date(t.getFullYear(),t.getMonth()-2,1));
+function periodRange(p,off){
+  var t=new Date(),end=todayKey(),start,o=off||0;
+  if(p==='w'){var ws=addDays(t,-((t.getDay()+1)%7)+o*7);return {start:keyOf(ws),end:keyOf(addDays(ws,6))};}
+  var mOff=(p==='m'?0:(p==='2m'?-1:-2))+o;
+  start=keyOf(new Date(t.getFullYear(),t.getMonth()+mOff,1));
+  if(o===0)end=todayKey();
+  else end=keyOf(new Date(t.getFullYear(),t.getMonth()+mOff+1,0));
   return {start:start,end:end};
 }
 /* ============ month dashboard ============ */
@@ -1142,11 +1143,17 @@ function monLabel(ym){
   var r=monRange(ym);
   return MONTHS[r.m]+' '+r.y;
 }
+/* يوم ما المهمة اتخلصت فعليًا: doneAt لو خلصت وهي في يومها،
+   أو doneOn لو اتعلّمت من صفحة يوم تاني */
+function doneKeyOf(t){
+  if(!t)return '';
+  if(t.done)return t.doneAt||taskDay(t)||'';
+  return t.doneOn||'';
+}
 function tasksDoneIn(start,end){
   return (Store.readAll().tasks||[]).filter(function(t){
-    if(!t.done)return false;
-    var k=t.doneAt||t.due||t.created||'';
-    return k>=start&&k<=end;
+    var k=doneKeyOf(t);
+    return !!k&&k>=start&&k<=end;
   }).length;
 }
 function habitsRateIn(start,end){
@@ -1182,6 +1189,63 @@ function monthCard(){
       stat('متوسط النوم',sa?fmtDur(sa):'–')+
     '</div></div>';
 }
+/* ============ تقرير الشهر: كل البنود اللي بيتابعها ============ */
+function monthDaysList(r){
+  var out=[],d=parseKey(r.start),end=parseKey(r.end);
+  while(d<=end){out.push(keyOf(d));d=addDays(d,1);}
+  return out;
+}
+function monthReport(r){
+  var days=monthDaysList(r),out='';
+  /* الفروض */
+  var rows='',totalSum=0;
+  PRAYERS.forEach(function(p){
+    var rec=0,sum=0,jam=0;
+    days.forEach(function(k){var v=scoresOf(k)[p.k];if(typeof v==='number'){rec++;sum+=v;if(v===3)jam++;}});
+    totalSum+=sum;
+    var avg=rec?(Math.round(sum*10/rec)/10):0;
+    rows+='<div class="srow" style="padding:5px 0"><span class="srow-l" style="font-size:13px">'+esc(p.n)+
+      '<span class="srow-s">'+(rec?('مسجل '+rec+'/'+days.length+' يوم · متوسط '+avg+' من 3'):'مفيش تسجيل')+'</span></span>'+
+      '<span style="font-size:12px;font-weight:800;color:var(--gold-d)">'+(jam?('جماعة '+jam):'—')+'</span></div>';
+  });
+  out+='<div class="gtitle">الفروض</div><div class="card">'+rows+
+    '<div class="srow" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px">'+
+      '<span class="srow-l" style="font-size:12.5px;font-weight:800">المجموع</span>'+
+      '<span style="font-size:12.5px;font-weight:800;color:var(--pri)">'+totalSum+' من '+(days.length*15)+'</span></div></div>';
+  /* العادات والأذكار والأوراد */
+  var hs=Store.readAll().habits||[];
+  if(hs.length){
+    var hrows=hs.map(function(h){
+      var act=0,hit=0;
+      days.forEach(function(k){var d=parseKey(k);if(habitActive(h,d)){act++;if(logCount(k,h.id)>=(h.goal||1))hit++;}});
+      if(!act)return '';
+      var pct=Math.round(hit*100/act);
+      var col=pct>=70?'#2f5d4a':(pct>=40?'var(--gold-d)':'#a8483f');
+      return '<div class="srow" style="padding:5px 0"><span class="srow-l" style="font-size:13px">'+esc((h.icon?h.icon+' ':'')+(h.name||''))+
+        '<span class="srow-s">'+hit+'/'+act+' يوم</span></span>'+
+        '<span style="font-size:12px;font-weight:800;color:'+col+'">'+pct+'٪</span></div>'+
+        '<div style="height:6px;background:var(--line);border-radius:99px;margin:0 0 8px"><div style="height:6px;width:'+pct+'%;background:'+(pct>=70?'#2f5d4a':'var(--gold)')+';border-radius:99px"></div></div>';
+    }).join('');
+    if(hrows)out+='<div class="gtitle">العادات والأذكار والأوراد</div><div class="card">'+hrows+'</div>';
+  }
+  /* المهام */
+  var doneTasks=(Store.readAll().tasks||[]).filter(function(t){
+    var k=doneKeyOf(t);return !!k&&k>=r.start&&k<=r.end;
+  });
+  var secs=Store.readAll().sections||[];
+  var perSec=secs.map(function(sc){
+    var n=doneTasks.filter(function(t){return t.sectionId===sc.id;}).length;
+    return n?'<div class="srow"><span class="srow-l" style="font-size:12.5px">'+esc(sc.name)+'</span><span style="font-size:12.5px;font-weight:800">'+n+'</span></div>':'';
+  }).join('');
+  var loose=doneTasks.filter(function(t){return !t.sectionId;}).length;
+  out+='<div class="gtitle">المهام</div><div class="card">'+
+    '<div class="srow"><span class="srow-l" style="font-size:13px;font-weight:800">خلصت في الشهر</span>'+
+      '<span style="font-size:15px;font-weight:800;color:var(--pri)">'+doneTasks.length+' مهمة</span></div>'+
+    perSec+(loose?'<div class="srow"><span class="srow-l" style="font-size:12.5px">من غير قسم</span><span style="font-size:12.5px;font-weight:800">'+loose+'</span></div>':'')+
+    '</div>';
+  return out;
+}
+
 /* ============ week view + goals + year ============ */
 function weekStartKey(){var d=new Date();return keyOf(addDays(d,-((d.getDay()+1)%7)));}
 function openWeekSheet(){
@@ -1238,7 +1302,7 @@ function renderGoalSheet(){
 function yearCard(){
   var y=new Date().getFullYear();
   var done=(Store.readAll().tasks||[]).filter(function(t){
-    if(!t.done)return false;var k=t.doneAt||t.due||t.created||'';return k.indexOf(String(y))===0;
+    var k=doneKeyOf(t);return !!k&&k.indexOf(String(y))===0;
   }).length;
   var hr=habitsRateIn(y+'-01-01',y+'-12-31');
   var sa=sleepAvgIn(y+'-01-01',y+'-12-31');
@@ -1349,12 +1413,19 @@ function taskChartCard(){
   var body=sc==='week'?repWeekChart(day):(sc==='month'?repMonthChart(day):repDayChart(day));
   return '<div class="card" data-act="rep-cycle" style="cursor:pointer">'+
     '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">'+
-      '<div style="flex:1;font-weight:800;font-size:15px">إنجاز المهام</div>'+seg+'</div>'+
+      '<div style="flex:1;font-weight:800;font-size:15px">إنجاز المهام</div>'+
+      '<button class="dots" data-act="rep-prev" aria-label="السابق" style="font-size:16px;height:24px;width:22px">›</button>'+
+      '<button class="dots" data-act="rep-next" aria-label="التالي" style="font-size:16px;height:24px;width:22px">‹</button>'+seg+'</div>'+
     body+'</div>';
 }
 function viewReports(){
   var ps=[['w','أسبوع'],['m','شهر'],['2m','شهرين'],['3m','3 شهور']];
-  var r=periodRange(state.period);
+  var poff=state.periodOff||0;
+  var isMon=state.period==='m';
+  var ym=state.mon||monKey(new Date());
+  var r=isMon?monRange(ym):periodRange(state.period,poff);
+  /* الشهر الحالي: بنحسب لحد النهاردة بس، مش أيام لسه ما جتش */
+  if(isMon&&r.start<=todayKey()&&r.end>todayKey())r.end=todayKey();
   var days=[];
   for(var k=r.start;k<=r.end;k=keyOf(addDays(parseKey(k),1)))days.push(k);
   var rows=days.map(function(k){
@@ -1376,7 +1447,20 @@ function viewReports(){
   out+='<div class="chips">'+ps.map(function(p){
     return '<button class="chip'+(state.period===p[0]?' on':'')+'" data-act="period" data-p="'+p[0]+'">'+p[1]+'</button>';
   }).join('')+'</div>';
-  out+='<div class="muted" style="font-size:12px;margin:0 2px 8px">'+fmtDay(r.start)+' — '+fmtDay(r.end)+' · '+days.length+' يوم</div>';
+  if(isMon){
+    out+='<div style="display:flex;align-items:center;gap:6px;margin:0 0 8px">'+
+      '<button class="dots" data-act="mon-prev" aria-label="الشهر السابق" style="font-size:17px;height:26px;width:24px">›</button>'+
+      '<div class="muted" style="flex:1;text-align:center;font-size:12.5px;font-weight:700">'+esc(monLabel(ym))+'</div>'+
+      '<button class="dots" data-act="mon-next" aria-label="الشهر الجاي" style="font-size:17px;height:26px;width:24px">‹</button></div>';
+    out+=monthReport(r);
+  }else{
+    out+='<div style="display:flex;align-items:center;gap:6px;margin:0 0 8px">'+
+      '<button class="dots" data-act="period-prev" aria-label="الفترة السابقة" style="font-size:17px;height:26px;width:24px">›</button>'+
+      '<div class="muted" style="flex:1;text-align:center;font-size:12px;line-height:1.5">'+fmtDay(r.start)+' — '+fmtDay(r.end)+' · '+days.length+' يوم'+
+        (poff?'<br><span style="color:var(--gold-d);font-weight:700">'+(state.period==='w'?'أسبوع سابق':'فترة سابقة')+'</span>':'')+'</div>'+
+      (poff?'<button class="dots" data-act="period-next" aria-label="الفترة الجاية" style="font-size:17px;height:26px;width:24px">‹</button>'
+           :'<span style="width:24px;flex:none"></span>')+'</div>';
+  }
   out+='<div class="card"><table class="grid"><thead><tr><th></th>'+
     PRAYERS.map(function(p){return '<th>'+p.s+'</th>';}).join('')+'<th>المجموع</th></tr></thead>'+
     '<tbody>'+rows+'</tbody></table></div>';
@@ -1387,7 +1471,7 @@ function viewReports(){
     '<span><i class="dot" style="background:var(--s0)"></i>0</span>'+
     '<span><i class="dot" style="background:#ede9e0"></i>مش مسجل</span></div>';
   out+=taskChartCard();
-  out+=monthCard();
+  if(!isMon)out+=monthCard();
   out+=goalsCard();
   out+=yearCard();
   return out;
@@ -3836,7 +3920,23 @@ document.addEventListener('click',function(e){
     case 'pick-day': state.date=t.dataset.key;render();break;
     case 'inbox-day': state.inboxDay=t.dataset.key;render();break;
     case 'inbox-day-clear': state.inboxDay='';render();break;
-    case 'period': state.period=t.dataset.p;render();break;
+    case 'period': state.period=t.dataset.p;state.periodOff=0;render();break;
+    case 'period-prev': state.periodOff=(state.periodOff||0)-1;render();break;
+    case 'period-next': state.periodOff=Math.min(0,(state.periodOff||0)+1);render();break;
+    case 'rep-prev':{
+      var scP=repScope(),dP=parseKey(repDay());
+      if(scP==='week')dP=addDays(dP,-7);
+      else if(scP==='month')dP=new Date(dP.getFullYear(),dP.getMonth()-1,1);
+      else dP=addDays(dP,-1);
+      state.repDay=keyOf(dP);render();break;
+    }
+    case 'rep-next':{
+      var scN=repScope(),dN=parseKey(repDay()),tdN=todayKey();
+      if(scN==='week')dN=addDays(dN,7);
+      else if(scN==='month')dN=new Date(dN.getFullYear(),dN.getMonth()+1,1);
+      else dN=addDays(dN,1);
+      state.repDay=keyOf(dN)>tdN?tdN:keyOf(dN);render();break;
+    }
     case 'rep-scope': state.repScope=t.dataset.s||'day';render();break;
     case 'rep-cycle': state.repScope=(repScope()==='day'?'week':(repScope()==='week'?'month':'day'));render();break;
     case 'rep-day-pick': state.repDay=t.dataset.d||todayKey();state.repScope='day';render();break;
