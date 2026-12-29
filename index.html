@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-27 15:00';</script>
+<script>var BUILD='2026-12-29 20:15';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1195,40 +1195,71 @@ function monthDaysList(r){
   while(d<=end){out.push(keyOf(d));d=addDays(d,1);}
   return out;
 }
-function monthReport(r){
-  var days=monthDaysList(r),out='';
-  /* الفروض */
-  var rows='',totalSum=0;
-  PRAYERS.forEach(function(p){
-    var rec=0,sum=0,jam=0;
-    days.forEach(function(k){var v=scoresOf(k)[p.k];if(typeof v==='number'){rec++;sum+=v;if(v===3)jam++;}});
-    totalSum+=sum;
-    var avg=rec?(Math.round(sum*10/rec)/10):0;
-    rows+='<div class="srow" style="padding:5px 0"><span class="srow-l" style="font-size:13px">'+esc(p.n)+
-      '<span class="srow-s">'+(rec?('مسجل '+rec+'/'+days.length+' يوم · متوسط '+avg+' من 3'):'مفيش تسجيل')+'</span></span>'+
-      '<span style="font-size:12px;font-weight:800;color:var(--gold-d)">'+(jam?('جماعة '+jam):'—')+'</span></div>';
+function monthDaysList(r){
+  var out=[],d=parseKey(r.start),end=parseKey(r.end);
+  while(d<=end){out.push(keyOf(d));d=addDays(d,1);}
+  return out;
+}
+/* ملخص صغير فوق جدول الأيام */
+function monthPrayerSummary(r){
+  var days=monthDaysList(r),rec=0,sum=0,jam=0,dayCnt=0;
+  days.forEach(function(k){
+    var s=scoresOf(k),has=false;
+    PRAYERS.forEach(function(p){var v=s[p.k];if(typeof v==='number'){rec++;sum+=v;if(v===3)jam++;has=true;}});
+    if(has)dayCnt++;
   });
-  out+='<div class="gtitle">الفروض</div><div class="card">'+rows+
-    '<div class="srow" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px">'+
-      '<span class="srow-l" style="font-size:12.5px;font-weight:800">المجموع</span>'+
-      '<span style="font-size:12.5px;font-weight:800;color:var(--pri)">'+totalSum+' من '+(days.length*15)+'</span></div></div>';
-  /* العادات والأذكار والأوراد */
-  var hs=Store.readAll().habits||[];
-  if(hs.length){
-    var hrows=hs.map(function(h){
-      var act=0,hit=0;
-      days.forEach(function(k){var d=parseKey(k);if(habitActive(h,d)){act++;if(logCount(k,h.id)>=(h.goal||1))hit++;}});
-      if(!act)return '';
-      var pct=Math.round(hit*100/act);
-      var col=pct>=70?'#2f5d4a':(pct>=40?'var(--gold-d)':'#a8483f');
-      return '<div class="srow" style="padding:5px 0"><span class="srow-l" style="font-size:13px">'+esc((h.icon?h.icon+' ':'')+(h.name||''))+
-        '<span class="srow-s">'+hit+'/'+act+' يوم</span></span>'+
-        '<span style="font-size:12px;font-weight:800;color:'+col+'">'+pct+'٪</span></div>'+
-        '<div style="height:6px;background:var(--line);border-radius:99px;margin:0 0 8px"><div style="height:6px;width:'+pct+'%;background:'+(pct>=70?'#2f5d4a':'var(--gold)')+';border-radius:99px"></div></div>';
-    }).join('');
-    if(hrows)out+='<div class="gtitle">العادات والأذكار والأوراد</div><div class="card">'+hrows+'</div>';
+  var avg=rec?(Math.round(sum*10/rec)/10):0;
+  function stat(v,l,c){return '<div style="flex:1;text-align:center"><div style="font-size:17px;font-weight:800;line-height:1.2;color:'+(c||'var(--ink)')+'">'+v+'</div>'+
+    '<div class="muted" style="font-size:11px;margin-top:2px">'+l+'</div></div>';}
+  return '<div class="card" style="padding:11px 12px">'+
+    '<div style="display:flex;align-items:center;gap:6px">'+
+      stat(dayCnt+'/'+days.length,'يوم مسجل')+
+      stat(avg,'متوسط الفرض')+
+      stat(jam,'جماعة','var(--gold-d)')+
+    '</div>'+
+    '<div class="muted" style="font-size:11.5px;margin-top:9px;text-align:center">المجموع '+sum+' من '+(days.length*15)+'</div>'+
+    '</div>';
+}
+/* العادات والأذكار والأوراد: نفس أقسام صفحة العبادات وبنودها، يوم بيوم في الشهر */
+function monthHabitsCard(r){
+  var days=monthDaysList(r),hs=Store.readAll().habits||[],secs=Store.readAll().sections||[];
+  function strip(h){
+    var act=0,hit=0,cells='';
+    days.forEach(function(k){
+      var d=parseKey(k),on=habitActive(h,d),c=on?logCount(k,h.id):0;
+      var bg='#f2eee5';
+      if(on)bg=c>=(h.goal||1)?'var(--gold)':(c>0?'#e7d4a4':'#ece7dc');
+      cells+='<div style="flex:1;height:15px;border-radius:3px;background:'+bg+'"></div>';
+      if(on){act++;if(c>=(h.goal||1))hit++;}
+    });
+    if(!act)return '';
+    var pct=Math.round(hit*100/act);
+    var col=pct>=70?'#2f5d4a':(pct>=40?'var(--gold-d)':'#a8483f');
+    return '<div style="margin-bottom:11px">'+
+      '<div style="display:flex;align-items:baseline;gap:8px">'+
+        '<span style="flex:1;font-size:13px;font-weight:700">'+esc((h.icon?h.icon+' ':'')+(h.name||''))+'</span>'+
+        '<span style="font-size:12px;font-weight:800;color:'+col+'">'+hit+'/'+act+' · '+pct+'٪</span>'+
+      '</div>'+
+      '<div style="display:flex;gap:2px;margin-top:5px">'+cells+'</div></div>';
   }
-  /* المهام */
+  var groups=[];
+  secs.forEach(function(s){groups.push({id:s.id,name:s.name,items:hs.filter(function(h){return h.sectionId===s.id;})});});
+  groups.push({id:'',name:secs.length?'بدون قسم':'العادات والأذكار والأوراد',
+    items:hs.filter(function(h){return !h.sectionId||!secs.some(function(s){return s.id===h.sectionId;});})});
+  var out='',any='';
+  groups.forEach(function(g){
+    var rows=g.items.map(strip).join('');
+    if(!rows)return;
+    out+='<div class="gtitle">'+esc(g.name)+'</div><div class="card">'+rows+'</div>';
+    any=1;
+  });
+  if(!any)return '';
+  return out+'<div class="legend" style="margin:-2px 4px 10px"><span><i class="dot" style="background:var(--gold)"></i>اتعمل</span>'+
+    '<span><i class="dot" style="background:#e7d4a4"></i>جزء منه</span>'+
+    '<span><i class="dot" style="background:#ece7dc"></i>ماتعملش</span>'+
+    '<span><i class="dot" style="background:#f2eee5"></i>مش من يومه</span></div>';
+}
+function monthTasksCard(r){
   var doneTasks=(Store.readAll().tasks||[]).filter(function(t){
     var k=doneKeyOf(t);return !!k&&k>=r.start&&k<=r.end;
   });
@@ -1238,12 +1269,11 @@ function monthReport(r){
     return n?'<div class="srow"><span class="srow-l" style="font-size:12.5px">'+esc(sc.name)+'</span><span style="font-size:12.5px;font-weight:800">'+n+'</span></div>':'';
   }).join('');
   var loose=doneTasks.filter(function(t){return !t.sectionId;}).length;
-  out+='<div class="gtitle">المهام</div><div class="card">'+
+  return '<div class="gtitle">المهام</div><div class="card">'+
     '<div class="srow"><span class="srow-l" style="font-size:13px;font-weight:800">خلصت في الشهر</span>'+
       '<span style="font-size:15px;font-weight:800;color:var(--pri)">'+doneTasks.length+' مهمة</span></div>'+
     perSec+(loose?'<div class="srow"><span class="srow-l" style="font-size:12.5px">من غير قسم</span><span style="font-size:12.5px;font-weight:800">'+loose+'</span></div>':'')+
     '</div>';
-  return out;
 }
 
 /* ============ week view + goals + year ============ */
@@ -1452,7 +1482,7 @@ function viewReports(){
       '<button class="dots" data-act="mon-prev" aria-label="الشهر السابق" style="font-size:17px;height:26px;width:24px">›</button>'+
       '<div class="muted" style="flex:1;text-align:center;font-size:12.5px;font-weight:700">'+esc(monLabel(ym))+'</div>'+
       '<button class="dots" data-act="mon-next" aria-label="الشهر الجاي" style="font-size:17px;height:26px;width:24px">‹</button></div>';
-    out+=monthReport(r);
+    out+=monthPrayerSummary(r);
   }else{
     out+='<div style="display:flex;align-items:center;gap:6px;margin:0 0 8px">'+
       '<button class="dots" data-act="period-prev" aria-label="الفترة السابقة" style="font-size:17px;height:26px;width:24px">›</button>'+
@@ -1470,6 +1500,7 @@ function viewReports(){
     '<span><i class="dot" style="background:var(--s1)"></i>1</span>'+
     '<span><i class="dot" style="background:var(--s0)"></i>0</span>'+
     '<span><i class="dot" style="background:#ede9e0"></i>مش مسجل</span></div>';
+  if(isMon)out+=monthHabitsCard(r)+monthTasksCard(r);
   out+=taskChartCard();
   if(!isMon)out+=monthCard();
   out+=goalsCard();
