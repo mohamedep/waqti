@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-29 21:35';</script>
+<script>var BUILD='2026-12-29 21:50';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1201,9 +1201,9 @@ function monthDaysList(r){
   return out;
 }
 /* شريط أيام لبند واحد: fn(k) → {on:هل البند من يومه, done:اتعمل, part:جزء} */
-var DAYS_SHORT=['أحد','تنين','تلات','أربع','خميس','جمعة','سبت'];
+var DAYS_SHORT=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 function monthStripRow(days,name,fn){
-  var n=days.length,tk=todayKey(),gap=n>35?1:2,rad=n>35?2:3,fs=n<=7?9.5:(n<=35?7.5:7);
+  var n=days.length,tk=todayKey(),gap=n>35?1:2,rad=n>35?2:3,fs=n<=7?8.5:(n<=35?7.5:7);
   var act=0,hit=0,cells='',labs='';
   days.forEach(function(k){
     var v=fn(k)||{},d=parseKey(k),isT=(k===tk);
@@ -1612,7 +1612,6 @@ function viewReports(){
   out+=gs+hs;
   if(gs||hs)out+=monthStripLegend();
   out+=tasksSection();
-  out+=taskChartCard();
   out+=goalsCard();
   out+=yearCard();
   return out;
