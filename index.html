@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-29 21:20';</script>
+<script>var BUILD='2026-12-29 21:35';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1277,26 +1277,26 @@ function sperNav(key){
 function sectHead(key,title){
   return '<div class="gtitle">'+esc(title)+'</div>'+sperChips(key)+sperNav(key);
 }
-/* ===== أقسام صفحة العبادات (groups/gitems) كل قسم بفترته ===== */
+/* ===== أقسام صفحة العبادات: كارت واحد لكل العناصر ===== */
 function groupsSection(){
-  var gs=Store.readAll().groups||[],all=Store.readAll().gitems||[],out='';
+  var gs=Store.readAll().groups||[],all=Store.readAll().gitems||[],items=[];
   gs.forEach(function(g){
-    var items=all.filter(function(x){return x.groupId===g.id;});
-    if(!items.length)return;
-    var days=sperDays('g:'+g.id);
-    var rows=items.map(function(it){
-      var gl=itemGoal(it);
-      return monthStripRow(days,it.name||'',function(k){
-        var d=parseKey(k);
-        if(!itemActive(it,d))return {on:false};
-        var c=logCount(k,it.id);
-        return {on:true,done:c>=gl,part:c>0};
-      });
-    }).join('');
-    if(!rows)return;
-    out+=sectHead('g:'+g.id,g.name||'')+'<div class="card">'+rows+'</div>';
+    all.filter(function(x){return x.groupId===g.id;}).forEach(function(it){items.push(it);});
   });
-  return out;
+  if(!items.length)return '';
+  var title=(gs[0]&&gs[0].name)||'الأذكار';
+  var days=sperDays('g:all');
+  var rows=items.map(function(it){
+    var gl=itemGoal(it);
+    return monthStripRow(days,it.name||'',function(k){
+      var d=parseKey(k);
+      if(!itemActive(it,d))return {on:false};
+      var c=logCount(k,it.id);
+      return {on:true,done:c>=gl,part:c>0};
+    });
+  }).join('');
+  if(!rows)return '';
+  return sectHead('g:all',title)+'<div class="card">'+rows+'</div>';
 }
 /* ===== صفحة العادات: العادات بأقسامها، بفترة مستقلة ===== */
 function habitsSection(){
