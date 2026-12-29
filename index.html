@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-29 23:00';</script>
+<script>var BUILD='2026-12-29 23:30';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1884,7 +1884,8 @@ function viewGoals(){
   }else{
     out+='<div class="ggrid">'+cs.map(function(c){
       var n=ggoals(c.id).length;
-      return '<button class="gcat" data-act="cat-open" data-id="'+c.id+'">'+catCover(c)+
+      return '<button class="gcat" data-act="cat-open" data-id="'+c.id+'" style="position:relative">'+catCover(c)+
+        '<span data-act="cat-edit" data-id="'+c.id+'" aria-label="تعديل المجال" style="position:absolute;top:6px;inset-inline-start:6px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:#33414f;z-index:2;box-shadow:0 1px 3px rgba(20,36,59,.18)">⋮</span>'+
         '<span class="gcatn">'+esc(c.name)+'</span><span class="gcatp">'+n+' هدف · '+catProg(c.id)+'٪</span></button>';
     }).join('')+'</div>';
   }
@@ -1941,38 +1942,8 @@ function viewGoalPage(id){
   out+='<div class="card">'+
     '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+(c?'<span class="chip">'+esc(c.name)+'</span>':'')+
       (g.level==='major'?'<span class="gchip" style="background:#b08a4a1a;color:#b08a4a">هدف عظمى</span>':'')+statusChip(g.status)+'</div>'+
-    '<div style="font-size:17px;font-weight:800;margin:6px 0 2px">'+esc(g.title)+'</div>'+
-    goalBar(g)+
-    '<div class="hint" style="margin-top:6px">التقدم '+goalProg(g)+'٪'+
-      (goalTimePct(g)!==null?' · الوقت المنقضي '+goalTimePct(g)+'٪':'')+
-      (g.due?' · الموعد '+esc(fmtDay(g.due)):'')+'</div></div>';
-  out+='<div class="card"><div style="display:flex;align-items:center;gap:8px">'+
-    '<div style="flex:1"><div class="muted" style="font-size:11px">الخطوة الجاية</div>'+
-    '<div style="font-size:13.5px;font-weight:700">'+(g.nextStep?esc(g.nextStep):'<span class="muted" style="font-weight:400">لسه مش محددة</span>')+'</div></div>'+
-    '<button class="editbtn" data-act="goal-next" data-id="'+id+'">تعديل</button></div></div>';
-  if(g.measure==='num'){
-    out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">القياس</div>'+
-      '<div style="display:flex;align-items:center;gap:10px"><button class="editbtn" data-act="goal-num" data-id="'+id+'" data-v="-1">−</button>'+
-      '<b style="flex:1;text-align:center;font-size:18px">'+(Number(g.cur)||0)+' / '+(Number(g.target)||0)+(g.unit?' '+esc(g.unit):'')+'</b>'+
-      '<button class="editbtn" data-act="goal-num" data-id="'+id+'" data-v="1">+</button></div>'+
-      '<div class="row2" style="margin-top:8px"><input class="inp" type="number" data-field="gnum" value="'+(Number(g.cur)||0)+'" style="flex:1">'+
-      '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="goal-set-num" data-id="'+id+'">حفظ</button></div></div>';
-  }else if(g.measure==='manual'){
-    out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">التقدم اليدوي</div>'+
-      '<div class="row2"><input class="inp" type="number" min="0" max="100" data-field="gpct" value="'+(Number(g.pct)||0)+'" style="flex:1">'+
-      '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="goal-set-pct" data-id="'+id+'">حفظ</button></div></div>';
-  }else{
-    out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">الخطوات</div>'+
-      ((g.steps||[]).length?(g.steps||[]).map(function(st,i){
-        return '<div class="srow" style="padding:5px 0"><button class="tbox'+(st.done?' on':'')+'" data-act="goal-step" data-id="'+id+'" data-i="'+i+'" style="width:22px;height:22px">'+(st.done?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.8l5.2 5.2L20 6.8"/></svg>':'')+'</button>'+
-          '<span class="srow-l" style="font-size:13px'+(st.done?';text-decoration:line-through;color:var(--card-muted)':'')+'">'+esc(st.t)+'</span>'+
-          '<button class="dots" data-act="goal-step-del" data-id="'+id+'" data-i="'+i+'" style="font-size:14px;width:22px;height:22px">✕</button></div>';
-      }).join(''):'<div class="muted" style="font-size:12px">مفيش خطوات لسه</div>')+
-      '<div class="row2" style="margin-top:8px"><input class="inp" data-field="gstep" placeholder="خطوة جديدة" style="flex:1">'+
-      '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="goal-step-add" data-id="'+id+'">أضف</button></div></div>';
-  }
+    '<div style="font-size:17px;font-weight:800;margin:6px 0 0">'+esc(g.title)+'</div></div>';
   out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">الصفحة</div>'+renderBlocks(id)+'</div>';
-  out+='<div class="card"><div class="gtitle" style="margin:0 0 4px">عناصر التطوير</div><div class="muted" style="font-size:12px">هتيجي في المرحلة 3 — هتقدر تربط كورس أو كتاب بالهدف من هنا.</div></div>';
   return out;
 }
 function openCatSheet(id){
@@ -4580,7 +4551,18 @@ document.addEventListener('click',function(e){
     case 'goal-menu':
       openSheet('<div class="sheet-title">'+esc((ggoal(id)||{}).title||'الهدف')+'</div>'+
         '<button class="opt" data-act="goal-edit" data-id="'+id+'"><span style="flex:1">تعديل الهدف</span>'+ico('pencil')+'</button>'+
+        '<button class="opt" data-act="goal-wipe" data-id="'+id+'" style="color:#a8483f"><span style="flex:1">مسح كل حاجة في الهدف</span>'+ico('trash')+'</button>'+
         '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
+    case 'goal-wipe':
+      openSheet('<div class="sheet-title">تمسح كل حاجة في الهدف؟</div>'+
+        '<p class="muted" style="margin-bottom:14px;line-height:1.7">هيمسح الخطوة الجاية والخطوات وكل محتوى صفحة الهدف.<br>الاسم والمجال والحالة هيفضلوا زي ما هما.</p>'+
+        '<div class="row2 acts"><button class="btn danger" data-act="goal-wipe-do" data-id="'+id+'">امسح</button>'+
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');break;
+    case 'goal-wipe-do':{
+      var gw=ggoal(id);if(!gw)break;
+      Store.update('ggoals',id,{nextStep:'',steps:[],blocks:[],last:todayKey()});
+      closeSheet();render();toast('الهدف اتفضّى');break;
+    }
     case 'goal-edit': openGoalSheet(id);break;
     case 'goal-cat': if(draft){draft.catId=t.dataset.v;renderGoalSheet();}break;
     case 'goal-level': if(draft){draft.level=t.dataset.v;renderGoalSheet();}break;
