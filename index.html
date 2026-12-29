@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-29 22:50';</script>
+<script>var BUILD='2026-12-29 23:00';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1489,6 +1489,22 @@ function prayersSection(){
     '<span><i class="dot" style="background:var(--s0)"></i>0</span>'+
     '<span><i class="dot" style="background:#ede9e0"></i>مش مسجل</span></div>';
   return out;
+}
+function yearCard(){
+  var y=new Date().getFullYear();
+  var done=(Store.readAll().tasks||[]).filter(function(t){
+    var k=doneKeyOf(t);return !!k&&k.indexOf(String(y))===0;
+  }).length;
+  var hr=habitsRateIn(y+'-01-01',y+'-12-31');
+  var sa=sleepAvgIn(y+'-01-01',y+'-12-31');
+  function stat(lbl,val){return '<div style="text-align:center"><div class="muted" style="font-size:11px">'+lbl+'</div>'+
+    '<div style="font-weight:800;font-size:17px;color:var(--pri)">'+val+'</div></div>';}
+  return '<div class="card" style="margin-top:8px"><div style="font-weight:800;font-size:14px;margin-bottom:10px">ملخص سنة '+y+'</div>'+
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">'+
+      stat('مهام خلصت',done)+
+      stat('التزام العادات',hr===null?'–':hr+'٪')+
+      stat('متوسط النوم',sa?fmtDur(sa):'–')+
+    '</div></div>';
 }
 function viewReports(){
   var out='<div class="phead">'+SECBTN+appBrand(true)+
