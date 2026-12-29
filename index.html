@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-29 21:50';</script>
+<script>var BUILD='2026-12-29 22:05';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1238,7 +1238,7 @@ function monthStripLegend(){
 /* ===== فترة مستقلة لكل قسم في التقارير ===== */
 function sperOf(key){
   state.sper=state.sper||{};
-  if(!state.sper[key])state.sper[key]={p:'m',off:0,mon:monKey(new Date())};
+  if(!state.sper[key])state.sper[key]={p:'w',off:0,mon:monKey(new Date())};
   return state.sper[key];
 }
 function sperRange(key){
