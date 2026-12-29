@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-29 20:15';</script>
+<script>var BUILD='2026-12-29 20:25';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1220,44 +1220,74 @@ function monthPrayerSummary(r){
     '<div class="muted" style="font-size:11.5px;margin-top:9px;text-align:center">المجموع '+sum+' من '+(days.length*15)+'</div>'+
     '</div>';
 }
-/* العادات والأذكار والأوراد: نفس أقسام صفحة العبادات وبنودها، يوم بيوم في الشهر */
+/* شريط أيام الشهر لبند واحد: fn(k) → {on:هل البند من يومه, done:اتعمل, part:جزء} */
+function monthStripRow(days,name,fn){
+  var act=0,hit=0,cells='';
+  days.forEach(function(k){
+    var v=fn(k)||{};
+    var bg='#f2eee5';
+    if(v.on)bg=v.done?'var(--gold)':(v.part?'#e7d4a4':'#ece7dc');
+    cells+='<div style="flex:1;height:15px;border-radius:3px;background:'+bg+'"></div>';
+    if(v.on){act++;if(v.done)hit++;}
+  });
+  if(!act)return '';
+  var pct=Math.round(hit*100/act);
+  var col=pct>=70?'#2f5d4a':(pct>=40?'var(--gold-d)':'#a8483f');
+  return '<div style="margin-bottom:11px">'+
+    '<div style="display:flex;align-items:baseline;gap:8px">'+
+      '<span style="flex:1;font-size:13px;font-weight:700">'+esc(name)+'</span>'+
+      '<span style="font-size:12px;font-weight:800;color:'+col+'">'+hit+'/'+act+' · '+pct+'٪</span>'+
+    '</div>'+
+    '<div style="display:flex;gap:2px;margin-top:5px">'+cells+'</div></div>';
+}
+function monthStripLegend(){
+  return '<div class="legend" style="margin:-2px 4px 10px"><span><i class="dot" style="background:var(--gold)"></i>اتعمل</span>'+
+    '<span><i class="dot" style="background:#e7d4a4"></i>جزء منه</span>'+
+    '<span><i class="dot" style="background:#ece7dc"></i>ماتعملش</span>'+
+    '<span><i class="dot" style="background:#f2eee5"></i>مش من يومه</span></div>';
+}
+/* أقسام صفحة العبادات نفسها (groups/gitems) بنفس الأسماء والترتيب */
+function monthGroupsCard(r){
+  var days=monthDaysList(r),gs=Store.readAll().groups||[],all=Store.readAll().gitems||[],out='',any=0;
+  gs.forEach(function(g){
+    var items=all.filter(function(x){return x.groupId===g.id;});
+    var rows=items.map(function(it){
+      var gl=itemGoal(it);
+      return monthStripRow(days,it.name||'',function(k){
+        var d=parseKey(k);
+        if(!itemActive(it,d))return {on:false};
+        var c=logCount(k,it.id);
+        return {on:true,done:c>=gl,part:c>0};
+      });
+    }).join('');
+    if(!rows)return;
+    out+='<div class="gtitle">'+esc(g.name||'')+'</div><div class="card">'+rows+'</div>';
+    any=1;
+  });
+  return any?out:'';
+}
+/* صفحة العادات: العادات مجموعة بأقسامها زي ما هي في صفحة العادات */
 function monthHabitsCard(r){
   var days=monthDaysList(r),hs=Store.readAll().habits||[],secs=Store.readAll().sections||[];
-  function strip(h){
-    var act=0,hit=0,cells='';
-    days.forEach(function(k){
-      var d=parseKey(k),on=habitActive(h,d),c=on?logCount(k,h.id):0;
-      var bg='#f2eee5';
-      if(on)bg=c>=(h.goal||1)?'var(--gold)':(c>0?'#e7d4a4':'#ece7dc');
-      cells+='<div style="flex:1;height:15px;border-radius:3px;background:'+bg+'"></div>';
-      if(on){act++;if(c>=(h.goal||1))hit++;}
-    });
-    if(!act)return '';
-    var pct=Math.round(hit*100/act);
-    var col=pct>=70?'#2f5d4a':(pct>=40?'var(--gold-d)':'#a8483f');
-    return '<div style="margin-bottom:11px">'+
-      '<div style="display:flex;align-items:baseline;gap:8px">'+
-        '<span style="flex:1;font-size:13px;font-weight:700">'+esc((h.icon?h.icon+' ':'')+(h.name||''))+'</span>'+
-        '<span style="font-size:12px;font-weight:800;color:'+col+'">'+hit+'/'+act+' · '+pct+'٪</span>'+
-      '</div>'+
-      '<div style="display:flex;gap:2px;margin-top:5px">'+cells+'</div></div>';
-  }
   var groups=[];
   secs.forEach(function(s){groups.push({id:s.id,name:s.name,items:hs.filter(function(h){return h.sectionId===s.id;})});});
-  groups.push({id:'',name:secs.length?'بدون قسم':'العادات والأذكار والأوراد',
+  groups.push({id:'',name:secs.length?'بدون قسم':'العادات',
     items:hs.filter(function(h){return !h.sectionId||!secs.some(function(s){return s.id===h.sectionId;});})});
-  var out='',any='';
+  var out='',any=0;
   groups.forEach(function(g){
-    var rows=g.items.map(strip).join('');
+    var rows=g.items.map(function(h){
+      return monthStripRow(days,(h.icon?h.icon+' ':'')+(h.name||''),function(k){
+        var d=parseKey(k);
+        if(!habitActive(h,d))return {on:false};
+        var c=logCount(k,h.id);
+        return {on:true,done:c>=(h.goal||1),part:c>0};
+      });
+    }).join('');
     if(!rows)return;
     out+='<div class="gtitle">'+esc(g.name)+'</div><div class="card">'+rows+'</div>';
     any=1;
   });
-  if(!any)return '';
-  return out+'<div class="legend" style="margin:-2px 4px 10px"><span><i class="dot" style="background:var(--gold)"></i>اتعمل</span>'+
-    '<span><i class="dot" style="background:#e7d4a4"></i>جزء منه</span>'+
-    '<span><i class="dot" style="background:#ece7dc"></i>ماتعملش</span>'+
-    '<span><i class="dot" style="background:#f2eee5"></i>مش من يومه</span></div>';
+  return any?out:'';
 }
 function monthTasksCard(r){
   var doneTasks=(Store.readAll().tasks||[]).filter(function(t){
@@ -1500,7 +1530,12 @@ function viewReports(){
     '<span><i class="dot" style="background:var(--s1)"></i>1</span>'+
     '<span><i class="dot" style="background:var(--s0)"></i>0</span>'+
     '<span><i class="dot" style="background:#ede9e0"></i>مش مسجل</span></div>';
-  if(isMon)out+=monthHabitsCard(r)+monthTasksCard(r);
+  if(isMon){
+    var gcard=monthGroupsCard(r),hcard=monthHabitsCard(r);
+    out+=gcard+hcard;
+    if(gcard||hcard)out+=monthStripLegend();
+    out+=monthTasksCard(r);
+  }
   out+=taskChartCard();
   if(!isMon)out+=monthCard();
   out+=goalsCard();
