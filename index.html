@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-30 00:35';</script>
+<script>var BUILD='2026-12-30 00:55';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -2099,7 +2099,8 @@ function renderCatSheet(){
           '<input type="file" accept="image/*" id="gcover" style="display:none"></label></div>')+
     '<div class="row2 acts" style="margin-top:12px"><button class="btn" data-act="cat-save">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>'+
-    (d.id?'<div style="height:8px"></div><button class="btn danger" data-act="cat-del" data-id="'+d.id+'">حذف المجال</button>':''));
+    (d.id?'<div style="height:8px"></div><button class="btn danger" data-act="cat-wipe" data-id="'+d.id+'">مسح كل حاجة في المجال</button>'+
+      '<div style="height:8px"></div><button class="btn danger" data-act="cat-del" data-id="'+d.id+'">حذف المجال</button>':''));
 }
 function openGoalSheet(id,catId){
   var g=id?ggoal(id):null;
@@ -4691,7 +4692,21 @@ document.addEventListener('click',function(e){
         '<button class="opt" data-act="cat-edit" data-id="'+id+'"><span style="flex:1">تعديل المجال</span>'+ico('pencil')+'</button>'+
         '<button class="opt" data-act="cat-archive" data-id="'+id+'"><span style="flex:1">'+(Store.get('gcats',id)&&Store.get('gcats',id).archived?'إرجاع المجال':'أرشفة المجال')+'</span><span class="muted">⌫</span></button>'+
         '<button class="opt" data-act="goals-review" data-id="'+id+'"><span style="flex:1">اختار هدف الشهر</span><span class="muted">▤</span></button>'+
+        '<button class="opt" data-act="cat-wipe" data-id="'+id+'" style="color:#a8483f"><span style="flex:1">مسح كل حاجة في المجال</span>'+ico('trash')+'</button>'+
         '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
+    case 'cat-wipe':{
+      var wn=ggoals(id).length,wa=aimsAll().filter(function(a){return aimCatOf(a)===(id||'');}).length;
+      openSheet('<div class="sheet-title">تمسح كل حاجة في المجال؟</div>'+
+        '<p class="muted" style="margin-bottom:14px;line-height:1.7">هيمسح '+(wn?wn+' هدف':'كل الأهداف')+(wa?' والهدف الشغال':'')+' وهدف الشهر وكل اللي في صفحاتهم.<br>المجال نفسه هيفضل: الاسم والأيقونة واللون والغلاف.</p>'+
+        '<div class="row2 acts"><button class="btn danger" data-act="cat-wipe-do" data-id="'+id+'">امسح</button>'+
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');break;
+    }
+    case 'cat-wipe-do':{
+      (Store.readAll().ggoals||[]).filter(function(g){return g.catId===id;}).forEach(function(g){Store.remove('ggoals',g.id);});
+      (Store.readAll().aims||[]).filter(function(a){return aimCatOf(a)===(id||'');}).forEach(function(a){Store.remove('aims',a.id);});
+      (Store.readAll().gmonths||[]).filter(function(m){return m.catId===id;}).forEach(function(m){Store.remove('gmonths',m.id);});
+      state.gview={s:'cat',id:id};closeSheet();render();toast('المجال اتفضّى');break;
+    }
     case 'cat-edit': openCatSheet(id);break;
     case 'cat-mode': if(draft){ draft.mode=(t.dataset.v==='img'?'img':'icon'); renderCatSheet(); }break;
     case 'cat-icon': if(draft){draft.icon=t.dataset.v;draft.mode='icon';draft.coverId='';draft.cover='';renderCatSheet();}break;
