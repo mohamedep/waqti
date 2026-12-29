@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-30 00:10';</script>
+<script>var BUILD='2026-12-30 00:35';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1778,8 +1778,6 @@ function openPagesMenu(){
   if(goalsPageDeleted()){
     out+='<div class="drw-row" data-act="goals-restore"><span class="drw-ic">↺</span><span class="drw-l">استرجاع الأهداف</span><span class="drw-sp"></span></div>';
   }else{
-  var aimN=aimActive()?1:0;
-  out+='<div class="drw-row" data-act="open-aim"><span class="drw-ic">🎯</span><span class="drw-l">الهدف</span><span class="drw-n">'+(aimN?'شغال':'')+'</span><span class="drw-sp"></span></div>';
   out+='<div class="drw-row" data-act="open-goals"><span class="drw-ic">'+esc(goalsPageIcon())+'</span><span class="drw-l">'+esc(goalsPageName())+'</span><span class="drw-n">'+(gc||'')+'</span><span class="drw-sp"></span><button class="drw-more" data-act="row-menu" data-kind="goals" aria-label="خيارات">⋮</button></div>';
   }
   ps.forEach(function(pg){
@@ -1879,77 +1877,85 @@ function aimBar(cur,tot,w){
   return '<div style="height:'+(w||8)+'px;background:#ece7dc;border-radius:99px;overflow:hidden;margin-top:5px">'+
     '<div style="height:100%;width:'+pct+'%;background:var(--gold);border-radius:99px"></div></div>';
 }
-function viewAim(){
-  var a=aimActive();
-  var out='<div class="phead">'+SECBTN+'<button class="dots" data-act="aim-back" aria-label="رجوع" style="font-size:20px">‹</button>'+appBrand(true)+
-    (a?'<button class="dots" data-act="aim-menu" data-id="'+a.id+'" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button>':'<span style="width:24px;flex:none"></span>')+'</div>';
+function aimCatOf(a){var c=a.catId;if(c&&Store.get('gcats',c))return c;var f=activeCats()[0];return f?f.id:'';}
+function aimActiveIn(catId){return aimsAll().filter(function(a){return a.status==='active'&&aimCatOf(a)===(catId||'');})[0]||null;}
+function aimBlock(catId){
+  var a=aimActiveIn(catId),anyA=aimActive(),out='';
+  out+='<div class="gtitle" style="margin-top:12px">الهدف</div>';
   if(!a){
-    var past=aimsAll().filter(function(x){return x.status!=='active';});
-    out+='<div class="empty"><div class="ei">🎯</div><div>مفيش هدف شغال</div>'+
-      '<div class="muted" style="font-size:12px;margin-top:4px">هدف واحد بس في المرة — عشان تفضل مركز</div></div>';
-    out+='<button class="btn" data-act="aim-add">أضف هدف</button>';
-    if(past.length){
-      out+='<div class="gtitle" style="margin-top:14px">السجل</div><div class="card">'+past.slice().reverse().map(function(x){
-        return '<div class="srow"><span class="srow-l" style="font-size:13px">'+esc(x.result||'هدف')+
-          '<span class="srow-s">'+(x.status==='done'?'خلص':'اتوقف')+(x.endedAt?' · '+esc(fmtDay(x.endedAt)):'')+
-          ' · '+(Number(x.current)||0)+'/'+(Number(x.target)||0)+'</span></span></div>';
+    if(anyA){
+      var oc=Store.get('gcats',aimCatOf(anyA));
+      out+='<div class="card"><div style="font-size:12.5px;line-height:1.8">فيه هدف شغال في «'+esc(oc?oc.name:'مساحة تانية')+'». هدف واحد بس في المرة.</div>'+
+        '<button class="btn sec" data-act="aim-switch" data-id="'+anyA.id+'" style="margin-top:8px">افتح الهدف الشغال</button></div>';
+    }else{
+      out+='<div class="empty"><div class="ei">🎯</div><div>مفيش هدف شغال</div>'+
+        '<div class="muted" style="font-size:12px;margin-top:4px">هدف واحد بس في المرة — عشان تفضل مركز</div></div>'+
+        '<button class="btn" data-act="aim-add" data-id="'+catId+'">أضف هدف</button>';
+    }
+  }else{
+    a=aimRoll(a);
+    var wk=aimWeek(),step=Number(a.stepPerWeek)||0,done=Number(a.weekDone)||0;
+    if(a.reviewWeek!==wk&&a.prevDone!==undefined){
+      out+='<div class="card" style="background:#fdf7ea;border:1px solid #e9dcc0">'+
+        '<div style="font-weight:800;font-size:13.5px">أسبوع جديد</div>'+
+        '<div class="muted" style="font-size:12px;margin:3px 0 9px">الأسبوع اللي فات: '+(Number(a.prevDone)||0)+' من '+step+' — نكمل إزاي؟</div>'+
+        '<div class="row2"><button class="btn sec" data-act="aim-rev" data-v="keep" data-id="'+a.id+'">كمّل</button>'+
+        '<button class="btn sec" data-act="aim-edit" data-id="'+a.id+'">عدّل</button>'+
+        '<button class="btn sec" data-act="aim-rev" data-v="pause" data-id="'+a.id+'">أوقف</button></div></div>';
+    }
+    if((Number(a.zeroWeeks)||0)>=2&&a.stallWeek!==wk){
+      out+='<div class="card" style="background:#fdecea;border:1px solid #f3cdc7">'+
+        '<div style="font-weight:800;font-size:13.5px">أسبوعين من غير تنفيذ</div>'+
+        '<div class="muted" style="font-size:12px;margin:3px 0 9px">إيه اللي حصل؟</div>'+
+        '<div class="chips">'+[['big','الخطوة كبيرة'],['time','مفيش وقت'],['lost','مبقاش يهمك']].map(function(x){
+          return '<button class="chip" data-act="aim-stall" data-v="'+x[0]+'" data-id="'+a.id+'">'+x[1]+'</button>';
+        }).join('')+'</div></div>';
+    }
+    out+='<div class="card">'+
+      '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="chip" style="background:#e9f6ee;color:#2f855a">شغال</span>'+
+        (a.due?'<span class="chip">ينتهي '+esc(fmtDay(a.due))+'</span>':'')+
+        '<span style="flex:1"></span><button class="dots" data-act="aim-menu" data-id="'+a.id+'" aria-label="خيارات" style="line-height:1">'+DOTS3+'</button></div>'+
+      '<div style="font-size:18px;font-weight:800;margin:9px 0 2px;line-height:1.4">'+esc(a.result||'')+'</div>'+
+      (a.why?'<div class="muted" style="font-size:12px;margin-bottom:10px">'+esc(a.why)+'</div>':'<div style="height:10px"></div>')+
+      '<div style="display:flex;justify-content:space-between;font-size:11.5px" class="muted"><span>تقدم النتيجة</span><span dir="ltr">'+(Number(a.current)||0)+' / '+(Number(a.target)||0)+'</span></div>'+
+      aimBar(Number(a.current)||0,Number(a.target)||1,8)+
+      '<div style="display:flex;justify-content:space-between;font-size:11.5px;margin-top:12px" class="muted"><span>تقدم الأسبوع</span><span dir="ltr">'+done+' / '+step+'</span></div>'+
+      aimBar(done,step||1,8)+
+      '<div class="row2" style="margin-top:12px"><button class="btn" data-act="aim-plus" data-id="'+a.id+'">+1 للخطوة</button>'+
+        '<button class="btn sec" data-act="aim-minus" data-id="'+a.id+'">تراجع</button></div>'+
+      '<button class="btn sec" data-act="aim-cur" data-id="'+a.id+'" style="margin-top:8px">تعديل الرقم الحالي</button>'+
+      '</div>';
+    if(a.stepText||a.firstMove||a.closeCond){
+      out+='<div class="card">'+
+        (a.stepText?'<div class="srow"><span class="srow-l" style="font-size:13px">الخطوة الأسبوعية<span class="srow-s">'+esc(a.stepText)+' · '+step+' في الأسبوع</span></span></div>':'')+
+        (a.firstMove?'<div class="srow"><span class="srow-l" style="font-size:13px">أول حركة<span class="srow-s">'+esc(a.firstMove)+'</span></span>'+
+          '<button class="tbox'+(a.firstDone?' on':'')+'" data-act="aim-first" data-id="'+a.id+'" style="width:24px;height:24px">'+(a.firstDone?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.8l5.2 5.2L20 6.8"/></svg>':'')+'</button></div>':'')+
+        (a.closeCond?'<div class="srow"><span class="srow-l" style="font-size:13px">شرط الإغلاق<span class="srow-s">'+esc(a.closeCond)+'</span></span></div>':'')+
+        '</div>';
+    }
+    var hist=(a.history||[]).slice(-4).reverse();
+    if(hist.length){
+      out+='<div class="gtitle" style="margin-top:14px">آخر الأسابيع</div><div class="card">'+hist.map(function(h){
+        return '<div class="srow"><span class="srow-l" style="font-size:12.5px">أسبوع '+esc(fmtDay(h.week))+
+          '<span class="srow-s"><span dir="ltr">'+(Number(h.done)||0)+' / '+(Number(h.planned)||0)+'</span></span></span>'+
+          '<span style="font-size:12.5px;font-weight:800;color:'+((Number(h.done)||0)>=((Number(h.planned)||0))?'#2f5d4a':'var(--gold-d)')+'">'+
+          ((Number(h.planned)||0)?Math.round((Number(h.done)||0)*100/(Number(h.planned)||1)):0)+'٪</span></div>';
       }).join('')+'</div>';
     }
-    return out;
   }
-  a=aimRoll(a);
-  var wk=aimWeek(),step=Number(a.stepPerWeek)||0,done=Number(a.weekDone)||0;
-  if(a.reviewWeek!==wk&&a.prevDone!==undefined){
-    out+='<div class="card" style="background:#fdf7ea;border:1px solid #e9dcc0">'+
-      '<div style="font-weight:800;font-size:13.5px">أسبوع جديد</div>'+
-      '<div class="muted" style="font-size:12px;margin:3px 0 9px">الأسبوع اللي فات: '+(Number(a.prevDone)||0)+' من '+step+' — نكمل إزاي؟</div>'+
-      '<div class="row2"><button class="btn sec" data-act="aim-rev" data-v="keep" data-id="'+a.id+'">كمّل</button>'+
-      '<button class="btn sec" data-act="aim-edit" data-id="'+a.id+'">عدّل</button>'+
-      '<button class="btn sec" data-act="aim-rev" data-v="pause" data-id="'+a.id+'">أوقف</button></div></div>';
-  }
-  if((Number(a.zeroWeeks)||0)>=2&&a.stallWeek!==wk){
-    out+='<div class="card" style="background:#fdecea;border:1px solid #f3cdc7">'+
-      '<div style="font-weight:800;font-size:13.5px">أسبوعين من غير تنفيذ</div>'+
-      '<div class="muted" style="font-size:12px;margin:3px 0 9px">إيه اللي حصل؟</div>'+
-      '<div class="chips">'+[['big','الخطوة كبيرة'],['time','مفيش وقت'],['lost','مبقاش يهمك']].map(function(x){
-        return '<button class="chip" data-act="aim-stall" data-v="'+x[0]+'" data-id="'+a.id+'">'+x[1]+'</button>';
-      }).join('')+'</div></div>';
-  }
-  out+='<div class="card">'+
-    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="chip" style="background:#e9f6ee;color:#2f855a">شغال</span>'+
-      (a.due?'<span class="chip">ينتهي '+esc(fmtDay(a.due))+'</span>':'')+'</div>'+
-    '<div style="font-size:18px;font-weight:800;margin:9px 0 2px;line-height:1.4">'+esc(a.result||'')+'</div>'+
-    (a.why?'<div class="muted" style="font-size:12px;margin-bottom:10px">'+esc(a.why)+'</div>':'<div style="height:10px"></div>')+
-    '<div style="display:flex;justify-content:space-between;font-size:11.5px" class="muted"><span>تقدم النتيجة</span><span dir="ltr">'+(Number(a.current)||0)+' / '+(Number(a.target)||0)+'</span></div>'+
-    aimBar(Number(a.current)||0,Number(a.target)||1,8)+
-    '<div style="display:flex;justify-content:space-between;font-size:11.5px;margin-top:12px" class="muted"><span>تقدم الأسبوع</span><span dir="ltr">'+done+' / '+step+'</span></div>'+
-    aimBar(done,step||1,8)+
-    '<div class="row2" style="margin-top:12px"><button class="btn" data-act="aim-plus" data-id="'+a.id+'">+1 للخطوة</button>'+
-      '<button class="btn sec" data-act="aim-minus" data-id="'+a.id+'">تراجع</button></div>'+
-    '<button class="btn sec" data-act="aim-cur" data-id="'+a.id+'" style="margin-top:8px">تعديل الرقم الحالي</button>'+
-    '</div>';
-  if(a.stepText||a.firstMove||a.closeCond){
-    out+='<div class="card">'+
-      (a.stepText?'<div class="srow"><span class="srow-l" style="font-size:13px">الخطوة الأسبوعية<span class="srow-s">'+esc(a.stepText)+' · '+step+' في الأسبوع</span></span></div>':'')+
-      (a.firstMove?'<div class="srow"><span class="srow-l" style="font-size:13px">أول حركة<span class="srow-s">'+esc(a.firstMove)+'</span></span>'+
-        '<button class="tbox'+(a.firstDone?' on':'')+'" data-act="aim-first" data-id="'+a.id+'" style="width:24px;height:24px">'+(a.firstDone?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.8l5.2 5.2L20 6.8"/></svg>':'')+'</button></div>':'')+
-      (a.closeCond?'<div class="srow"><span class="srow-l" style="font-size:13px">شرط الإغلاق<span class="srow-s">'+esc(a.closeCond)+'</span></span></div>':'')+
-      '</div>';
-  }
-  var hist=(a.history||[]).slice(-4).reverse();
-  if(hist.length){
-    out+='<div class="gtitle" style="margin-top:14px">آخر الأسابيع</div><div class="card">'+hist.map(function(h){
-      return '<div class="srow"><span class="srow-l" style="font-size:12.5px">أسبوع '+esc(fmtDay(h.week))+
-        '<span class="srow-s"><span dir="ltr">'+(Number(h.done)||0)+' / '+(Number(h.planned)||0)+'</span></span></span>'+
-        '<span style="font-size:12.5px;font-weight:800;color:'+((Number(h.done)||0)>=((Number(h.planned)||0))?'#2f5d4a':'var(--gold-d)')+'">'+
-        ((Number(h.planned)||0)?Math.round((Number(h.done)||0)*100/(Number(h.planned)||1)):0)+'٪</span></div>';
+  var past=aimsAll().filter(function(x){return x.status!=='active'&&aimCatOf(x)===(catId||'');});
+  if(past.length){
+    out+='<div class="gtitle" style="margin-top:14px">السجل</div><div class="card">'+past.slice().reverse().map(function(x){
+      return '<div class="srow"><span class="srow-l" style="font-size:13px">'+esc(x.result||'هدف')+
+        '<span class="srow-s">'+(x.status==='done'?'خلص':'اتوقف')+(x.endedAt?' · '+esc(fmtDay(x.endedAt)):'')+
+        ' · <span dir="ltr">'+(Number(x.current)||0)+'/'+(Number(x.target)||0)+'</span></span></span></div>';
     }).join('')+'</div>';
   }
   return out;
 }
-function aimSheet(id){
+function aimSheet(id,catId){
   var a=id?Store.get('aims',id):null;
-  draft=a?JSON.parse(JSON.stringify(a)):{id:null,result:'',target:0,current:0,due:'',why:'',stepText:'',stepPerWeek:1,firstMove:'',firstDone:false,closeCond:''};
+  draft=a?JSON.parse(JSON.stringify(a)):{id:null,catId:catId||'',result:'',target:0,current:0,due:'',why:'',stepText:'',stepPerWeek:1,firstMove:'',firstDone:false,closeCond:''};
   renderAimSheet();
 }
 function renderAimSheet(){
@@ -2021,6 +2027,7 @@ function viewGoalCat(id){
   out+='<div class="card" style="padding:0;overflow:hidden">'+catCover(c)+
     '<div style="padding:10px 12px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">'+esc(c.name)+'</b><span class="chip">'+catProg(id)+'٪</span></div>'+
     '<div class="hint" style="margin-top:4px">'+all.length+' هدف · '+all.filter(function(g){return g.status==='done';}).length+' اتحقق</div></div></div>';
+  out+=aimBlock(id);
   out+='<div class="gtitle" style="margin-top:12px">هدف الشهر</div>';
   if(mg){
     out+='<div class="card"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">'+esc(mg.title)+'</b><span class="chip">'+goalProg(mg)+'٪</span></div>'+goalBar(mg)+'</div>';
@@ -3797,7 +3804,7 @@ function renderTabs(){
 }
 function render(keepScroll){
   var y=window.scrollY||0;
-  var html=state.tab==='prayers'?viewPrayers():state.tab==='habits'?viewHabits():state.tab==='inbox'?viewInbox():state.tab==='aim'?viewAim():state.tab==='goals'?viewGoals():state.tab==='page'?viewPage(state.pageId):state.tab==='settings'?viewSettings():viewReports();
+  var html=state.tab==='prayers'?viewPrayers():state.tab==='habits'?viewHabits():state.tab==='inbox'?viewInbox():state.tab==='goals'?viewGoals():state.tab==='page'?viewPage(state.pageId):state.tab==='settings'?viewSettings():viewReports();
   el('view').innerHTML=html;
   renderTabs();
   if(keepScroll===true)window.scrollTo(0,y);else window.scrollTo(0,0);
@@ -4600,9 +4607,8 @@ document.addEventListener('click',function(e){
     case 'ts-sections': openSectionsPanel('sheet');break;
     case 'open-sections': openSectionsPanel('list');break;
     case 'open-goals': navPush();state.tab='goals';state.gview={s:'home'};closeSheet();render();break;
-    case 'open-aim': navPush();state.tab='aim';closeSheet();render();break;
-    case 'aim-back': state.tab='prayers';render();break;
-    case 'aim-add': aimSheet(null);break;
+    case 'aim-switch':{var sa=Store.get('aims',id);if(sa){state.tab='goals';state.gview={s:'cat',id:aimCatOf(sa)};render();}break;}
+    case 'aim-add': aimSheet(null,t.dataset.id);break;
     case 'aim-edit': aimSheet(id);break;
     case 'aim-save':{
       if(!draft)break;
@@ -4615,7 +4621,7 @@ document.addEventListener('click',function(e){
       if(draft.id){Store.update('aims',draft.id,rec);}
       else{
         if(aimActive()){toast('فيه هدف شغال بالفعل');break;}
-        rec.id='am'+uid();rec.status='active';rec.weekKey=aimWeek();rec.weekDone=0;rec.history=[];
+        rec.catId=draft.catId||'';rec.id='am'+uid();rec.status='active';rec.weekKey=aimWeek();rec.weekDone=0;rec.history=[];
         rec.createdAt=todayKey();rec.zeroWeeks=0;rec.prevDone=undefined;
         Store.add('aims',rec);
       }
