@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-29 22:40';</script>
+<script>var BUILD='2026-12-29 22:50';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1321,6 +1321,11 @@ function habitsSection(){
   });
   if(!any)return '';
   return sectHead('habits','العادات')+'<div class="card">'+body+'</div>';
+}
+function repBar(done,tot,w){
+  var pct=tot?Math.round(done*100/tot):0;
+  return '<div style="height:'+(w||8)+'px;background:#ece7dc;border-radius:99px;overflow:hidden">'+
+    '<div style="height:100%;width:'+pct+'%;background:var(--gold);border-radius:99px"></div></div>';
 }
 /* ===== المهام: نسبة إنجاز حقيقية + أقسام + متأخر + مرحّل + مقارنة ===== */
 function periodStats(r){
