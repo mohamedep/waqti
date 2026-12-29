@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-29 23:55';</script>
+<script>var BUILD='2026-12-30 00:10';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1920,9 +1920,9 @@ function viewAim(){
       (a.due?'<span class="chip">ينتهي '+esc(fmtDay(a.due))+'</span>':'')+'</div>'+
     '<div style="font-size:18px;font-weight:800;margin:9px 0 2px;line-height:1.4">'+esc(a.result||'')+'</div>'+
     (a.why?'<div class="muted" style="font-size:12px;margin-bottom:10px">'+esc(a.why)+'</div>':'<div style="height:10px"></div>')+
-    '<div style="display:flex;justify-content:space-between;font-size:11.5px" class="muted"><span>تقدم النتيجة</span><span>'+(Number(a.current)||0)+' / '+(Number(a.target)||0)+'</span></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:11.5px" class="muted"><span>تقدم النتيجة</span><span dir="ltr">'+(Number(a.current)||0)+' / '+(Number(a.target)||0)+'</span></div>'+
     aimBar(Number(a.current)||0,Number(a.target)||1,8)+
-    '<div style="display:flex;justify-content:space-between;font-size:11.5px;margin-top:12px" class="muted"><span>تقدم الأسبوع</span><span>'+done+' / '+step+'</span></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:11.5px;margin-top:12px" class="muted"><span>تقدم الأسبوع</span><span dir="ltr">'+done+' / '+step+'</span></div>'+
     aimBar(done,step||1,8)+
     '<div class="row2" style="margin-top:12px"><button class="btn" data-act="aim-plus" data-id="'+a.id+'">+1 للخطوة</button>'+
       '<button class="btn sec" data-act="aim-minus" data-id="'+a.id+'">تراجع</button></div>'+
@@ -1940,7 +1940,7 @@ function viewAim(){
   if(hist.length){
     out+='<div class="gtitle" style="margin-top:14px">آخر الأسابيع</div><div class="card">'+hist.map(function(h){
       return '<div class="srow"><span class="srow-l" style="font-size:12.5px">أسبوع '+esc(fmtDay(h.week))+
-        '<span class="srow-s">'+(Number(h.done)||0)+' من '+(Number(h.planned)||0)+'</span></span>'+
+        '<span class="srow-s"><span dir="ltr">'+(Number(h.done)||0)+' / '+(Number(h.planned)||0)+'</span></span></span>'+
         '<span style="font-size:12.5px;font-weight:800;color:'+((Number(h.done)||0)>=((Number(h.planned)||0))?'#2f5d4a':'var(--gold-d)')+'">'+
         ((Number(h.planned)||0)?Math.round((Number(h.done)||0)*100/(Number(h.planned)||1)):0)+'٪</span></div>';
     }).join('')+'</div>';
