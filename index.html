@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-29 20:25';</script>
+<script>var BUILD='2026-12-29 20:40';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#14243b">
@@ -1222,12 +1222,12 @@ function monthPrayerSummary(r){
 }
 /* شريط أيام الشهر لبند واحد: fn(k) → {on:هل البند من يومه, done:اتعمل, part:جزء} */
 function monthStripRow(days,name,fn){
-  var act=0,hit=0,cells='';
+  var act=0,hit=0,cells='',gap=days.length>35?1:2,rad=days.length>35?2:3;
   days.forEach(function(k){
     var v=fn(k)||{};
     var bg='#f2eee5';
     if(v.on)bg=v.done?'var(--gold)':(v.part?'#e7d4a4':'#ece7dc');
-    cells+='<div style="flex:1;height:15px;border-radius:3px;background:'+bg+'"></div>';
+    cells+='<div style="flex:1;height:15px;border-radius:'+rad+'px;background:'+bg+'"></div>';
     if(v.on){act++;if(v.done)hit++;}
   });
   if(!act)return '';
@@ -1238,7 +1238,7 @@ function monthStripRow(days,name,fn){
       '<span style="flex:1;font-size:13px;font-weight:700">'+esc(name)+'</span>'+
       '<span style="font-size:12px;font-weight:800;color:'+col+'">'+hit+'/'+act+' · '+pct+'٪</span>'+
     '</div>'+
-    '<div style="display:flex;gap:2px;margin-top:5px">'+cells+'</div></div>';
+    '<div style="display:flex;gap:'+gap+'px;margin-top:5px">'+cells+'</div></div>';
 }
 function monthStripLegend(){
   return '<div class="legend" style="margin:-2px 4px 10px"><span><i class="dot" style="background:var(--gold)"></i>اتعمل</span>'+
@@ -1530,12 +1530,9 @@ function viewReports(){
     '<span><i class="dot" style="background:var(--s1)"></i>1</span>'+
     '<span><i class="dot" style="background:var(--s0)"></i>0</span>'+
     '<span><i class="dot" style="background:#ede9e0"></i>مش مسجل</span></div>';
-  if(isMon){
-    var gcard=monthGroupsCard(r),hcard=monthHabitsCard(r);
-    out+=gcard+hcard;
-    if(gcard||hcard)out+=monthStripLegend();
-    out+=monthTasksCard(r);
-  }
+  var gcard=monthGroupsCard(r),hcard=monthHabitsCard(r);
+  if(gcard||hcard){out+=gcard+hcard;out+=monthStripLegend();}
+  if(isMon)out+=monthTasksCard(r);
   out+=taskChartCard();
   if(!isMon)out+=monthCard();
   out+=goalsCard();
