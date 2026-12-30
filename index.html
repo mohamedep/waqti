@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-30 11:25';</script>
+<script>var BUILD='2026-12-31 00:20';</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
 <meta name="theme-color" content="#14243b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="فيمَ أفنيت؟">
@@ -366,6 +367,46 @@ textarea.inp{min-height:76px;resize:vertical}
 body.has-upd #app{padding-top:56px}
 body.has-upd .toast{top:62px}
 .toast.on{opacity:1;transform:none}
+
+/* ===== نسخة الويب: شاشات كبيرة (1024px+) — طبقة إضافية، الموبايل زي ما هو ===== */
+@media (min-width:1024px){
+  body{padding-inline-start:248px;font-size:15.5px}
+  body{-webkit-user-select:text;user-select:text}
+  button,.tabs{-webkit-user-select:none;user-select:none}
+  #app{max-width:1180px;padding:26px 32px 56px}
+  /* القايمة الجانبية بدل شريط التابات اللي تحت */
+  .tabs{top:0;bottom:0;inset-inline-start:0;inset-inline-end:auto;width:248px;max-width:none;margin:0;flex-direction:column;align-items:stretch;gap:6px;padding:26px 16px;border-top:0;box-shadow:-2px 0 18px rgba(20,36,59,.14)}
+  .tabs::before{content:"فيمَ أفنيت؟";display:block;color:#f4f1ea;font-size:21px;font-weight:800;padding:2px 12px 20px}
+  .tabs::after{content:"اختصارات: 1 – 5 للتنقل بين الأقسام";display:block;margin-top:auto;color:rgba(255,255,255,.45);font-size:11px;padding:12px}
+  .tab{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;padding:11px 12px;border-radius:14px;text-align:right;transition:background .15s}
+  .tab:hover{background:rgba(255,255,255,.08)}
+  .tab.on{background:rgba(198,161,91,.16)}
+  .tab .ico{width:36px;height:36px;flex:none}
+  /* داشبورد: الكروت في عمودين */
+  #view,.ptab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  #view>* ,.ptab>*{min-width:0}
+  #view>.phead,#view>.strip,#view>.quote,#view>.alerts,#view>.sechead,#view>.ghead2,#view>.donehead,#view>.empty,#view>.chips,#view>.fchips,#view>.addbox,#view>.appname,#view>.ptab,
+  .ptab>.phead,.ptab>.strip,.ptab>.quote,.ptab>.alerts,.ptab>.addbox,.ptab>.sechead{grid-column:1/-1}
+  .card,.quote,.alerts,.addbox{margin-bottom:0}
+  .icard,.gcard{margin-bottom:0;height:100%}
+  .phead{margin:-26px -32px 2px;padding:16px 32px;border-radius:0 0 18px 18px}
+  .strip{gap:8px;margin-bottom:0}
+  .day{padding:10px 2px}
+  /* النوافذ المنبثقة في النص وبعرض مناسب */
+  .backdrop{align-items:center;padding:28px}
+  .sheet{max-width:640px;border-radius:22px;max-height:90%}
+  .backdrop.side .sheet,.backdrop.right .sheet{width:440px;max-width:440px;border-radius:0}
+  .selbar{bottom:24px;max-width:760px;border-radius:16px}
+  .fab{bottom:30px;left:30px;width:54px;height:54px}
+  .updbar{max-width:none;inset-inline-start:248px}
+  .w-inner{max-width:620px}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .card,.icard,.gcard,.day,.sbtn,.chk{transition:box-shadow .15s,border-color .15s}
+  .icard:hover,.gcard:hover{box-shadow:0 3px 12px rgba(20,36,59,.10)}
+}
+@media (min-width:1024px) and (max-width:1240px){
+  #app{padding:22px 22px 48px}.phead{margin:-22px -22px 2px;padding:14px 22px}
+}
 </style>
 </head>
 <body>
@@ -5471,11 +5512,27 @@ setTimeout(function(){try{if(tokGet())syncPull(true);}catch(e){}},2500);
   function inField(t){
     return !!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'));
   }
-  document.addEventListener('dblclick',function(e){ if(!inField(e.target)) e.preventDefault(); },{passive:false});
-  document.addEventListener('gesturestart',function(e){ e.preventDefault(); },{passive:false});
-  document.addEventListener('gesturechange',function(e){ e.preventDefault(); },{passive:false});
-  document.addEventListener('contextmenu',function(e){ if(!inField(e.target)) e.preventDefault(); },{passive:false});
-  document.addEventListener('selectstart',function(e){ if(!inField(e.target)) e.preventDefault(); },{passive:false});
+  function desktop(){ return !!(window.matchMedia&&window.matchMedia('(min-width:1024px)').matches); }
+  document.addEventListener('dblclick',function(e){ if(!desktop()&&!inField(e.target)) e.preventDefault(); },{passive:false});
+  document.addEventListener('contextmenu',function(e){ if(!desktop()&&!inField(e.target)) e.preventDefault(); },{passive:false});
+  document.addEventListener('selectstart',function(e){ if(!desktop()&&!inField(e.target)) e.preventDefault(); },{passive:false});
+})();
+</script>
+<script>
+/* نسخة الويب: اختصارات كيبورد 1-5 للتنقل بين الأقسام (شاشات كبيرة بس) */
+(function(){
+  document.addEventListener('keydown',function(e){
+    if(e.metaKey||e.ctrlKey||e.altKey)return;
+    if(!window.matchMedia||!window.matchMedia('(min-width:1024px)').matches)return;
+    var t=e.target;
+    if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable="true"]'))return;
+    if(document.querySelector('.backdrop'))return;
+    var n=parseInt(e.key,10);
+    if(n>=1&&n<=5){
+      var tabs=document.querySelectorAll('#tabs .tab');
+      if(tabs[n-1])tabs[n-1].click();
+    }
+  });
 })();
 </script>
 </body>
