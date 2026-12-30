@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 00:20';</script>
+<script>var BUILD='2026-12-31 01:20';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -423,9 +423,9 @@ body.has-upd .toast{top:62px}
 <script>try{if(sessionStorage.getItem('waqti.welcomed')){document.getElementById('welcome').style.display='none';}}catch(e){}</script>
 <div id="upd" class="updbar" hidden><span>في تحديث جديد</span><button id="updBtn" type="button">تحديث</button></div>
 <div id="app"><main id="view"></main></div>
-<nav class="tabs" id="tabs"></nav>
+<nav class="tabs" id="tabs" aria-label="أقسام التطبيق"></nav>
 <div id="sheet-root"></div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){
 'use strict';
@@ -478,17 +478,30 @@ var Store=(function(){
   var EMPTY={sections:[],tasks:[],habits:[],days:[],logs:[],quotes:[],groups:[],gitems:[],notes:[],settings:[],sleep:[],goals:[],hidden:[],subs:[],gcats:[],ggoals:[],gmonths:[],gpages:[],aims:[]};
   var data=load();
   function load(){
-    try{
-      var raw=localStorage.getItem(KEY);
-      if(raw){var p=JSON.parse(raw);var out={};for(var c in EMPTY){out[c]=Array.isArray(p[c])?p[c]:[];}
+    var raw=null;
+    try{raw=localStorage.getItem(KEY);}catch(e){}
+    if(raw){
+      var p=null;
+      try{p=JSON.parse(raw);}catch(e){}
+      if(!p||typeof p!=='object'||Array.isArray(p)){
+        /* بيانات محلية مش مقروءة: نحتفظ بنسخة منها زي ما هي قبل ما
+           أي حفظ جديد يكتب فوقها، عشان تفضل قابلة للاسترجاع يدويًا.
+           بنحتفظ بأول نسخة تالفة بس، ومبنلمسش waqti.v1 نفسه هنا. */
+        try{if(!localStorage.getItem('waqti.v1.corrupt'))localStorage.setItem('waqti.v1.corrupt',raw);}catch(e){}
+        try{console.warn('waqti: local data was unreadable; a copy was kept under waqti.v1.corrupt');}catch(e){}
+        return JSON.parse(JSON.stringify(EMPTY));
+      }
+      try{
+        var out={};for(var c in EMPTY){out[c]=Array.isArray(p[c])?p[c]:[];}
         /* نوم قديم متسجل بأوقات → يتحول لمدة عشان مفيش بيانات تضيع */
         (out.sleep||[]).forEach(function(s){
           if(!s)return;
           var hasM=!(s.mins===undefined||s.mins===null||s.mins===''||isNaN(parseInt(s.mins,10)));
           if(!hasM&&s.bed&&s.wake){var mm=sleepDur(s);if(mm>0)s.mins=mm;}
         });
-        return out;}
-    }catch(e){}
+        return out;
+      }catch(e){}
+    }
     return JSON.parse(JSON.stringify(EMPTY));
   }
   function sig(d){
@@ -499,7 +512,10 @@ var Store=(function(){
   function persist(){
     var prev=null;
     try{prev=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
-    try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){toast('التخزين مش متاح على المتصفح ده');}
+    try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){
+      var quota=e&&(e.name==='QuotaExceededError'||e.code===22||e.code===1014);
+      toast(quota?'مساحة التخزين مليانة — اعمل نسخة احتياطية وفضّي مساحة':'التخزين مش متاح على المتصفح ده');
+    }
     /* وقت آخر تغيير حقيقي بس: فتح التطبيق أو ترتيب الأعمدة مش تغيير */
     if(!prev||sig(prev)!==sig(data)){
       try{localStorage.setItem('waqti.upd',String(Date.now()));}catch(e){}
@@ -737,15 +753,15 @@ function customBlock(k){
     out+='<div class="card"><div class="ghead"><span class="gname">'+esc(g.name)+'</span>'+
       '<span class="gcnt">'+(items.length?done+' من '+items.length:'')+'</span>'+
       '<button class="gadd" data-act="group-add-item" data-id="'+g.id+'" aria-label="عنصر جديد">+</button>'+
-      '<button class="dots" data-act="group-menu" data-id="'+g.id+'">⋮</button></div>';
+      '<button class="dots" data-act="group-menu" data-id="'+g.id+'" aria-label="خيارات القسم">⋮</button></div>';
     if(!items.length){
       out+='<div class="muted" style="font-size:12px">لسه مفيش عناصر — دوس + وتضيف</div>';
     }else{
       out+=items.map(function(it){
         var cnt=logCount(k,it.id),gl=itemGoal(it),on=cnt>=gl;
-        return '<div class="gitem"><button class="chk'+(on?' on':'')+'" data-act="check-item" data-id="'+it.id+'">'+(on?'✓':'')+'</button>'+
+        return '<div class="gitem"><button class="chk'+(on?' on':'')+'" data-act="check-item" data-id="'+it.id+'" aria-label="علّم على العنصر" aria-pressed="'+(on?'true':'false')+'">'+(on?'✓':'')+'</button>'+
           '<div class="gmain"><span class="giname">'+esc(it.name)+(gl>1?' <span class="muted" style="font-size:11px">'+cnt+'/'+gl+'</span>':'')+'</span>'+(it.desc?'<div class="gdesc">'+esc(it.desc)+'</div>':'')+'</div>'+
-          '<button class="dots" data-act="item-menu" data-id="'+it.id+'">⋮</button></div>';
+          '<button class="dots" data-act="item-menu" data-id="'+it.id+'" aria-label="خيارات العنصر">⋮</button></div>';
       }).join('');
     }
     out+='</div>';
@@ -907,8 +923,8 @@ function habitRow(h,k){
   if(rw!==null)sub+=' · التزام '+rw+'٪ أسبوع · '+(rm===null?0:rm)+'٪ شهر';
   return '<div class="hrow"><div class="hicon">'+esc(h.icon||'✓')+'</div>'+
     '<div class="hmain"><div class="hname">'+esc(h.name)+'</div>'+(h.desc?'<div class="hdesc">'+esc(h.desc)+'</div>':'')+'<div class="hsub">'+esc(sub)+'</div></div>'+
-    '<button class="chk'+(done?' on':'')+'" data-act="check-habit" data-id="'+h.id+'">'+(done?'✓':'')+'</button>'+
-    '<button class="dots" data-act="habit-menu" data-id="'+h.id+'">⋮</button></div>';
+    '<button class="chk'+(done?' on':'')+'" data-act="check-habit" data-id="'+h.id+'" aria-label="علّم على العادة" aria-pressed="'+(done?'true':'false')+'">'+(done?'✓':'')+'</button>'+
+    '<button class="dots" data-act="habit-menu" data-id="'+h.id+'" aria-label="خيارات العادة">⋮</button></div>';
 }
 
 function viewHabits(){
@@ -916,7 +932,7 @@ function viewHabits(){
   var list=Store.readAll().habits.filter(function(h){return habitActive(h,d);});
   var secs=Store.readAll().sections;
   var out='<div class="phead">'+SECBTN+appBrand(true)+
-    '<button class="plus" data-act="add-habit">+</button>'+
+    '<button class="plus" data-act="add-habit" aria-label="عادة جديدة">+</button>'+
     '<button class="dots" data-act="habits-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>'+dayStrip();
   var ow=overallRate(7),om=overallRate(30);
   if(ow!==null){
@@ -974,7 +990,7 @@ function taskCard(t){
     '<div class="imain"><div class="ittl'+((dn0||t.wontDo)?' done':'')+'">'+esc(t.text)+'</div>'+
       (t.desc?'<div class="idesc">'+esc(t.desc)+'</div>':'')+
       (chips?'<div class="chips">'+chips+'</div>':'')+'</div>'+
-    '<button class="dots" data-act="task-menu" data-id="'+t.id+'">⋮</button></div>';
+    '<button class="dots" data-act="task-menu" data-id="'+t.id+'" aria-label="خيارات المهمة">⋮</button></div>';
 }
 function sortTasks(list){
   return list.slice().sort(function(a,b){
@@ -1071,7 +1087,7 @@ function viewInbox(){
     '<button class="dots" data-act="inbox-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   if((state.pendingTags||[]).length){
     out+='<div class="chips" style="margin:2px 0 8px">'+state.pendingTags.map(function(tg){
-      return '<span class="chip tag">#'+esc(tg)+' <button data-act="tag-unpick" data-v="'+esc(tg)+'" style="font-weight:700">✕</button></span>';
+      return '<span class="chip tag">#'+esc(tg)+' <button data-act="tag-unpick" data-v="'+esc(tg)+'" style="font-weight:700" aria-label="شيل الوسم">✕</button></span>';
     }).join('')+'</div>';
   }
   out+=inboxDayStrip();
@@ -1105,7 +1121,7 @@ function viewInbox(){
     if(state.notesOpen){
       out+=notes.slice().reverse().map(function(n){
         return '<div class="icard"><div class="imain"><div class="idesc" style="color:var(--ink);font-size:13px;white-space:pre-wrap">'+esc(n.text)+'</div></div>'+
-          '<button class="dots" data-act="del-note" data-id="'+n.id+'">✕</button></div>';
+          '<button class="dots" data-act="del-note" data-id="'+n.id+'" aria-label="امسح الملاحظة">✕</button></div>';
       }).join('');
     }
   }
@@ -1755,9 +1771,9 @@ function blkAddBar(gid){
 }
 function blkBar(gid,i,n){
   return '<div class="blk-bar"><span class="blk-t"></span>'+
-    '<button data-act="blk-up" data-gid="'+gid+'" data-i="'+i+'"'+(i===0?' style="opacity:.25"':'')+'>↑</button>'+
-    '<button data-act="blk-down" data-gid="'+gid+'" data-i="'+i+'"'+(i===n-1?' style="opacity:.25"':'')+'>↓</button>'+
-    '<button data-act="blk-del" data-gid="'+gid+'" data-i="'+i+'">✕</button></div>';
+    '<button data-act="blk-up" data-gid="'+gid+'" data-i="'+i+'" aria-label="حرّك لفوق"'+(i===0?' style="opacity:.25"':'')+'>↑</button>'+
+    '<button data-act="blk-down" data-gid="'+gid+'" data-i="'+i+'" aria-label="حرّك لتحت"'+(i===n-1?' style="opacity:.25"':'')+'>↓</button>'+
+    '<button data-act="blk-del" data-gid="'+gid+'" data-i="'+i+'" aria-label="امسح الجزء">✕</button></div>';
 }
 function blkHtml(gid,b,i,n){
   var out='<div class="blk">'+blkBar(gid,i,n);
@@ -1774,7 +1790,7 @@ function blkHtml(gid,b,i,n){
   }
   else if(b.type==='check'){
     out+=(b.items||[]).map(function(it,ii){
-      return '<div class="blkchk"><button class="b'+(it.done?' on':'')+'" data-act="blk-check" data-gid="'+gid+'" data-i="'+i+'" data-ii="'+ii+'">'+(it.done?'✓':'')+'</button>'+
+      return '<div class="blkchk"><button class="b'+(it.done?' on':'')+'" data-act="blk-check" data-gid="'+gid+'" data-i="'+i+'" data-ii="'+ii+'" aria-label="علّم على البند" aria-pressed="'+(it.done?'true':'false')+'">'+(it.done?'✓':'')+'</button>'+
         '<span style="flex:1;'+(it.done?'text-decoration:line-through;color:var(--card-muted)':'')+'">'+esc(it.t)+'</span></div>';
     }).join('');
     out+='<div class="row2" style="margin-top:6px"><input class="inp" id="bi_'+gid+'_'+i+'" placeholder="عنصر جديد" style="flex:1">'+
@@ -2105,7 +2121,7 @@ function renderCatSheet(){
             return '<button class="colsw'+(d.color===cl?' on':'')+'" data-act="cat-color" data-v="'+cl+'" aria-label="'+cl+'" style="background:'+cl+';height:34px"></button>';
           }).join('')+'</div></div>'
       : '<div class="field"><label>صورة الغلاف</label>'+
-          (src?'<div class="gimgs"><span class="gimg"><img src="'+esc(src)+'" alt=""><button data-act="cat-cover-del">✕</button></span></div>':'')+
+          (src?'<div class="gimgs"><span class="gimg"><img src="'+esc(src)+'" alt=""><button data-act="cat-cover-del" aria-label="شيل صورة الغلاف">✕</button></span></div>':'')+
           '<label class="editbtn" style="display:inline-block;margin-top:6px">'+(src?'تغيير الصورة':'اختار صورة')+
           '<input type="file" accept="image/*" id="gcover" style="display:none"></label></div>')+
     '<div class="row2 acts" style="margin-top:12px"><button class="btn" data-act="cat-save">حفظ</button>'+
@@ -2289,27 +2305,40 @@ function syncHasData(d){
   return n>0;
 }
 function syncPayload(){return {app:'waqti',v:1,at:localAt()||Date.now(),data:Store.readAll()};}
+/* مهلة لطلبات Drive: لو الشبكة علّقت، المزامنة تقف برسالة بدل ما
+   تفضل syncState.busy مقفولة لحد ما الصفحة تتقفل وتتفتح. */
+function driveFetch(url,opts){
+  opts=opts||{};
+  if(typeof AbortController==='undefined')return fetch(url,opts);
+  var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort();},20000);
+  opts.signal=ctl.signal;
+  return fetch(url,opts).then(function(r){clearTimeout(timer);return r;},function(e){
+    clearTimeout(timer);
+    if(e&&e.name==='AbortError')throw new Error('drive timeout');
+    throw e;
+  });
+}
 function driveFind(tok){
   var q=encodeURIComponent("name='"+SYNC_FILE+"'");
-  return fetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q='+q+'&fields=files(id,modifiedTime)',{headers:{Authorization:'Bearer '+tok}})
+  return driveFetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q='+q+'&fields=files(id,modifiedTime)',{headers:{Authorization:'Bearer '+tok}})
     .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.json();})
     .then(function(d){return (d.files&&d.files[0])||null;});
 }
 function driveGet(tok,id){
-  return fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:{Authorization:'Bearer '+tok}})
+  return driveFetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{headers:{Authorization:'Bearer '+tok}})
     .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.text();})
     .then(function(t){return JSON.parse(t);});
 }
 function drivePut(tok,id,payload){
   var body=JSON.stringify(payload);
   if(id){
-    return fetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{Authorization:'Bearer '+tok,'content-type':'application/json'},body:body})
+    return driveFetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{Authorization:'Bearer '+tok,'content-type':'application/json'},body:body})
       .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.json();});
   }
   var b='waqti'+Date.now();
   var meta=JSON.stringify({name:SYNC_FILE,parents:['appDataFolder']});
   var multipart='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
-  return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{Authorization:'Bearer '+tok,'content-type':'multipart/related; boundary='+b},body:multipart})
+  return driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{Authorization:'Bearer '+tok,'content-type':'multipart/related; boundary='+b},body:multipart})
     .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.json();});
 }
 function keepAcct(next){
@@ -2428,7 +2457,7 @@ function recList(){
   openSheet('<div class="sheet-title">استرجاع نسخة من السحابة</div><div class="hint">بندوّر على نسخ الملف القديمة…</div>');
   driveFind(tok).then(function(f){
     if(!f)throw new Error('مفيش ملف مزامنة على السحابة');
-    return fetch('https://www.googleapis.com/drive/v3/files/'+f.id+'/revisions?fields=revisions(id,modifiedTime,size)&pageSize=200',{headers:{Authorization:'Bearer '+tok}})
+    return driveFetch('https://www.googleapis.com/drive/v3/files/'+f.id+'/revisions?fields=revisions(id,modifiedTime,size)&pageSize=200',{headers:{Authorization:'Bearer '+tok}})
       .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.json();});
   }).then(function(d){
     var revs=(d&&d.revisions||[]).slice().reverse();
@@ -2450,7 +2479,7 @@ function recPick(revId){
   openSheet('<div class="sheet-title">بنقرا النسخة…</div>');
   driveFind(tok).then(function(f){
     if(!f)throw new Error('مفيش ملف مزامنة');
-    return fetch('https://www.googleapis.com/drive/v3/files/'+f.id+'/revisions/'+encodeURIComponent(revId)+'?alt=media',{headers:{Authorization:'Bearer '+tok}})
+    return driveFetch('https://www.googleapis.com/drive/v3/files/'+f.id+'/revisions/'+encodeURIComponent(revId)+'?alt=media',{headers:{Authorization:'Bearer '+tok}})
       .then(function(r){if(!r.ok)throw new Error('drive '+r.status);return r.text();});
   }).then(function(txt){
     var obj=JSON.parse(txt);
@@ -2731,7 +2760,7 @@ function viewSettings(){
       out+='<div class="srow"><span class="srow-l">'+esc(g.name)+
         '<span class="srow-s">'+itemsTxt(n)+'</span></span>'+
         '<button class="editbtn" data-act="edit-group" data-id="'+g.id+'">تعديل</button>'+
-        '<button class="dots" data-act="group-menu" data-id="'+g.id+'">⋮</button></div>';
+        '<button class="dots" data-act="group-menu" data-id="'+g.id+'" aria-label="خيارات القسم">⋮</button></div>';
     });
   }
   out+='</div>';
@@ -3191,7 +3220,7 @@ function renderTaskDate(){
   var remRow='<button class="opt" data-act="ts-open" data-k="rem"><span style="flex:1">تذكير</span><span class="muted" style="font-size:12px">'+(rems.length?esc(rems.join('، ')):'لا شيء')+'</span></button>'+
     (op==='rem'?'<div class="field" style="margin-top:-2px">'+
       '<div class="chips" style="margin-top:0">'+(rems.length?rems.map(function(x,k){
-        return '<span class="chip due">'+esc(x)+' <button data-act="ts-rem-del" data-i="'+k+'" style="font-weight:700">✕</button></span>';
+        return '<span class="chip due">'+esc(x)+' <button data-act="ts-rem-del" data-i="'+k+'" style="font-weight:700" aria-label="شيل التذكير">✕</button></span>';
       }).join(''):'<span class="muted" style="font-size:12px">مفيش</span>')+'</div>'+
       '<div class="mini" style="margin-top:8px">'+
         '<button data-act="ts-rem-quick" data-o="due">وقت الاستحقاق</button>'+
@@ -3232,7 +3261,7 @@ function renderTaskSheet(){
   var r=t.repeat||{type:'none'};
   var rems=(t.reminders||[]);
   var remChips=rems.length?rems.map(function(x,k){
-    return '<span class="chip due">'+esc(x)+' <button data-act="ts-rem-del" data-i="'+k+'" style="font-weight:700">✕</button></span>';
+    return '<span class="chip due">'+esc(x)+' <button data-act="ts-rem-del" data-i="'+k+'" style="font-weight:700" aria-label="شيل التذكير">✕</button></span>';
   }).join(''):'<span class="muted" style="font-size:12px">مفيش تذكيرات</span>';
   var quick=[['due','وقت الاستحقاق'],['-5','5 د'],['-10','10 د'],['-30','30 د'],['-60','ساعة']];
   var repBlock='';
@@ -3257,7 +3286,7 @@ function renderTaskSheet(){
       return tsRow('check','عناصر تحقق',(ck.length?(dn+'/'+ck.length+' عنصر'):'مفيش'),
         (ck.length?'<div class="chips" style="margin-top:0">'+ck.map(function(c,i){
           return '<span class="chip'+(c.done?'':'')+'"><button data-act="ts-check-toggle" data-i="'+i+'" style="font-weight:700">'+(c.done?'✓ ':'○ ')+'</button>'+esc(c.text)+
-            ' <button data-act="ts-check-del" data-i="'+i+'" style="font-weight:700">✕</button></span>';
+            ' <button data-act="ts-check-del" data-i="'+i+'" style="font-weight:700" aria-label="شيل البند">✕</button></span>';
         }).join('')+'</div>':'<div class="muted" style="font-size:12px">مفيش عناصر</div>')+
         '<div class="row2" style="margin-top:8px"><input class="inp" data-field="newCheck" placeholder="عنصر جديد" style="flex:1">'+
         '<button class="btn sec" style="width:auto;padding:10px 14px" data-act="ts-check-add">أضف</button></div>');
@@ -3294,7 +3323,7 @@ function renderTaskSheet(){
       var at=t.attachments||[];
       return tsRow('att','مرفقات',(at.length?at.length+' مرفق':'مفيش'),
         (at.length?'<div class="chips" style="margin-top:0">'+at.map(function(a,i){
-          return '<span class="chip tag">'+esc(a.name)+' <button data-act="ts-att-del" data-i="'+i+'" style="font-weight:700">✕</button></span>';
+          return '<span class="chip tag">'+esc(a.name)+' <button data-act="ts-att-del" data-i="'+i+'" style="font-weight:700" aria-label="شيل المرفق">✕</button></span>';
         }).join('')+'</div>':'<div class="muted" style="font-size:12px">مفيش مرفقات</div>')+
         '<div style="margin-top:8px"><input type="file" id="tsfile" data-act="none" style="font-size:12px"></div>'+
         '<div class="hint" style="margin-top:4px">صور أو ملفات صغيرة (أقل من ١.٥ ميجا)</div>');
@@ -3552,7 +3581,7 @@ function renderTplSheet(){
     (list.length?list.map(function(tp){
       return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'+
         '<button class="opt" style="margin:0;flex:1" data-act="tpl-use" data-v="'+tp.id+'"><span style="flex:1;text-align:right">'+esc(tp.text)+'</span></button>'+
-        '<button class="editbtn" data-act="tpl-del" data-v="'+tp.id+'">✕</button></div>';
+        '<button class="editbtn" data-act="tpl-del" data-v="'+tp.id+'" aria-label="امسح القالب">✕</button></div>';
     }).join(''):'<div class="muted" style="font-size:12px;padding:4px 2px 10px">مفيش قوالب محفوظة لسه</div>')+
     '<div class="row2" style="margin-top:10px"><button class="btn" data-act="tpl-save">حفظ اللي في المربع كقالب</button></div>'+
     '<div class="row2 acts"><button class="btn sec" data-act="sheet-close">إغلاق</button></div>';
@@ -3810,7 +3839,7 @@ function tabName(key,def){
 }
 function renderTabs(){
   el('tabs').innerHTML=tabsOrdered().map(function(t){
-    return '<button class="tab'+(state.tab===t[0]?' on':'')+'" data-act="tab" data-tab="'+t[0]+'">'+
+    return '<button class="tab'+(state.tab===t[0]?' on':'')+'" data-act="tab" data-tab="'+t[0]+'"'+(state.tab===t[0]?' aria-current="page"':'')+'>'+
       '<span class="ico"><svg viewBox="0 0 24 24">'+t[2]+'</svg></span><span>'+esc(tabName(t[0],t[1]))+'</span></button>';
   }).join('');
 }
