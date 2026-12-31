@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 22:15';</script>
+<script>var BUILD='2026-12-31 22:30';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -1857,7 +1857,7 @@ function catCardHtml(c,mk){
   return '<button class="gcat'+(c.coverText?' gtext':'')+'" data-act="cat-open" data-id="'+c.id+'" style="position:relative">'+catCover(c)+
     '<span class="gcatn">'+esc(c.name)+'</span><span class="gcatp" style="padding-bottom:0">'+n+' هدف · '+catProg(c.id)+'٪</span>'+
     '<span class="gbar" style="display:block"><i style="width:'+catProg(c.id)+'%"></i></span>'+
-    '<span class="gcatmon">'+(mg?'⭐ هدف الشهر: '+esc(mg.title):'لسه مفيش هدف شهر')+'</span></button>';
+    (courseStats(c.id).n?'<span class="gcatmon" style="color:var(--card-muted)">🎓 '+courseStats(c.id).done+'/'+courseStats(c.id).n+' سيشن</span>':'')+'<span class="gcatmon">'+(mg?'⭐ هدف الشهر: '+esc(mg.title):'لسه مفيش هدف شهر')+'</span></button>';
 }
 function goalProg(g){
   if(!g)return 0;
@@ -1867,11 +1867,39 @@ function goalProg(g){
   var d=st.filter(function(x){return x.done;}).length;
   return Math.round(d*100/st.length);
 }
+function courseSections(c){return (c&&Array.isArray(c.sections))?c.sections:[];}
+function courseStats(id){
+  var ids=catTreeIds(id),n=0,done=0;
+  (Store.readAll().gcats||[]).forEach(function(c){if(ids.indexOf(c.id)<0)return;
+    courseSections(c).forEach(function(sec){(sec.sessions||[]).forEach(function(s){n++;if(s.done)done++;});});});
+  return {n:n,done:done,pct:n?Math.round(done*100/n):0};
+}
 function catProg(id){
   var gs=catGoalsDeep(id).filter(function(g){return g.status!=='drop';});
-  if(!gs.length)return 0;
-  var t=0;gs.forEach(function(g){t+=goalProg(g);});
-  return Math.round(t/gs.length);
+  var cs=courseStats(id),parts=[];
+  if(gs.length){var t=0;gs.forEach(function(g){t+=goalProg(g);});parts.push(t/gs.length);}
+  if(cs.n)parts.push(cs.pct);
+  if(!parts.length)return 0;
+  return Math.round(parts.reduce(function(a,b){return a+b;},0)/parts.length);
+}
+function courseHtml(c){
+  var secs=courseSections(c),st=courseStats(c.id);
+  var out='<div class="gtitle gxfull">🎓 سكاشن الكورس'+(st.n?' · '+st.done+'/'+st.n+' سيشن · '+st.pct+'٪':'')+'</div>';
+  out+=secs.map(function(sec){
+    var ss=sec.sessions||[],dn=ss.filter(function(s){return s.done;}).length;
+    return '<div class="card gxfull"><div style="display:flex;align-items:center;gap:6px"><b style="flex:1">'+esc(sec.name)+'</b><span class="muted" style="font-size:11.5px">'+dn+'/'+ss.length+'</span>'+
+      '<button class="gxdots" data-act="course-sec-rename" data-id="'+c.id+'" data-sec="'+sec.id+'" aria-label="تعديل اسم السكشن">✏️</button>'+
+      '<button class="gxdots" data-act="course-sec-del" data-id="'+c.id+'" data-sec="'+sec.id+'" aria-label="حذف السكشن">🗑</button></div>'+
+      '<div class="gbar"><i style="width:'+(ss.length?Math.round(dn*100/ss.length):0)+'%"></i></div>'+
+      ss.map(function(s){return '<div class="gxstep"><button class="tbox'+(s.done?' on':'')+'" data-act="course-sess-toggle" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+s.id+'" aria-pressed="'+(!!s.done)+'">'+(s.done?'✓':'')+'</button>'+
+        '<span class="t'+(s.done?' done':'')+'">'+esc(s.t)+'</span>'+(s.done&&s.doneAt?'<span class="d">'+esc(fmtDay(s.doneAt))+'</span>':'')+
+        '<button class="x" data-act="course-sess-rename" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+s.id+'" aria-label="تعديل السيشن">✏️</button>'+
+        '<button class="x" data-act="course-sess-del" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+s.id+'" aria-label="حذف السيشن">✕</button></div>';}).join('')+
+      '<div class="row2" style="margin-top:8px"><input class="inp course-sess-in" data-sec="'+sec.id+'" placeholder="سيشن جديد…" style="flex:1"><button class="btn sec" style="width:auto;padding:10px 14px" data-act="course-sess-add" data-id="'+c.id+'" data-sec="'+sec.id+'">+ سيشن</button></div></div>';
+  }).join('');
+  out+='<div class="card gxfull"><div class="row2"><input class="inp" id="course-sec-name" placeholder="اسم سكشن جديد… مثال: المعدات" style="flex:1"><button class="btn" style="width:auto;padding:10px 14px" data-act="course-sec-add" data-id="'+c.id+'">+ إضافة سكشن</button></div>'+
+    '<button class="btn sec" style="margin-top:8px" data-act="course-import-open" data-id="'+c.id+'">📋 استيراد سكاشن وسيشنز باللصق</button></div>';
+  return out;
 }
 function monKey(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1);}
 function monthGoal(catId,mk){
@@ -2574,6 +2602,7 @@ function viewGoalCat(id){
   out+='<div class="gtitle gxfull">مجالات '+esc(c.name)+' الفرعية</div>';
   if(subs.length)out+='<div class="ggrid gxfull">'+subs.map(function(sc){return catCardHtml(sc,monKey());}).join('')+'</div>';
   out+='<button class="btn sec gxfull" data-act="cat-new" data-id="'+id+'" style="margin-top:10px">+ مجال فرعي في '+esc(c.name)+'</button>';
+  out+=courseHtml(c);
   out+='<div class="gtitle gxfull">أهداف '+esc(c.name)+'</div>';
   if(!gs.length){
     out+='<div class="empty gxfull"><div class="ei">'+esc(c.icon||'🎯')+'</div><div>مفيش أهداف هنا لسه</div>'+
@@ -4208,6 +4237,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u28',date:'2026-12-31',title:'قالب الكورس: سكاشن وسيشنز 🎓',items:['جوه أي مجال أو قسم بقى في «سكاشن الكورس»: تضيف سكشن، وجواه سيشنز بتشيك بوكس تعلّم على اللي خلصته.','تقدم السيشنز بيتحسب في نسبة الكورس على الكارت وفي المجال اللي فوقه.','وتقدر تستورد سكاشن وسيشنز باللصق مرة واحدة، وتعدّل أو تحذف أي سكشن أو سيشن.']},
  {id:'u27',date:'2026-12-31',title:'كارت النص بقى قصير والرجوع خطوة خطوة ↩️',items:['لو اخترت «إظهار النص بس» الكارت بقى قصير على قد الكلام والاسم فوق، من غير فراغ كبير.','والرجوع من جوه قسم فرعي بقى يرجعك للمجال اللي فوقه خطوة واحدة، وكل رجوع بمستوى، مش لصفحة الأهداف على طول.']},
  {id:'u26',date:'2026-12-31',title:'الأغلفة الجديدة بقت تظهر على طول 🖼',items:['صلّحنا سبب إن الغلاف القديم كان يفضل ظاهر بعد التحديث، وبقت الأغلفة الجديدة تتحمّل على طول.','حدّث البرنامج وهتلاقي أغلفة الشركة وواصل ميديا ومسجد المصطفى بأسمائهم.']},
  {id:'u25',date:'2026-12-31',title:'أغلفة بأسماء الأقسام 🖼',items:['أغلفة الشركة وواصل ميديا ومسجد المصطفى بقت مكتوب عليها اسم القسم نفسه بخط كبير، وكل قسم بخلفية تعبر عنه.','هتلاقيهم في مكتبة الأغلفة، وبيظهروا لوحدهم لأي قسم بنفس الاسم.']},
@@ -5704,6 +5734,84 @@ document.addEventListener('click',function(e){
       if(!ggoal(id))break;
       var val=Math.max(0,parseInt((draft&&draft.gnum)||0,10)||0);
       touchGoal(id,{cur:val});toast('اتحفظ');render(true);break;
+    }
+    case 'course-sec-add':{
+      var cc1=Store.get('gcats',id);if(!cc1)break;
+      var inp1=document.getElementById('course-sec-name'),nm1=inp1?inp1.value.trim():'';
+      if(!nm1){toast('اكتب اسم السكشن');break;}
+      var secs1=courseSections(cc1).slice();secs1.push({id:'sec'+uid(),name:nm1,sessions:[]});
+      Store.update('gcats',id,{sections:secs1});render(true);break;
+    }
+    case 'course-sess-add':{
+      var cc2=Store.get('gcats',id);if(!cc2)break;
+      var inp2=document.querySelector('.course-sess-in[data-sec="'+t.dataset.sec+'"]'),nm2=inp2?inp2.value.trim():'';
+      if(!nm2){toast('اكتب اسم السيشن');break;}
+      var secs2=JSON.parse(JSON.stringify(courseSections(cc2)));
+      secs2.forEach(function(sec){if(sec.id===t.dataset.sec){sec.sessions=sec.sessions||[];sec.sessions.push({id:'ses'+uid(),t:nm2,done:false});}});
+      Store.update('gcats',id,{sections:secs2});render(true);break;
+    }
+    case 'course-sess-toggle':{
+      var cc3=Store.get('gcats',id);if(!cc3)break;
+      var secs3=JSON.parse(JSON.stringify(courseSections(cc3))),nowDone=false;
+      secs3.forEach(function(sec){if(sec.id!==t.dataset.sec)return;(sec.sessions||[]).forEach(function(s){if(s.id===t.dataset.sess){s.done=!s.done;nowDone=s.done;if(s.done)s.doneAt=todayKey();else delete s.doneAt;}});});
+      Store.update('gcats',id,{sections:secs3});if(nowDone)playDoneSound();render(true);break;
+    }
+    case 'course-sec-rename': case 'course-sess-rename':{
+      var cc4=Store.get('gcats',id);if(!cc4)break;
+      var curName='';
+      courseSections(cc4).forEach(function(sec){if(sec.id!==t.dataset.sec)return;
+        if(t.dataset.sess){(sec.sessions||[]).forEach(function(s){if(s.id===t.dataset.sess)curName=s.t;});}else curName=sec.name;});
+      draft={courseRename:{catId:id,secId:t.dataset.sec,sessId:t.dataset.sess||''},name:curName};
+      openSheet('<div class="sheet-title">'+(t.dataset.sess?'تعديل السيشن':'تعديل السكشن')+'</div><div class="field"><label>الاسم</label><input class="inp" data-field="name" value="'+esc(curName)+'" autofocus></div><div class="row2 acts"><button class="btn" data-act="course-rename-save">حفظ</button><button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
+      break;
+    }
+    case 'course-rename-save':{
+      var cr=draft&&draft.courseRename;if(!cr)break;
+      var cc5=Store.get('gcats',cr.catId),nm5=String((draft&&draft.name)||'').trim();
+      if(!cc5||!nm5){toast('اكتب الاسم');break;}
+      var secs5=JSON.parse(JSON.stringify(courseSections(cc5)));
+      secs5.forEach(function(sec){if(sec.id!==cr.secId)return;
+        if(cr.sessId){(sec.sessions||[]).forEach(function(s){if(s.id===cr.sessId)s.t=nm5;});}else sec.name=nm5;});
+      Store.update('gcats',cr.catId,{sections:secs5});closeSheet();render(true);break;
+    }
+    case 'course-sec-del': case 'course-sess-del':{
+      draft={courseDel:{catId:id,secId:t.dataset.sec,sessId:t.dataset.sess||''}};
+      openSheet('<div class="sheet-title">متأكد؟</div><p class="muted" style="line-height:1.7">'+(t.dataset.sess?'السيشن ده هيتمسح.':'السكشن وكل السيشنز اللي جواه هيتمسحوا.')+'</p><div class="row2 acts"><button class="btn" style="background:#a8483f;color:#fff" data-act="course-del-do">أيوه، امسح</button><button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
+      break;
+    }
+    case 'course-del-do':{
+      var cd=draft&&draft.courseDel;if(!cd)break;
+      var cc6=Store.get('gcats',cd.catId);if(!cc6)break;
+      var secs6=JSON.parse(JSON.stringify(courseSections(cc6)));
+      if(cd.sessId){secs6.forEach(function(sec){if(sec.id===cd.secId)sec.sessions=(sec.sessions||[]).filter(function(s){return s.id!==cd.sessId;});});}
+      else secs6=secs6.filter(function(sec){return sec.id!==cd.secId;});
+      Store.update('gcats',cd.catId,{sections:secs6});closeSheet();render(true);break;
+    }
+    case 'course-import-open':{
+      draft={courseImport:id};
+      openSheet('<div class="sheet-title">استيراد سكاشن وسيشنز 📋</div><p class="muted" style="line-height:1.7">الصق بالشكل ده:<br>## اسم السكشن<br>- [x] سيشن خلصان<br>- [ ] سيشن لسه</p><textarea class="inp" id="course-paste" rows="8" placeholder="## المعدات&#10;- [x] ازاي اختار الكاميرا ؟"></textarea><div class="row2 acts" style="margin-top:10px"><button class="btn" data-act="course-import-do">استورد</button><button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
+      break;
+    }
+    case 'course-import-do':{
+      var cid7=draft&&draft.courseImport,cc7=cid7?Store.get('gcats',cid7):null;if(!cc7)break;
+      var ta7=document.getElementById('course-paste'),txt7=ta7?ta7.value:'';
+      var secs7=JSON.parse(JSON.stringify(courseSections(cc7))),cur7=null,added7=0;
+      txt7.split(/\r?\n/).forEach(function(line){
+        var l=line.trim();if(!l)return;
+        var mh=l.match(/^##\s*(.+)$/);
+        if(mh){var nm7=mh[1].trim();cur7=null;
+          secs7.forEach(function(sec){if(sec.name===nm7)cur7=sec;});
+          if(!cur7){cur7={id:'sec'+uid(),name:nm7,sessions:[]};secs7.push(cur7);}
+          return;}
+        var ms=l.match(/^[-*]\s*\[(x|X| )\]\s*(.+)$/)||l.match(/^[-*]\s*(.+)$/);
+        if(ms){if(!cur7){cur7={id:'sec'+uid(),name:'سكشن عام',sessions:[]};secs7.push(cur7);}
+          var done7=ms.length>2&&/x/i.test(ms[1]||''),tt7=(ms.length>2?ms[2]:ms[1]).trim();
+          if(tt7&&!(cur7.sessions||[]).some(function(s){return s.t===tt7;})){
+            var ns7={id:'ses'+uid(),t:tt7,done:done7};if(done7)ns7.doneAt=todayKey();
+            cur7.sessions=cur7.sessions||[];cur7.sessions.push(ns7);added7++;}}
+      });
+      if(!added7){toast('مفيش سيشنز جديدة في اللي لزقته');break;}
+      Store.update('gcats',cid7,{sections:secs7});closeSheet();render(true);toast('اتضاف '+added7+' سيشن');break;
     }
     case 'goal-step':{
       var gs1=ggoal(id);if(!gs1)break;
