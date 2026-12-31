@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 02:45';</script>
+<script>var BUILD='2026-12-31 02:50';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -2119,7 +2119,7 @@ function viewGoals(){
       var n=ggoals(c.id).filter(function(g){return g.status!=='drop';}).length;
       var mg=monthGoal(c.id,mk);
       return '<button class="gcat" data-act="cat-open" data-id="'+c.id+'" style="position:relative">'+catCover(c)+
-        '<span data-act="cat-edit" data-id="'+c.id+'" aria-label="تعديل المجال" style="position:absolute;top:6px;inset-inline-start:6px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:#33414f;z-index:2;box-shadow:0 1px 3px rgba(20,36,59,.18)">⋮</span>'+
+        '<span data-act="cat-edit" data-id="'+c.id+'" aria-label="تعديل المجال" style="position:absolute;top:12px;left:12px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.78);display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#33414f;z-index:2;box-shadow:0 1px 3px rgba(20,36,59,.18)">⋮</span>'+
         '<span class="gcatn">'+esc(c.name)+'</span><span class="gcatp" style="padding-bottom:0">'+n+' هدف · '+catProg(c.id)+'٪</span>'+
         '<span class="gbar" style="display:block"><i style="width:'+catProg(c.id)+'%"></i></span>'+
         '<span class="gcatmon">'+(mg?'⭐ هدف الشهر: '+esc(mg.title):'لسه مفيش هدف شهر')+'</span></button>';
