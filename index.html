@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 22:30';</script>
+<script>var BUILD='2026-12-31 23:00';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -432,6 +432,49 @@ textarea.inp{min-height:76px;resize:vertical}
 .wd button.on{background:var(--gold);color:var(--pri-d)}
 .hint{font-size:11px;color:var(--muted);margin-top:4px}
 .fab{position:fixed;bottom:calc(74px + env(safe-area-inset-bottom));left:16px;width:48px;height:48px;border-radius:50%;background:var(--pri);color:#fff;font-size:26px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(20,36,59,.3);z-index:25;border:0;padding:0}
+
+/* course sections — compact professional */
+.crs-head{display:flex;align-items:center;gap:8px;margin:14px 2px 8px}
+.crs-head h3{font-size:13px;font-weight:800;color:var(--pri);letter-spacing:.1px}
+.crs-sum{margin-inline-start:auto;font-size:11px;font-weight:700;color:var(--gold-d);background:var(--gold-l);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.crs-overall{height:4px;border-radius:99px;background:#ece7dc;overflow:hidden;margin:0 2px 10px}
+.crs-overall i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .25s}
+.crs-sec{background:var(--card);color:var(--card-ink);border:1px solid var(--line);border-radius:14px;padding:10px 12px 8px;margin-bottom:8px;box-shadow:0 1px 2px rgba(20,36,59,.04)}
+.crs-sec.done{border-color:#e3d3ae}
+.crs-sh{display:flex;align-items:center;gap:8px}
+.crs-num{flex:none;width:22px;height:22px;border-radius:50%;background:var(--pri);color:#f4f1ea;font-size:11px;font-weight:800;display:grid;place-items:center}
+.crs-sec.done .crs-num{background:var(--gold);color:var(--pri-d)}
+.crs-name{flex:1;min-width:0;font-size:13.5px;font-weight:800;line-height:1.45}
+.crs-meta{flex:none;font-size:11px;font-weight:700;color:var(--card-muted);white-space:nowrap}
+.crs-ring{flex:none;width:30px;height:30px;position:relative}
+.crs-ring svg{width:30px;height:30px;transform:rotate(-90deg)}
+.crs-ring .bgc{fill:none;stroke:#ece7dc;stroke-width:3}
+.crs-ring .fgc{fill:none;stroke:var(--gold);stroke-width:3;stroke-linecap:round;transition:stroke-dashoffset .25s}
+.crs-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:8.5px;font-weight:800;color:var(--gold-d)}
+.crs-act{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:var(--card-muted);opacity:.55;transition:.15s}
+.crs-act:hover,.crs-act:active{opacity:1;background:var(--bg)}
+.crs-act .ico{width:14px;height:14px}.crs-act .ico svg{width:14px;height:14px}
+.crs-bar{height:4px;border-radius:99px;background:#ece7dc;overflow:hidden;margin:8px 0 2px}
+.crs-bar i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .25s}
+.crs-row{display:flex;align-items:center;gap:8px;padding:6px 1px;border-top:1px solid var(--line)}
+.crs-row:first-of-type{border-top:0}
+.crs-box{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid #d8d2c6;background:#fff;display:grid;place-items:center;color:#fff;transition:.15s;padding:0}
+.crs-box .ico{width:11px;height:11px;color:inherit}.crs-box svg{width:11px;height:11px}
+.crs-box.on{background:var(--gold);border-color:var(--gold);color:var(--pri-d)}
+.crs-t{flex:1;min-width:0;font-size:13px;line-height:1.5}
+.crs-row.done .crs-t{color:var(--card-muted);text-decoration:line-through}
+.crs-next{flex:none;font-size:9.5px;font-weight:800;color:var(--gold-d);background:var(--gold-l);border-radius:99px;padding:1px 7px}
+.crs-date{flex:none;font-size:10px;color:var(--card-muted);white-space:nowrap}
+.crs-row .crs-act{width:24px;height:24px;opacity:.35}
+.crs-row:hover .crs-act{opacity:.8}
+.crs-empty{font-size:11.5px;color:var(--card-muted);padding:6px 1px 2px}
+.crs-add{display:flex;gap:6px;margin-top:8px}
+.crs-add input{flex:1;min-width:0;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fbf9f4;outline:none;font-size:13px}
+.crs-add input:focus{border-color:var(--gold)}
+.crs-add button{flex:none;padding:7px 12px;border-radius:10px;background:var(--pri);color:#fff;font-size:12.5px;font-weight:700}
+.crs-new{background:var(--card);border:1px dashed #cfc7b6;border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.crs-import{width:100%;margin-top:8px;padding:7px;border-radius:10px;background:var(--pri-l);color:var(--pri);font-size:12.5px;font-weight:700}
+@media (min-width:1024px){.crs-sec{padding:12px 14px 10px}.crs-name{font-size:14px}.crs-t{font-size:13.5px}}
 @media (min-width:560px){.fab{left:calc(50% - 244px)}}
 .toast{position:fixed;top:14px;bottom:auto;inset-inline:0;margin:auto;width:max-content;max-width:80%;background:var(--pri);color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;z-index:60;opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none}
 .updbar[hidden]{display:none}
@@ -1883,22 +1926,31 @@ function catProg(id){
   return Math.round(parts.reduce(function(a,b){return a+b;},0)/parts.length);
 }
 function courseHtml(c){
-  var secs=courseSections(c),st=courseStats(c.id);
-  var out='<div class="gtitle gxfull">🎓 سكاشن الكورس'+(st.n?' · '+st.done+'/'+st.n+' سيشن · '+st.pct+'٪':'')+'</div>';
-  out+=secs.map(function(sec){
-    var ss=sec.sessions||[],dn=ss.filter(function(s){return s.done;}).length;
-    return '<div class="card gxfull"><div style="display:flex;align-items:center;gap:6px"><b style="flex:1">'+esc(sec.name)+'</b><span class="muted" style="font-size:11.5px">'+dn+'/'+ss.length+'</span>'+
-      '<button class="gxdots" data-act="course-sec-rename" data-id="'+c.id+'" data-sec="'+sec.id+'" aria-label="تعديل اسم السكشن">✏️</button>'+
-      '<button class="gxdots" data-act="course-sec-del" data-id="'+c.id+'" data-sec="'+sec.id+'" aria-label="حذف السكشن">🗑</button></div>'+
-      '<div class="gbar"><i style="width:'+(ss.length?Math.round(dn*100/ss.length):0)+'%"></i></div>'+
-      ss.map(function(s){return '<div class="gxstep"><button class="tbox'+(s.done?' on':'')+'" data-act="course-sess-toggle" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+s.id+'" aria-pressed="'+(!!s.done)+'">'+(s.done?'✓':'')+'</button>'+
-        '<span class="t'+(s.done?' done':'')+'">'+esc(s.t)+'</span>'+(s.done&&s.doneAt?'<span class="d">'+esc(fmtDay(s.doneAt))+'</span>':'')+
-        '<button class="x" data-act="course-sess-rename" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+s.id+'" aria-label="تعديل السيشن">✏️</button>'+
-        '<button class="x" data-act="course-sess-del" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+s.id+'" aria-label="حذف السيشن">✕</button></div>';}).join('')+
-      '<div class="row2" style="margin-top:8px"><input class="inp course-sess-in" data-sec="'+sec.id+'" placeholder="سيشن جديد…" style="flex:1"><button class="btn sec" style="width:auto;padding:10px 14px" data-act="course-sess-add" data-id="'+c.id+'" data-sec="'+sec.id+'">+ سيشن</button></div></div>';
+  var secs=courseSections(c),st=courseStats(c.id),nextFound=false;
+  var out='<div class="crs-head gxfull"><h3>سكاشن الكورس</h3>'+(st.n?'<span class="crs-sum">'+st.done+' من '+st.n+' سيشن · '+st.pct+'٪</span>':'')+'</div>';
+  if(st.n)out+='<div class="crs-overall gxfull"><i style="width:'+st.pct+'%"></i></div>';
+  out+=secs.map(function(sec,si){
+    var ss=sec.sessions||[],dn=ss.filter(function(x){return x.done;}).length;
+    var pct=ss.length?Math.round(dn*100/ss.length):0,circ=75.4;
+    var rows=ss.map(function(x){
+      var isNext=false;
+      if(!x.done&&!nextFound){isNext=true;nextFound=true;}
+      return '<div class="crs-row'+(x.done?' done':'')+'"><button class="crs-box'+(x.done?' on':'')+'" data-act="course-sess-toggle" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+x.id+'" aria-pressed="'+(!!x.done)+'" aria-label="'+(x.done?'إلغاء إنجاز':'إنجاز')+' '+esc(x.t)+'">'+(x.done?ico('check'):'')+'</button>'+
+        '<span class="crs-t">'+esc(x.t)+'</span>'+(isNext?'<span class="crs-next">التالي</span>':'')+(x.done&&x.doneAt?'<span class="crs-date">'+esc(fmtDay(x.doneAt))+'</span>':'')+
+        '<button class="crs-act" data-act="course-sess-rename" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+x.id+'" aria-label="تعديل السيشن">'+ico('pencil')+'</button>'+
+        '<button class="crs-act" data-act="course-sess-del" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+x.id+'" aria-label="حذف السيشن">'+ico('trash')+'</button></div>';
+    }).join('');
+    return '<section class="crs-sec gxfull'+(ss.length&&dn===ss.length?' done':'')+'"><div class="crs-sh"><span class="crs-num">'+(si+1)+'</span>'+
+      '<span class="crs-name">'+esc(sec.name)+'</span><span class="crs-meta">'+dn+'/'+ss.length+'</span>'+
+      '<span class="crs-ring" aria-label="تقدم السكشن '+pct+'٪"><svg viewBox="0 0 30 30"><circle class="bgc" cx="15" cy="15" r="12"/><circle class="fgc" cx="15" cy="15" r="12" stroke-dasharray="'+circ+'" stroke-dashoffset="'+(circ*(1-pct/100)).toFixed(1)+'"/></svg><b>'+pct+'٪</b></span>'+
+      '<button class="crs-act" data-act="course-sec-rename" data-id="'+c.id+'" data-sec="'+sec.id+'" aria-label="تعديل اسم السكشن">'+ico('pencil')+'</button>'+
+      '<button class="crs-act" data-act="course-sec-del" data-id="'+c.id+'" data-sec="'+sec.id+'" aria-label="حذف السكشن">'+ico('trash')+'</button></div>'+
+      '<div class="crs-bar"><i style="width:'+pct+'%"></i></div>'+
+      (rows||'<div class="crs-empty">لسه مفيش سيشنز في السكشن ده</div>')+
+      '<div class="crs-add"><input class="course-sess-in" data-sec="'+sec.id+'" placeholder="سيشن جديد…" aria-label="اسم سيشن جديد"><button data-act="course-sess-add" data-id="'+c.id+'" data-sec="'+sec.id+'">+ سيشن</button></div></section>';
   }).join('');
-  out+='<div class="card gxfull"><div class="row2"><input class="inp" id="course-sec-name" placeholder="اسم سكشن جديد… مثال: المعدات" style="flex:1"><button class="btn" style="width:auto;padding:10px 14px" data-act="course-sec-add" data-id="'+c.id+'">+ إضافة سكشن</button></div>'+
-    '<button class="btn sec" style="margin-top:8px" data-act="course-import-open" data-id="'+c.id+'">📋 استيراد سكاشن وسيشنز باللصق</button></div>';
+  out+='<div class="crs-new gxfull"><div class="crs-add" style="margin-top:0"><input id="course-sec-name" placeholder="اسم سكشن جديد… مثال: المعدات" aria-label="اسم سكشن جديد"><button data-act="course-sec-add" data-id="'+c.id+'">+ إضافة سكشن</button></div>'+
+    '<button class="crs-import" data-act="course-import-open" data-id="'+c.id+'">استيراد سكاشن وسيشنز باللصق</button></div>';
   return out;
 }
 function monKey(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1);}
@@ -3337,6 +3389,102 @@ function acctCardHtml(){
     '<div style="display:flex;justify-content:center;margin-top:8px">'+googleBtnHtml()+'</div>';
 }
 
+/* ============ AI bridge (no server) ============ */
+function aiNorm(s){return String(s||'').trim().replace(/[إأآ]/g,'ا').replace(/ة/g,'ه').replace(/\s+/g,' ').toLowerCase();}
+function aiSummary(){
+  var d=Store.readAll(),tk=todayKey(),sc=scoresOf(tk),L=[];
+  L.push('أنا مستخدم برنامج «فيم أفنيت؟» وده ملخصي بتاريخ '+tk+'. ساعدني، ولو اقترحت تعديلات اكتبها في الآخر كأوامر بالشكل ده بالظبط (سطر لكل أمر):');
+  L.push('مهمة: اسم المهمة | قسم: اسم القسم | تاريخ: YYYY-MM-DD');
+  L.push('هدف: اسم الهدف | مجال: اسم المجال');
+  L.push('خطوة: اسم الهدف > اسم الخطوة');
+  L.push('سكشن: اسم الكورس > اسم السكشن');
+  L.push('سيشن: اسم الكورس > اسم السكشن > اسم السيشن');
+  L.push('خلص مهمة: اسم المهمة');
+  L.push('خلص سيشن: اسم الكورس > اسم السيشن');
+  L.push('');
+  L.push('الصلوات النهاردة: '+PRAYERS.map(function(p){return p.n+' '+(sc[p.k]||0)+'/3';}).join('، '));
+  var tt=(d.tasks||[]).filter(function(t){return t.due&&t.due<=tk;});
+  L.push('مهام النهاردة والمتأخرة ('+tt.filter(function(t){return t.done;}).length+'/'+tt.length+'):');
+  tt.forEach(function(t){L.push((t.done?'[x] ':'[ ] ')+t.text+(t.due<tk?' (من '+t.due+')':''));});
+  L.push('العادات النهاردة:');
+  (d.habits||[]).forEach(function(h){L.push('- '+(h.name||h.title||'')+': '+logCount(tk,h.id));});
+  L.push('الأهداف:');
+  (d.ggoals||[]).filter(function(g){return g.status!=='drop';}).forEach(function(g){
+    var c=(d.gcats||[]).filter(function(x){return x.id===g.catId;})[0];
+    L.push('- '+g.title+' ('+(c?c.name:'')+') '+goalProg(g)+'٪'+(g.nextStep?' — الخطوة الجاية: '+g.nextStep:''));
+  });
+  L.push('الكورسات:');
+  (d.gcats||[]).forEach(function(c){var st=courseStats(c.id);if(!st.n)return;
+    var nxt='';courseSections(c).forEach(function(sec){(sec.sessions||[]).forEach(function(s){if(!nxt&&!s.done)nxt=s.t;});});
+    L.push('- '+c.name+': '+st.done+'/'+st.n+' سيشن ('+st.pct+'٪)'+(nxt?' — الجاي: '+nxt:''));});
+  return L.join('\n');
+}
+function aiParse(txt){
+  txt=String(txt||'').trim();var cmds=[];
+  if(txt.charAt(0)==='['||txt.charAt(0)==='{'){
+    try{var j=JSON.parse(txt);if(!Array.isArray(j))j=[j];
+      j.forEach(function(o){if(o&&o.type)cmds.push(o);});return cmds;}catch(e){}
+  }
+  txt.split(/\n/).forEach(function(line){
+    line=line.trim().replace(/^[-*•]\s*/,'');if(!line)return;
+    var m;
+    if(m=line.match(/^مهمة\s*:\s*(.+)$/)){var p=m[1].split('|').map(function(x){return x.trim();});
+      var o={type:'task',text:p[0]};p.slice(1).forEach(function(x){var kv=x.split(':');if(kv[0].trim()==='قسم')o.section=kv.slice(1).join(':').trim();if(kv[0].trim()==='تاريخ')o.due=kv.slice(1).join(':').trim();});cmds.push(o);}
+    else if(m=line.match(/^هدف\s*:\s*(.+)$/)){var p2=m[1].split('|').map(function(x){return x.trim();});
+      var o2={type:'goal',title:p2[0]};p2.slice(1).forEach(function(x){var kv=x.split(':');if(kv[0].trim()==='مجال')o2.cat=kv.slice(1).join(':').trim();});cmds.push(o2);}
+    else if(m=line.match(/^خطوة\s*:\s*(.+)$/)){var a=m[1].split('>').map(function(x){return x.trim();});if(a.length>=2)cmds.push({type:'step',goal:a[0],text:a[1]});}
+    else if(m=line.match(/^سكشن\s*:\s*(.+)$/)){var a2=m[1].split('>').map(function(x){return x.trim();});if(a2.length>=2)cmds.push({type:'section',course:a2[0],name:a2[1]});}
+    else if(m=line.match(/^سيشن\s*:\s*(.+)$/)){var a3=m[1].split('>').map(function(x){return x.trim();});if(a3.length>=3)cmds.push({type:'session',course:a3[0],section:a3[1],name:a3[2]});}
+    else if(m=line.match(/^خلص مهمة\s*:\s*(.+)$/))cmds.push({type:'done-task',text:m[1].trim()});
+    else if(m=line.match(/^خلص سيشن\s*:\s*(.+)$/)){var a4=m[1].split('>').map(function(x){return x.trim();});if(a4.length>=2)cmds.push({type:'done-session',course:a4[0],name:a4[1]});}
+  });
+  return cmds;
+}
+function aiDescribe(c){
+  if(c.type==='task')return '➕ مهمة: '+c.text+(c.due?' ('+c.due+')':'');
+  if(c.type==='goal')return '🎯 هدف: '+c.title+(c.cat?' في '+c.cat:'');
+  if(c.type==='step')return '👣 خطوة في «'+c.goal+'»: '+c.text;
+  if(c.type==='section')return '📚 سكشن في «'+c.course+'»: '+c.name;
+  if(c.type==='session')return '🎓 سيشن في «'+c.course+' / '+c.section+'»: '+c.name;
+  if(c.type==='done-task')return '✅ خلص مهمة: '+c.text;
+  if(c.type==='done-session')return '✅ خلص سيشن في «'+c.course+'»: '+c.name;
+  return JSON.stringify(c);
+}
+var aiPending=null;
+function aiApply(cmds){
+  var d=Store.readAll(),n=0;
+  function findCat(name){return (Store.readAll().gcats||[]).filter(function(c){return aiNorm(c.name)===aiNorm(name);})[0];}
+  cmds.forEach(function(c){
+    if(c.type==='task'&&c.text){
+      if((Store.readAll().tasks||[]).some(function(t){return !t.done&&aiNorm(t.text)===aiNorm(c.text);}))return;
+      var sec=(Store.readAll().sections||[]).filter(function(s){return aiNorm(s.name)===aiNorm(c.section);})[0];
+      Store.add('tasks',{text:c.text,desc:'',quadrant:'',sectionId:sec?sec.id:'',done:false,created:todayKey(),order:Date.now()+n,due:/^\d{4}-\d{2}-\d{2}$/.test(c.due||'')?c.due:todayKey(),priority:0,tags:[],check:[]});n++;
+    }else if(c.type==='goal'&&c.title){
+      if((Store.readAll().ggoals||[]).some(function(g){return aiNorm(g.title)===aiNorm(c.title);}))return;
+      var cat=findCat(c.cat)||(Store.readAll().gcats||[])[0];if(!cat)return;
+      Store.add('ggoals',{id:'gg'+Date.now()+n,title:c.title,catId:cat.id,level:'normal',gtype:'normal',status:'new',measure:'steps',target:1,start:todayKey(),due:'',nextStep:'',steps:[],blocks:[],created:todayKey(),last:todayKey()});n++;
+    }else if(c.type==='step'){
+      var g=(Store.readAll().ggoals||[]).filter(function(x){return aiNorm(x.title)===aiNorm(c.goal);})[0];if(!g)return;
+      var st=(g.steps||[]).slice();if(st.some(function(s){return aiNorm(s.t||s.text)===aiNorm(c.text);}))return;
+      st.push({id:'st'+uid(),t:c.text,done:false});Store.update('ggoals',g.id,{steps:st,last:todayKey()});n++;
+    }else if(c.type==='section'||c.type==='session'){
+      var cc=findCat(c.course);if(!cc)return;
+      var secs=courseSections(cc).slice(),sec2=secs.filter(function(s){return aiNorm(s.name)===aiNorm(c.type==='section'?c.name:c.section);})[0];
+      if(!sec2){sec2={id:'sec'+uid(),name:c.type==='section'?c.name:c.section,sessions:[]};secs.push(sec2);n++;}
+      if(c.type==='session'){sec2.sessions=sec2.sessions||[];
+        if(!sec2.sessions.some(function(s){return aiNorm(s.t)===aiNorm(c.name);})){sec2.sessions.push({id:'ses'+uid(),t:c.name,done:false});n++;}}
+      Store.update('gcats',cc.id,{sections:secs});
+    }else if(c.type==='done-task'){
+      var t=(Store.readAll().tasks||[]).filter(function(x){return !x.done&&aiNorm(x.text)===aiNorm(c.text);})[0];
+      if(t){Store.update('tasks',t.id,{done:true,doneAt:todayKey()});n++;}
+    }else if(c.type==='done-session'){
+      var cc2=findCat(c.course);if(!cc2)return;var secs2=courseSections(cc2).slice(),hit=false;
+      secs2.forEach(function(sec){(sec.sessions||[]).forEach(function(s){if(!s.done&&aiNorm(s.t)===aiNorm(c.name)){s.done=true;s.doneAt=todayKey();hit=true;}});});
+      if(hit){Store.update('gcats',cc2.id,{sections:secs2});n++;}
+    }
+  });
+  return n;
+}
 function viewSettings(){
   var out='<div class="phead">'+SECBTN+appBrand(true)+bellBtn()+
     '<button class="dots" data-act="app-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
@@ -3419,6 +3567,11 @@ function viewSettings(){
         '</div>';
       }).join('')+
     '</div></div>';
+  out+='<div class="gtitle">🤖 ربط الذكاء الاصطناعي</div><div class="card">'+
+    '<div class="hint" style="margin-bottom:8px">انسخ ملخصك والصقه لأي AI (Muse أو ChatGPT أو Claude) فيقرأ يومك وأهدافك وكورساتك. ولو اقترح تعديلات، الصق أوامره هنا وهنعرضها عليك قبل ما تتنفذ.</div>'+
+    '<button class="btn" data-act="ai-copy">📋 انسخ ملخصي للـAI</button>'+
+    '<button class="btn sec" style="margin-top:8px" data-act="ai-paste-open">📥 الزق أوامر الـAI</button>'+
+  '</div>';
   out+='<div class="gtitle">التحديث</div><div class="card">'+
     '<div class="srow"><span class="srow-l">النسخة<span class="srow-s" id="verLine">'+BUILD+'</span></span>'+
     '<button class="editbtn" data-act="upd-now">تحديث</button></div>'+
@@ -4237,6 +4390,8 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u30',date:'2026-12-31',title:'شكل الكورس بقى احترافي وأصغر 🎓',items:['سكاشن الكورس بقت أنضف وأصغر درجة: كل سكشن برقمه ودايرة تقدم ونسبته، والسيشنز بتشيك بوكس صغير واللي خلص بيبان مشطوب.','والسيشن الجاي متعلم عليه «التالي»، وأزرار التعديل والحذف بقت أيقونات هادية بدل الإيموجي.']},
+ {id:'u29',date:'2026-12-31',title:'ربط الذكاء الاصطناعي 🤖',items:['من الإعدادات بقى في «ربط الذكاء الاصطناعي»: انسخ ملخصك والصقه لأي AI فيقرأ يومك وأهدافك وكورساتك.','ولو الـAI اقترح تعديلات، الصق أوامره في البرنامج وهنعرضها عليك الأول، ولو وافقت تتنفذ من غير تكرار.']},
  {id:'u28',date:'2026-12-31',title:'قالب الكورس: سكاشن وسيشنز 🎓',items:['جوه أي مجال أو قسم بقى في «سكاشن الكورس»: تضيف سكشن، وجواه سيشنز بتشيك بوكس تعلّم على اللي خلصته.','تقدم السيشنز بيتحسب في نسبة الكورس على الكارت وفي المجال اللي فوقه.','وتقدر تستورد سكاشن وسيشنز باللصق مرة واحدة، وتعدّل أو تحذف أي سكشن أو سيشن.']},
  {id:'u27',date:'2026-12-31',title:'كارت النص بقى قصير والرجوع خطوة خطوة ↩️',items:['لو اخترت «إظهار النص بس» الكارت بقى قصير على قد الكلام والاسم فوق، من غير فراغ كبير.','والرجوع من جوه قسم فرعي بقى يرجعك للمجال اللي فوقه خطوة واحدة، وكل رجوع بمستوى، مش لصفحة الأهداف على طول.']},
  {id:'u26',date:'2026-12-31',title:'الأغلفة الجديدة بقت تظهر على طول 🖼',items:['صلّحنا سبب إن الغلاف القديم كان يفضل ظاهر بعد التحديث، وبقت الأغلفة الجديدة تتحمّل على طول.','حدّث البرنامج وهتلاقي أغلفة الشركة وواصل ميديا ومسجد المصطفى بأسمائهم.']},
@@ -5206,6 +5361,28 @@ document.addEventListener('click',function(e){
     case 'app-menu': openAppMenu();break;
     case 'changelog-open': openChangelog(true);break;
     case 'changelog-history': openChangelog(false);break;
+    case 'ai-copy':{
+      var sum=aiSummary();
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(sum).then(function(){toast('اتنسخ الملخص ✅ الصقه للـAI');},function(){openSheet('<div class="sheet-title">ملخصك للـAI</div><textarea class="inp" rows="14" readonly>'+esc(sum)+'</textarea>');});
+      else openSheet('<div class="sheet-title">ملخصك للـAI</div><textarea class="inp" rows="14" readonly>'+esc(sum)+'</textarea>');
+      break;}
+    case 'ai-paste-open':
+      openSheet('<div class="sheet-title">📥 الزق أوامر الـAI</div>'+
+      '<div class="hint" style="margin-bottom:8px">سطر لكل أمر، زي:<br>مهمة: أراجع الدرس | تاريخ: 2027-01-01<br>هدف: أخلص الكورس | مجال: التطوير<br>سيشن: كورس فودة &gt; المعدات &gt; درس جديد<br>خلص سيشن: كورس فودة &gt; انواع العدسات<br>وبيقبل JSON كمان.</div>'+
+      '<textarea class="inp" id="ai-cmds" rows="8" placeholder="الصق أوامر الـAI هنا…"></textarea>'+
+      '<button class="btn" style="margin-top:10px" data-act="ai-preview">شوف الأوامر</button>');
+      break;
+    case 'ai-preview':{
+      var ta=el('ai-cmds');aiPending=aiParse(ta?ta.value:'');
+      if(!aiPending.length){toast('ما لقيناش أوامر مفهومة');break;}
+      openSheet('<div class="sheet-title">الأوامر دي هتتنفذ؟</div>'+
+        aiPending.map(function(c){return '<div class="srow"><span class="srow-l">'+esc(aiDescribe(c))+'</span></div>';}).join('')+
+        '<div class="hint" style="margin:8px 0">المكرر بيعدي لوحده، ومفيش حاجة بتتمسح.</div>'+
+        '<div class="row2 acts"><button class="btn" data-act="ai-apply">نفّذ الأوامر دي</button><button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
+      break;}
+    case 'ai-apply':{
+      var doneN=aiPending?aiApply(aiPending):0;aiPending=null;closeSheet();render(true);
+      toast(doneN?('اتنفذ '+doneN+' أمر ✅'):'مفيش جديد يتنفذ');break;}
     case 'steps-import-apply': applyStepsImport();break;
     case 'steps-paste-open': openStepsPaste(id);break;
     case 'steps-paste-preview': previewPastedSteps(id);break;
