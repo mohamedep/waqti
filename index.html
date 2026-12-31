@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 18:00';</script>
+<script>var BUILD='2026-12-31 18:30';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -4086,6 +4086,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u10',date:'2026-12-31',title:'ضيف خطوات من جوه البرنامج 📋',items:['لو جالك لينك خطوات وانت بتستخدم البرنامج من أيقونته، ما تفتحش اللينك في المتصفح.','افتح الهدف، دوس التلات نقط ⋮، واختار «ضيف خطوات من لينك»، والصق اللينك هناك.','هيعرض عليك الخطوات الأول، ولو وافقت تتزود تحت خطواتك الحالية من غير تكرار.']},
  {id:'u9',date:'2026-12-31',title:'خطوات الهدف من لينك 🎯',items:['بقى ينفع تضيف خطوات لهدف عندك من لينك جاهز: تفتح اللينك، البرنامج يعرض عليك الخطوات الأول، ولو وافقت تتزود تحت خطواتك الحالية من غير ما تمسح حاجة.','والخطوة اللي موجودة عندك أصلًا بتتعدى، فمفيش تكرار.']},
  {id:'u8',date:'2026-12-31',title:'ملخص الأسابيع وترحيب بالمستخدم الجديد 📊',items:['تحت خالص في صفحة التقارير بقى في بورد «ملخص الأسابيع»: الأسبوع ده والأسابيع اللي فاتت، كل أسبوع بتاريخه ونسبته. دوس على أي أسبوع يفتح ملخصه: صلواتك ومهامك وعاداتك وخطوات أهدافك قصاد الأسبوع اللي قبله، بسهم طالع أو نازل لكل بند.','والمستخدم الجديد أول ما يفتح البرنامج هيلاقي ترحيب بسيط يعرّفه يبدأ منين ويثبّت البرنامج على تليفونه إزاي.']},
  {id:'u7',date:'2026-12-31',title:'بورد أهداف الشهور وأولوية الهدف 📅',items:['أهداف الشهور بقت بورد تحت خالص في صفحة الأهداف، فيها الشهر ده والشهور اللي خلصت.','افتح أي شهر زي «أهداف شهر 12» تلاقي أهدافه وتقدم كل واحد، ودوس على الهدف يفتحه.','وبقى لكل هدف «أولوية الهدف»: حرج أو مهم أو عادي، بتختارها وانت بتضيف الهدف أو بتعدّله، وبتظهر عليه بلونها، و«أهم 3 أهداف» بقوا يراعوها في الترتيب.']},
@@ -4164,6 +4165,9 @@ function checkStepsImportLink(){
       '<button class="btn sec" data-act="sheet-close">تمام</button>');
     return;
   }
+  showStepsImportConfirm(goal,steps);
+}
+function showStepsImportConfirm(goal,steps){
   var have={};
   (goal.steps||[]).forEach(function(st){have[normStepText(st&&st.t)]=1;});
   var fresh=[],already=0;
@@ -4184,6 +4188,40 @@ function checkStepsImportLink(){
       :'<p style="line-height:1.9">كل الخطوات دي موجودة عندك أصلًا، مفيش حاجة جديدة تتضاف.</p>')+
     (fresh.length?'<button class="btn" data-act="steps-import-apply">ضيف الخطوات دي</button><div style="height:8px"></div>':'')+
     '<button class="btn sec" data-act="sheet-close">'+(fresh.length?'لأ، إلغاء':'تمام')+'</button>');
+}
+function parsePastedSteps(text){
+  text=String(text||'').trim();
+  if(!text)return [];
+  var m=text.match(/[?&]steps=([^\s&#]+)/);
+  if(m){
+    var raw=m[1];
+    try{raw=decodeURIComponent(raw.replace(/\+/g,' '));}catch(e){}
+    return raw.split('|').map(function(x){return x.trim();}).filter(Boolean);
+  }
+  if(text.indexOf('|')>-1&&text.indexOf('\n')<0)
+    return text.split('|').map(function(x){return x.trim();}).filter(Boolean);
+  return text.split(/\r?\n/).map(function(x){
+    return x.replace(/^\s*(?:[-*•·]|\d+\s*[.)\-:])\s*/,'').trim();
+  }).filter(Boolean);
+}
+function openStepsPaste(id){
+  var g=ggoal(id);if(!g)return;
+  openSheet('<div class="sheet-title">ضيف خطوات من لينك 📋</div>'+
+    '<p class="muted" style="line-height:1.9">الصق لينك الخطوات هنا، أو اكتب كل خطوة في سطر لوحدها.<br>'+
+    'هنعرض عليك الخطوات الأول قبل ما تتضاف لهدف «'+esc(g.title)+'».</p>'+
+    '<div class="field"><label>اللينك أو الخطوات</label>'+
+    '<textarea class="inp" id="steps-paste-text" rows="5" placeholder="الصق اللينك هنا…" dir="auto"></textarea></div>'+
+    '<button class="btn" data-act="steps-paste-preview" data-id="'+id+'">شوف الخطوات</button><div style="height:8px"></div>'+
+    '<button class="btn sec" data-act="sheet-close">إلغاء</button>');
+  var ta=document.getElementById('steps-paste-text');
+  if(ta)setTimeout(function(){ta.focus();},50);
+}
+function previewPastedSteps(id){
+  var g=ggoal(id);if(!g)return;
+  var ta=document.getElementById('steps-paste-text');
+  var steps=parsePastedSteps(ta?ta.value:'');
+  if(!steps.length){toast('الصق اللينك أو اكتب الخطوات الأول');if(ta)ta.focus();return;}
+  showStepsImportConfirm(g,steps);
 }
 function applyStepsImport(){
   var p=pendingStepsImport;pendingStepsImport=null;
@@ -4958,6 +4996,8 @@ document.addEventListener('click',function(e){
     case 'changelog-open': openChangelog(true);break;
     case 'changelog-history': openChangelog(false);break;
     case 'steps-import-apply': applyStepsImport();break;
+    case 'steps-paste-open': openStepsPaste(id);break;
+    case 'steps-paste-preview': previewPastedSteps(id);break;
     case 'more-menu': openMoreMenu();break;
     case 'more-image': closeSheet();openTaskSheet();break;
     case 'more-template': openTplSheet();break;
@@ -5382,6 +5422,7 @@ document.addEventListener('click',function(e){
       var gm=ggoal(id),gmg=gm?monthGoal(gm.catId):null,gisMon=!!(gmg&&gmg.id===id);
       openSheet('<div class="sheet-title">'+esc((gm||{}).title||'الهدف')+'</div>'+
         '<button class="opt" data-act="goal-edit" data-id="'+id+'"><span style="flex:1">تعديل الهدف</span>'+ico('pencil')+'</button>'+
+        '<button class="opt" data-act="steps-paste-open" data-id="'+id+'"><span style="flex:1">ضيف خطوات من لينك</span><span class="muted">📋</span></button>'+
         '<button class="opt" data-act="mon-toggle" data-id="'+id+'" data-cat="'+((gm||{}).catId||'')+'"><span style="flex:1">'+(gisMon?'شيله من هدف الشهر':'خلّيه هدف الشهر')+'</span><span class="muted">⭐</span></button>'+
         '<button class="opt" data-act="gdel-ask" data-id="'+id+'" style="color:#a8483f"><span style="flex:1">حذف الهدف</span>'+ico('trash')+'</button>'+
         '<button class="opt" data-act="goal-wipe" data-id="'+id+'" style="color:#a8483f"><span style="flex:1">مسح كل حاجة في الهدف</span>'+ico('trash')+'</button>'+
