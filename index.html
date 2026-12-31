@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 01:20';</script>
+<script>var BUILD='2026-12-31 02:30';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -129,6 +129,33 @@ h1,h2,h3,p{margin:0}
 .gmoncat{display:block;font-size:10.5px;font-weight:800;color:var(--gold-d)}
 .gmonttl{display:block;font-size:13px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gmonpct{display:block;font-size:11px;color:var(--card-muted);margin-top:2px}
+/* goals boxes v3: area boxes, goal list, steps */
+.gcat .gbar{margin:6px 10px 0}
+.gcatmon{display:block;font-size:11px;font-weight:800;color:var(--gold-d);padding:0 10px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gxhead{padding:0;overflow:hidden}
+.gxhead .gcov{height:110px;font-size:40px}
+.gxhead-b{padding:10px 12px 12px}
+.gxhead-n{font-size:18px;font-weight:800}
+.gxhead-s{font-size:12px;color:var(--card-muted);margin-top:2px}
+.gxmon{display:flex;align-items:center;gap:8px;background:var(--gold-l);border:1px solid var(--gold);border-radius:14px;padding:10px 12px;margin-bottom:10px;width:100%;text-align:right;color:var(--card-ink)}
+.gxmon .st{font-size:18px;flex:none}
+.gxmon b{display:block;font-size:14px}
+.gxmon span{font-size:11.5px;color:var(--card-muted)}
+.gxgoal{background:var(--card);color:var(--card-ink);border-radius:14px;padding:11px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(20,36,59,.06);cursor:pointer}
+.gxgoal-top{display:flex;align-items:center;gap:7px}
+.gxgoal-t{flex:1;font-weight:800;font-size:14.5px;min-width:0}
+.gxstar{flex:none;background:none;border:0;font-size:19px;line-height:1;padding:4px;color:#cfc7b6}
+.gxstar.on{color:var(--gold-d)}
+.gxgoal-m{font-size:11.5px;color:var(--card-muted);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+.gxnext{font-size:12px;margin-top:5px;color:var(--card-ink)}
+.gxnext b{color:var(--gold-d)}
+.gxstep{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid var(--line)}
+.gxstep:first-of-type{border-top:0}
+.gxstep .t{flex:1;font-size:14px;min-width:0}
+.gxstep .t.done{color:var(--card-muted);text-decoration:line-through}
+.gxstep .d{font-size:10.5px;color:var(--card-muted);flex:none}
+.gxstep .x{background:none;border:0;color:var(--card-muted);font-size:15px;padding:4px 6px;flex:none}
+.gxpct{font-size:26px;font-weight:800;color:var(--pri)}
 .gimgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .gimg{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;display:block}
 .gimg img{width:100%;height:100%;object-fit:cover;display:block}
@@ -403,6 +430,9 @@ body.has-upd .toast{top:62px}
   button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .card,.icard,.gcard,.day,.sbtn,.chk{transition:box-shadow .15s,border-color .15s}
   .icard:hover,.gcard:hover{box-shadow:0 3px 12px rgba(20,36,59,.10)}
+  #view>.gtitle,#view>.ggrid,#view>.gmon,#view>.gxfull{grid-column:1/-1}
+  .ggrid{grid-template-columns:repeat(3,1fr)}
+  .gxgoal:hover{box-shadow:0 3px 12px rgba(20,36,59,.10)}
 }
 @media (min-width:1024px) and (max-width:1240px){
   #app{padding:22px 22px 48px}.phead{margin:-22px -22px 2px;padding:14px 22px}
@@ -1615,8 +1645,34 @@ function catProg(id){
 function monKey(d){d=d||new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1);}
 function monthGoal(catId,mk){
   mk=mk||monKey();
-  var r=Store.get('gmonths',mk+'|'+catId);
+  var r=Store.get('gmonths',mk+'|'+catId)||Store.get('gmonths',catId+'|'+mk);
   return r?ggoal(r.goalId):null;
+}
+function setMonthGoal(catId,goalId){
+  var mk=monKey(),mid=mk+'|'+catId,legacy=catId+'|'+mk;
+  if(Store.get('gmonths',legacy))Store.remove('gmonths',legacy);
+  if(!goalId){if(Store.get('gmonths',mid))Store.remove('gmonths',mid);return;}
+  if(Store.get('gmonths',mid))Store.update('gmonths',mid,{goalId:goalId,catId:catId});
+  else Store.add('gmonths',{id:mid,catId:catId,goalId:goalId});
+}
+function goalStepsMeta(g){
+  var st=(g&&g.steps)||[];
+  return {n:st.length,done:st.filter(function(x){return x.done;}).length};
+}
+function goalCardHtml(g,catId){
+  var mg=monthGoal(catId),isMon=!!(mg&&mg.id===g.id),sm=goalStepsMeta(g);
+  var meta=[];
+  if(sm.n)meta.push('الخطوات '+sm.done+' من '+sm.n);
+  if(g.measure==='num')meta.push((Number(g.cur)||0)+' من '+(Number(g.target)||0)+(g.unit?' '+esc(g.unit):''));
+  if(g.due)meta.push('الموعد '+esc(fmtDay(g.due)));
+  meta.push(goalProg(g)+'٪');
+  return '<div class="gxgoal" data-act="gopen" data-id="'+g.id+'" role="button" tabindex="0">'+
+    '<div class="gxgoal-top"><span class="gxgoal-t">'+esc(g.title)+'</span>'+statusChip(g.status)+
+    '<button class="gxstar'+(isMon?' on':'')+'" data-act="mon-toggle" data-id="'+g.id+'" data-cat="'+catId+'" aria-label="'+(isMon?'شيل من هدف الشهر':'خلّيه هدف الشهر')+'" aria-pressed="'+(isMon?'true':'false')+'">'+(isMon?'★':'☆')+'</button></div>'+
+    goalBar(g)+
+    '<div class="gxgoal-m"><span>'+meta.join(' · ')+'</span>'+(isMon?'<span style="color:var(--gold-d);font-weight:800">⭐ هدف الشهر</span>':'')+'</div>'+
+    (g.nextStep?'<div class="gxnext"><b>الخطوة الجاية:</b> '+esc(g.nextStep)+'</div>':'')+
+  '</div>';
 }
 function goalTimePct(g){
   if(!g||!g.start||!g.due)return null;
@@ -2058,10 +2114,13 @@ function viewGoals(){
     out+='<div class="empty"><div class="ei">🎯</div><div>مفيش مجالات لسه</div><div class="muted" style="font-size:12px;margin-top:4px">اعمل مجال (شغل، رياضة، دين…) وبعدها ضيف جواه أهدافك</div></div>';
   }else{
     out+='<div class="ggrid">'+cs.map(function(c){
-      var n=ggoals(c.id).length;
+      var n=ggoals(c.id).filter(function(g){return g.status!=='drop';}).length;
+      var mg=monthGoal(c.id,mk);
       return '<button class="gcat" data-act="cat-open" data-id="'+c.id+'" style="position:relative">'+catCover(c)+
         '<span data-act="cat-edit" data-id="'+c.id+'" aria-label="تعديل المجال" style="position:absolute;top:6px;inset-inline-start:6px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:#33414f;z-index:2;box-shadow:0 1px 3px rgba(20,36,59,.18)">⋮</span>'+
-        '<span class="gcatn">'+esc(c.name)+'</span><span class="gcatp">'+n+' هدف · '+catProg(c.id)+'٪</span></button>';
+        '<span class="gcatn">'+esc(c.name)+'</span><span class="gcatp" style="padding-bottom:0">'+n+' هدف · '+catProg(c.id)+'٪</span>'+
+        '<span class="gbar" style="display:block"><i style="width:'+catProg(c.id)+'%"></i></span>'+
+        '<span class="gcatmon">'+(mg?'⭐ هدف الشهر: '+esc(mg.title):'لسه مفيش هدف شهر')+'</span></button>';
     }).join('')+'</div>';
   }
   out+='<button class="btn" data-act="cat-new" style="margin-top:12px">+ مجال جديد</button>';
@@ -2070,27 +2129,86 @@ function viewGoals(){
 function viewGoalCat(id){
   var c=id?Store.get('gcats',id):null;
   if(!c){state.gview={s:'home'};return viewGoals();}
+  var gs=ggoals(id).filter(function(g){return g.status!=='drop';});
+  var dropped=ggoals(id).filter(function(g){return g.status==='drop';});
+  var mg=monthGoal(id);
   var out='<div class="phead">'+SECBTN+'<button class="dots" data-act="goals-home" aria-label="رجوع" style="font-size:20px">‹</button>'+
     appBrand(true)+
     '<button class="dots" data-act="cat-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
-  out+='<div class="card" style="padding:0;overflow:hidden">'+catCover(c)+
-    '<div style="padding:10px 12px"><b>'+esc(c.name)+'</b></div></div>';
-  out+='<div style="margin-top:12px">'+renderBlocks(id,true)+'</div>';
-  out+='<button class="fab" data-act="cat-blk-menu" data-id="'+id+'" aria-label="أضف">+</button>';
+  out+='<div class="card gxhead gxfull">'+catCover(c)+
+    '<div class="gxhead-b"><div class="gxhead-n">'+esc(c.name)+'</div>'+
+    '<div class="gxhead-s">'+gs.length+' هدف · تقدّم المجال '+catProg(id)+'٪</div>'+
+    '<div class="gbar"><i style="width:'+catProg(id)+'%"></i></div></div></div>';
+  if(mg){
+    out+='<button class="gxmon gxfull" data-act="gopen" data-id="'+mg.id+'"><span class="st">⭐</span>'+
+      '<span style="flex:1;min-width:0"><span>هدف الشهر</span><b>'+esc(mg.title)+'</b></span>'+
+      '<b>'+goalProg(mg)+'٪</b></button>';
+  }
+  out+='<div class="gtitle gxfull">أهداف '+esc(c.name)+'</div>';
+  if(!gs.length){
+    out+='<div class="empty gxfull"><div class="ei">'+esc(c.icon||'🎯')+'</div><div>مفيش أهداف هنا لسه</div>'+
+      '<div class="muted" style="font-size:12px;margin-top:4px">ضيف أول هدف، وبعدين قسّمه لخطوات صغيرة</div></div>';
+  }else{
+    out+='<div class="gxfull">'+gs.map(function(g){return goalCardHtml(g,id);}).join('')+'</div>';
+  }
+  out+='<button class="btn gxfull" data-act="goal-new" data-id="'+id+'">+ هدف جديد في '+esc(c.name)+'</button>';
+  if(dropped.length){
+    out+='<div class="gtitle gxfull" style="margin-top:14px">تم التخلي عنها</div><div class="gxfull">'+
+      dropped.map(function(g){return goalCardHtml(g,id);}).join('')+'</div>';
+  }
+  var blks=renderBlocks(id,true);
+  if(blks)out+='<div class="gtitle gxfull" style="margin-top:16px">صفحة المجال</div><div class="card gxfull">'+blks+'</div>';
+  out+='<button class="fab" data-act="goal-new" data-id="'+id+'" aria-label="هدف جديد">+</button>';
   return out;
 }
 function viewGoalPage(id){
   var g=ggoal(id);if(!g)return viewGoals();
   if(!Array.isArray(g.blocks)){Store.update('ggoals',id,{blocks:migrateBlocks(g)});g=ggoal(id);}
+  if(!draft)draft={gstep:''};
   var c=Store.get('gcats',g.catId);
+  var mg=g.catId?monthGoal(g.catId):null,isMon=!!(mg&&mg.id===g.id);
+  var sm=goalStepsMeta(g),pr=goalProg(g);
   var out='<div class="phead">'+SECBTN+'<button class="dots" data-act="cat-open" data-id="'+g.catId+'" aria-label="رجوع" style="font-size:20px">‹</button>'+
     appBrand(true)+
     '<button class="dots" data-act="goal-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
-  out+='<div class="card">'+
-    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+(c?'<span class="chip">'+esc(c.name)+'</span>':'')+
+  out+='<div class="card gxfull">'+
+    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+(c?'<span class="chip">'+esc(c.icon||'')+' '+esc(c.name)+'</span>':'')+
+      (isMon?'<span class="gchip" style="background:var(--gold-l);color:var(--gold-d)">⭐ هدف الشهر</span>':'')+
       (g.level==='major'?'<span class="gchip" style="background:#b08a4a1a;color:#b08a4a">هدف عظمى</span>':'')+statusChip(g.status)+'</div>'+
-    '<div style="font-size:17px;font-weight:800;margin:6px 0 0">'+esc(g.title)+'</div></div>';
-  out+='<div class="card"><div class="gtitle" style="margin:0 0 6px">الصفحة</div>'+renderBlocks(id)+'</div>';
+    '<div style="font-size:18px;font-weight:800;margin:8px 0 0">'+esc(g.title)+'</div>'+
+    '<div style="display:flex;align-items:center;gap:12px;margin-top:8px"><span class="gxpct">'+pr+'٪</span>'+
+    '<span style="flex:1">'+goalBar(g)+'</span></div>'+
+    '<div class="gxgoal-m">'+
+      (sm.n?'<span>الخطوات '+sm.done+' من '+sm.n+'</span>':'')+
+      (g.measure==='num'?'<span>'+(Number(g.cur)||0)+' من '+(Number(g.target)||0)+(g.unit?' '+esc(g.unit):'')+'</span>':'')+
+      (g.due?'<span>الموعد '+esc(fmtDay(g.due))+'</span>':'')+
+      (g.start?'<span>بدأ '+esc(fmtDay(g.start))+'</span>':'')+'</div>'+
+    (g.nextStep?'<div class="gxnext"><b>الخطوة الجاية:</b> '+esc(g.nextStep)+'</div>':'')+
+    '<div class="row2" style="margin-top:12px">'+
+      '<button class="btn '+(isMon?'sec':'')+'" data-act="mon-toggle" data-id="'+id+'" data-cat="'+g.catId+'">'+(isMon?'شيل من هدف الشهر':'⭐ خلّيه هدف الشهر')+'</button>'+
+      '<button class="btn sec" data-act="goal-edit" data-id="'+id+'">تعديل الهدف</button></div>'+
+  '</div>';
+  /* الخطوات */
+  out+='<div class="card gxfull"><div class="gtitle" style="margin:0 0 4px">خطوات الهدف'+(sm.n?' · '+sm.done+'/'+sm.n:'')+'</div>';
+  if(sm.n){
+    out+=(g.steps||[]).map(function(st,i){
+      return '<div class="gxstep"><button class="tbox'+(st.done?' on':'')+'" data-act="goal-step" data-id="'+id+'" data-i="'+i+'" aria-label="علّم على الخطوة" aria-pressed="'+(st.done?'true':'false')+'">'+(st.done?'✓':'')+'</button>'+
+        '<span class="t'+(st.done?' done':'')+'">'+esc(st.t)+'</span>'+
+        (st.done&&st.doneAt?'<span class="d">'+esc(fmtDay(st.doneAt))+'</span>':'')+
+        '<button class="x" data-act="goal-step-del" data-id="'+id+'" data-i="'+i+'" aria-label="امسح الخطوة">✕</button></div>';
+    }).join('');
+  }else{
+    out+='<div class="muted" style="font-size:12.5px;padding:4px 0 8px">لسه مفيش خطوات. قسّم الهدف لخطوات صغيرة وعلّم على كل خطوة تخلصها.</div>';
+  }
+  out+='<div class="row2" style="margin-top:10px"><input class="inp" data-field="gstep" value="" placeholder="خطوة جديدة… مثال: أخلص أول درس" style="flex:1">'+
+    '<button class="btn" style="width:auto;padding:10px 16px" data-act="goal-step-add" data-id="'+id+'">أضف</button></div></div>';
+  if(g.measure==='num'){
+    out+='<div class="card gxfull"><div class="gtitle" style="margin:0 0 8px">التقدّم بالرقم</div>'+
+      '<div class="row2"><button class="btn" data-act="goal-num" data-id="'+id+'" data-v="1">+1</button>'+
+      '<button class="btn sec" data-act="goal-num" data-id="'+id+'" data-v="-1">-1</button></div></div>';
+  }
+  var blks=renderBlocks(id);
+  out+='<div class="card gxfull"><div class="gtitle" style="margin:0 0 6px">صفحة الهدف</div>'+blks+'</div>';
   return out;
 }
 function openCatSheet(id){
@@ -4780,7 +4898,9 @@ document.addEventListener('click',function(e){
     case 'gopen':{var gx=ggoal(id);navPush();state.gview={s:'goal',id:id,cat:(gx&&gx.catId)||''};closeSheet();render();break;}
     case 'goal-menu':
       openSheet('<div class="sheet-title">'+esc((ggoal(id)||{}).title||'الهدف')+'</div>'+
+        '<button class="opt" data-act="mon-toggle" data-id="'+id+'" data-cat="'+((ggoal(id)||{}).catId||'')+'"><span style="flex:1">هدف الشهر</span><span class="muted">⭐</span></button>'+
         '<button class="opt" data-act="goal-edit" data-id="'+id+'"><span style="flex:1">تعديل الهدف</span>'+ico('pencil')+'</button>'+
+        '<button class="opt" data-act="gdel" data-id="'+id+'" style="color:#a8483f"><span style="flex:1">حذف الهدف</span>'+ico('trash')+'</button>'+
         '<button class="opt" data-act="goal-wipe" data-id="'+id+'" style="color:#a8483f"><span style="flex:1">مسح كل حاجة في الهدف</span>'+ico('trash')+'</button>'+
         '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
     case 'goal-wipe':
@@ -4834,7 +4954,7 @@ document.addEventListener('click',function(e){
     case 'goal-step':{
       var gs1=ggoal(id);if(!gs1)break;
       var arr1=(gs1.steps||[]).slice(),si1=Number(t.dataset.i);
-      if(arr1[si1])arr1[si1].done=!arr1[si1].done;
+      if(arr1[si1]){arr1[si1].done=!arr1[si1].done;if(arr1[si1].done)arr1[si1].doneAt=todayKey();else delete arr1[si1].doneAt;}
       touchGoal(id,{steps:arr1});
       if(arr1[si1]&&arr1[si1].done)playDoneSound();
       render(true);break;
@@ -5033,11 +5153,14 @@ document.addEventListener('click',function(e){
     }
     case 'goals-review': openGoalsReview(id||'');break;
     case 'mon-pick':{
-      var mid=t.dataset.cat+'|'+monKey();
-      var ex=Store.get('gmonths',mid);
-      if(ex)Store.update('gmonths',mid,{goalId:t.dataset.id,catId:t.dataset.cat});
-      else Store.add('gmonths',{id:mid,catId:t.dataset.cat,goalId:t.dataset.id});
+      setMonthGoal(t.dataset.cat,t.dataset.id);
       render(true);toast('اتختار هدف الشهر');break;
+    }
+    case 'mon-toggle':{
+      var mgT=monthGoal(t.dataset.cat);
+      if(mgT&&mgT.id===id){setMonthGoal(t.dataset.cat,null);toast('اتشال من هدف الشهر');}
+      else{setMonthGoal(t.dataset.cat,id);toast('بقى هدف الشهر ⭐');}
+      closeSheet();render(true);break;
     }
     case 'dorm-work': touchGoal(id,{status:'active'});closeSheet();render(true);toast('تمام، شغال عليه');break;
     case 'dorm-later':{
