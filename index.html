@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 15:20';</script>
+<script>var BUILD='2026-12-31 17:35';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -54,6 +54,12 @@ h1,h2,h3,p{margin:0}
 .w-gsi:empty{display:none}
 .w-acct{display:none;margin-top:26px;text-align:center;font-size:13px;font-weight:700;color:var(--pri)}
 .w-note{font-size:11px;color:var(--muted);margin-top:10px;text-align:center;line-height:1.7}
+.w-intro{font-size:14.5px;line-height:1.9;color:#1b2430;margin:16px 0 0}
+.w-steps{margin:14px 0 0;padding:0;list-style:none}
+.w-steps li{display:flex;gap:10px;align-items:flex-start;background:var(--card);border-radius:14px;padding:11px 13px;margin-bottom:8px;font-size:13.5px;line-height:1.7;box-shadow:0 1px 2px rgba(20,36,59,.06)}
+.w-steps b.n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--pri);color:#f4f1ea;display:flex;align-items:center;justify-content:center;font-size:13px;margin-top:1px}
+.w-install{margin-top:14px;background:#f3ecd9;border:1px solid #e7d4a4;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.8;color:#5c4a16}
+.w-install button{margin-top:8px;width:100%;padding:11px;border-radius:12px;background:var(--pri);border:0;color:#f4f1ea;font-weight:700;font-size:15px;font-family:inherit}
 .appname{font-size:13px;font-weight:700;color:var(--muted);margin:4px 4px 8px;letter-spacing:.2px}
 .phead{display:flex;align-items:center;justify-content:space-between;margin:-10px -14px 12px;padding:12px 14px;background:var(--pri);color:#f4f1ea}
 .phead h1{font-size:20px;font-weight:800;letter-spacing:-.2px;color:#f4f1ea}
@@ -471,12 +477,19 @@ body.has-upd .toast{top:62px}
 <div class="w-sub">فيمَ أفنيت عمرك؟</div>
 <p class="w-text">السَّنَةُ شَجَرَةٌ، والشهورُ فروعُها، والأيامُ أغصانُها، والساعاتُ أوراقُها، والأنفاسُ ثمرُها. فمن كانت أنفاسُه في طاعةٍ فثمرةُ شجرته طيبةٌ، ومن كانت في معصيةٍ فثمرتُه حنظلٌ، وإنما يكون الحَصادُ يومَ المعاد، فعند الحصاد يتبيَّن حُلوُ الثمار من مُرِّها.</p>
 <div class="w-src">ابن القيم، الفوائد</div>
+<p class="w-intro">أهلاً بيك 👋 «فيمَ أفنيت؟» بيساعدك تتابع يومك: صلواتك، ومهامك، وعاداتك، وأهدافك خطوة بخطوة، وتشوف تقدمك أسبوع ورا أسبوع.</p>
+<ol class="w-steps">
+<li><b class="n">١</b><span>علّم على صلواتك الخمسة كل يوم من صفحة <b>العبادات</b>.</span></li>
+<li><b class="n">٢</b><span>اكتب مهام يومك وعاداتك، وعلّم عليها أول ما تخلص.</span></li>
+<li><b class="n">٣</b><span>حط أهدافك في مجالاتها، قسّمها لخطوات، واختار <b>هدف الشهر</b> بالنجمة ⭐</span></li>
+</ol>
+<div class="w-install" id="winstall" hidden></div>
 <div class="w-acct" id="wacct"></div>
 <div class="w-gsi" id="wgsi"></div>
-<button class="w-btn" id="w-start">ابدأ</button>
-<div class="w-note">بياناتك بتتحفظ على جهازك، والتسجيل مش بيعمل نسخة سحابية.</div>
+<button class="w-btn" id="w-start">ابدأ من غير تسجيل</button>
+<div class="w-note">تسجيل الدخول بجوجل اختياري: بيخلي بياناتك تتزامن بين تليفونك والكمبيوتر، وبتتحفظ في فولدر مخفي خاص بالبرنامج في درايفك انت، محدش غيرك يقدر يوصلها. ومن غير تسجيل بياناتك بتفضل على جهازك بس.</div>
 </div></div>
-<script>try{if(sessionStorage.getItem('waqti.welcomed')){document.getElementById('welcome').style.display='none';}}catch(e){}</script>
+<script>try{var _w=false;if(localStorage.getItem('waqti.welcomed')||sessionStorage.getItem('waqti.welcomed'))_w=true;else{var _d=JSON.parse(localStorage.getItem('waqti.v1')||'null');if(_d){var _ks=['tasks','days','logs','habits','ggoals','notes','sleep','gitems'];for(var _i=0;_i<_ks.length;_i++){if(Array.isArray(_d[_ks[_i]])&&_d[_ks[_i]].length){_w=true;break;}}}}if(_w)document.getElementById('welcome').style.display='none';}catch(e){}</script>
 <div id="upd" class="updbar" hidden><span>في تحديث جديد</span><button id="updBtn" type="button">تحديث</button></div>
 <div id="app"><main id="view"></main></div>
 <nav class="tabs" id="tabs" aria-label="أقسام التطبيق"></nav>
@@ -1654,15 +1667,146 @@ function yearCard(){
       stat('متوسط النوم',sa?fmtDur(sa):'–')+
     '</div></div>';
 }
+
+/* ===== ملخص الأسبوع: الأسبوع ده (السبت–الجمعة زي باقي التقارير) قصاد الأسبوع اللي فات ===== */
+function weekDaysList(r){
+  var out=[],d=parseKey(r.start),end=parseKey(r.end),guard=0;
+  while(d<=end&&guard++<14){out.push(keyOf(d));d=addDays(d,1);}
+  return out;
+}
+function prayersIn(r){
+  var dm=daysMap(),days=weekDaysList(r),done=0,rec=0;
+  days.forEach(function(k){
+    var sc=dm[k]||{};
+    PRAYERS.forEach(function(p){var v=sc[p.k];if(typeof v==='number'){rec++;if(v>=1)done++;}});
+  });
+  var tot=days.length*5;
+  return {done:done,tot:tot,rec:rec,pct:tot?Math.round(done*100/tot):0};
+}
+function stepsDoneIn(r){
+  var n=0;
+  (Store.readAll().ggoals||[]).forEach(function(g){
+    (g.steps||[]).forEach(function(st){
+      if(st&&st.done&&st.doneAt&&st.doneAt>=r.start&&st.doneAt<=r.end)n++;
+    });
+  });
+  return n;
+}
+/* متوسط تقدم الأهداف زي ما كان آخر يوم في الفترة (من تواريخ إنجاز الخطوات) */
+function goalsAvgAt(endKey){
+  var gs=[];
+  gcats().forEach(function(c){ggoals(c.id).forEach(function(g){
+    if(g.status!=='drop'&&g.status!=='later')gs.push(g);
+  });});
+  if(!gs.length)return null;
+  var t=0;
+  gs.forEach(function(g){
+    if(g.status==='done'){t+=100;return;}
+    if(g.measure==='num'||g.measure==='manual'){t+=goalProg(g);return;}
+    var st=g.steps||[];
+    if(!st.length)return;
+    var d=st.filter(function(x){return x.done&&(!x.doneAt||x.doneAt<=endKey);}).length;
+    t+=Math.round(d*100/st.length);
+  });
+  return Math.round(t/gs.length);
+}
+function weekLabel(off){
+  return off===0?'الأسبوع ده':(off===-1?'الأسبوع اللي فات':'أسبوع '+fmtDay(periodRange('w',off).start));
+}
+function weekSummaryData(off){
+  var cur=periodRange('w',off),prev=periodRange('w',off-1);
+  if(off===0&&cur.end>todayKey())cur={start:cur.start,end:todayKey()};
+  var d={off:off,cur:cur,prev:prev,
+    pc:prayersIn(cur),pp:prayersIn(prev),
+    tc:periodStats(cur),tp:periodStats(prev),
+    hc:habitsRateIn(cur.start,cur.end),hp:habitsRateIn(prev.start,prev.end),
+    sc:stepsDoneIn(cur),sp:stepsDoneIn(prev),
+    gc:goalsAvgAt(cur.end),gp:goalsAvgAt(prev.end)};
+  d.hasAny=!!(d.pc.rec||d.pp.rec||d.tc.has||d.tp.has||d.hc!==null||d.hp!==null||d.sc||d.sp||d.gc!==null);
+  d.hasCur=!!(d.pc.rec||d.tc.has||d.hc!==null||d.sc);
+  var parts=[];
+  if(d.pc.rec)parts.push(d.pc.pct);
+  if(d.tc.has)parts.push(d.tc.pct);
+  if(d.hc!==null)parts.push(d.hc);
+  if(d.gc!==null)parts.push(d.gc);
+  d.overall=parts.length?Math.round(parts.reduce(function(a,b){return a+b;},0)/parts.length):null;
+  var pairs=[[d.pc.pct,d.pp.rec?d.pp.pct:null],[d.tc.has?d.tc.pct:null,d.tp.has?d.tp.pct:null],[d.hc,d.hp],[d.sc,d.sp],[d.gc,d.gp]];
+  var up=0,down=0;
+  pairs.forEach(function(pr){if(pr[0]===null||pr[1]===null)return;if(pr[0]>pr[1])up++;else if(pr[0]<pr[1])down++;});
+  d.up=up;d.down=down;
+  d.verdictShort=!d.hasAny?'لسه مفيش بيانات':(up>down?'أحسن من اللي قبله 💪':(down>up?'أهدى من اللي قبله 🌱':'ثابت زي اللي قبله 👍'));
+  return d;
+}
+function weekSummaryCard(off){
+  off=off||0;
+  var d=weekSummaryData(off),cur=d.cur;
+  var pc=d.pc,pp=d.pp,tc=d.tc,tp=d.tp,hc=d.hc,hp=d.hp,sc=d.sc,sp=d.sp,gc=d.gc,gp=d.gp;
+  var head='<div class="gtitle">📊 ملخص '+weekLabel(off)+'</div>'+
+    '<div class="muted" style="font-size:12px;margin:-2px 4px 8px">'+fmtDay(cur.start)+' — '+fmtDay(cur.end)+' · قصاد الأسبوع اللي قبله</div>';
+  if(!d.hasAny){
+    return head+'<div class="card"><div class="muted" style="font-size:13px;line-height:1.9">لسه مفيش بيانات كفاية للملخص. علّم على صلواتك ومهامك وعاداتك كام يوم، وهنا هتشوف إنجاز أسبوعك قصاد الأسبوع اللي قبله 📈</div></div>';
+  }
+  function delta(c,p,unit){
+    if(c===null||c===undefined||p===null||p===undefined)return '<span class="muted" style="font-size:11px">جديد</span>';
+    var dd=c-p;
+    if(!dd)return '<span class="muted" style="font-size:11.5px;font-weight:700">= زي اللي قبله</span>';
+    var up=dd>0;
+    return '<span style="font-size:11.5px;font-weight:800;color:'+(up?'#2f5d4a':'#a8483f')+'">'+(up?'↑':'↓')+' '+(up?'+':'')+dd+(unit||'')+'</span>';
+  }
+  function row(icon,label,val,c,p,unit,prevTxt){
+    return '<div style="display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)">'+
+      '<span style="font-size:17px;flex:none">'+icon+'</span>'+
+      '<span style="flex:1;font-size:13.5px;font-weight:700">'+label+
+        (prevTxt?'<span class="muted" style="display:block;font-size:11px;font-weight:600">الأسبوع اللي قبله: '+prevTxt+'</span>':'')+'</span>'+
+      '<span style="font-size:15px;font-weight:800;color:var(--pri)">'+val+'</span>'+
+      '<span style="min-width:64px;text-align:left">'+delta(c,p,unit)+'</span></div>';
+  }
+  var rows='';
+  rows+=row('🕌','الصلوات',pc.done+'/'+pc.tot+' · '+pc.pct+'٪',pc.pct,pp.rec?pp.pct:null,'٪',pp.rec?(pp.done+'/'+pp.tot+' · '+pp.pct+'٪'):'');
+  rows+=row('✅','المهام',tc.has?(tc.done.length+'/'+tc.planned.length+' · '+tc.pct+'٪'):'–',tc.has?tc.pct:null,tp.has?tp.pct:null,'٪',tp.has?(tp.done.length+'/'+tp.planned.length+' · '+tp.pct+'٪'):'');
+  rows+=row('🔁','التزام العادات',hc===null?'–':hc+'٪',hc,hp,'٪',hp===null?'':hp+'٪');
+  rows+=row('👣','خطوات أهداف خلصت',sc,sc,sp,'',String(sp));
+  rows+=row('🎯','متوسط تقدم الأهداف',gc===null?'–':gc+'٪',gc,gp,'٪',gp===null?'':gp+'٪');
+  var verdict;
+  if(d.up>d.down)verdict=(off===0?'أسبوعك ده أحسن من اللي فات، كمّل كده 💪':'الأسبوع ده كان أحسن من اللي قبله 💪');
+  else if(d.down>d.up)verdict=(off===0?'الأسبوع ده أهدى من اللي فات، خطوة صغيرة النهاردة ترجّعك للطريق 🌱':'الأسبوع ده كان أهدى من اللي قبله 🌱');
+  else verdict='ماشي ثابت زي الأسبوع اللي قبله، الاستمرار هو المكسب 👍';
+  return head+'<div class="card" style="padding-top:4px;padding-bottom:10px">'+rows+
+    '<div style="font-size:13px;font-weight:800;color:var(--pri);text-align:center;margin-top:11px">'+verdict+'</div></div>';
+}
+/* بورد ملخص الأسابيع تحت خالص في التقارير: الأسبوع ده والأسابيع اللي فاتت،
+   وكل أسبوع يفتح ملخصه التفصيلي قصاد اللي قبله. */
+function weeksBoardHtml(){
+  var rows=[],off;
+  for(off=0;off>=-12&&rows.length<8;off--){
+    var d=weekSummaryData(off);
+    if(off<0&&!d.hasCur)continue;
+    var full=periodRange('w',off);
+    rows.push('<button class="gmonrow" data-act="week-summary-open" data-id="'+off+'" aria-label="افتح ملخص '+weekLabel(off)+'">'+
+      '<span class="mt"><b>'+weekLabel(off)+'</b>'+
+      '<span>'+fmtDay(full.start)+' — '+fmtDay(full.end)+' · '+d.verdictShort+'</span>'+
+      '<span class="gbar" style="display:block"><i style="width:'+(d.overall||0)+'%"></i></span></span>'+
+      '<span class="mpct">'+(d.overall===null?'–':d.overall+'٪')+'</span><span class="chev">‹</span></button>');
+  }
+  return '<div class="gtitle" style="margin-top:16px">📊 ملخص الأسابيع</div>'+
+    '<div class="gboard">'+rows.join('')+'</div>';
+}
 function viewReports(){
-  var out='<div class="phead">'+SECBTN+appBrand(true)+bellBtn()+
+  var out='<div class="phead">'+SECBTN+
+    (state.weekOff!==null&&state.weekOff!==undefined?'<button class="dots" data-act="week-summary-back" aria-label="رجوع" style="font-size:20px">‹</button>':'')+
+    appBrand(true)+bellBtn()+
     '<button class="dots" data-act="app-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
+  if(state.weekOff!==null&&state.weekOff!==undefined){
+    out+=weekSummaryCard(state.weekOff);
+    return out;
+  }
   out+=prayersSection();
   var gs=groupsSection(),hs=habitsSection();
   out+=gs+hs;
   if(gs||hs)out+=monthStripLegend();
   out+=tasksSection();
   out+=yearCard();
+  out+=weeksBoardHtml();
   return out;
 }
 
@@ -2837,7 +2981,7 @@ function firstName(n){return String(n||'').trim().split(' ')[0]||'';}
 function signedIn(u){
   if(!u||!u.sub){toast('التسجيل مافيش نجح، جرّب تاني');return;}
   acctSet({sub:u.sub,email:u.email||'',name:u.name||'',picture:u.picture||'',at:Date.now()});
-  try{sessionStorage.setItem('waqti.welcomed','1');}catch(e){}
+  try{sessionStorage.setItem('waqti.welcomed','1');localStorage.setItem('waqti.welcomed','1');}catch(e){}
   var w=document.getElementById('welcome');if(w)w.style.display='none';
   render();
   toast(firstName(u.name)?('أهلاً '+firstName(u.name)):'اتسجّلت');
@@ -3942,6 +4086,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u8',date:'2026-12-31',title:'ملخص الأسابيع وترحيب بالمستخدم الجديد 📊',items:['تحت خالص في صفحة التقارير بقى في بورد «ملخص الأسابيع»: الأسبوع ده والأسابيع اللي فاتت، كل أسبوع بتاريخه ونسبته. دوس على أي أسبوع يفتح ملخصه: صلواتك ومهامك وعاداتك وخطوات أهدافك قصاد الأسبوع اللي قبله، بسهم طالع أو نازل لكل بند.','والمستخدم الجديد أول ما يفتح البرنامج هيلاقي ترحيب بسيط يعرّفه يبدأ منين ويثبّت البرنامج على تليفونه إزاي.']},
  {id:'u7',date:'2026-12-31',title:'بورد أهداف الشهور وأولوية الهدف 📅',items:['أهداف الشهور بقت بورد تحت خالص في صفحة الأهداف، فيها الشهر ده والشهور اللي خلصت.','افتح أي شهر زي «أهداف شهر 12» تلاقي أهدافه وتقدم كل واحد، ودوس على الهدف يفتحه.','وبقى لكل هدف «أولوية الهدف»: حرج أو مهم أو عادي، بتختارها وانت بتضيف الهدف أو بتعدّله، وبتظهر عليه بلونها، و«أهم 3 أهداف» بقوا يراعوها في الترتيب.']},
  {id:'u6',date:'2026-12-31',title:'القسم اللي خلّص ينزل تحت ✅',items:['في صفحة المهام، القسم اللي مهامه كلها خلصت بقى ينزل تحت خالص لوحده.','كده اللي لسه فيه شغل يفضل فوق قدامك، ولو رجّعت مهمة أو ضفت واحدة جديدة القسم يرجع مكانه فوق.']},
  {id:'u5',date:'2026-12-31',title:'الأقسام الفاضية تنزل تحت 📋',items:['في صفحة المهام، القسم اللي مفيش فيه مهام النهاردة بقى ينزل تحت خالص.','كده الأقسام اللي فيها شغل تفضل فوق قدامك، وأول ما تضيف مهمة للقسم الفاضي يرجع مكانه.','وفي قائمة القسم بقى في «حذف القسم من اليوم» تحت «حذف القسم نهائي» على طول: تشيل القسم من النهاردة بس، ويرجع بكرة زي ما هو بمهامه.']},
@@ -4377,7 +4522,7 @@ document.addEventListener('click',function(e){
   }
 
   switch(a){
-    case 'tab': if(state.tab!==t.dataset.tab)navPush();state.tab=t.dataset.tab;render();break;
+    case 'tab': if(state.tab!==t.dataset.tab)navPush();state.tab=t.dataset.tab;state.weekOff=null;render();break;
     case 'google-in': startSignIn();break;
     case 'sync-now': syncNow();break;
     case 'rec-open': recList();break;
@@ -5149,6 +5294,8 @@ document.addEventListener('click',function(e){
       state.gview={s:'home'};closeSheet();render(true);toast('اتمسح المجال');break;
     }
     case 'goal-new': openQuickGoal(id);break;
+    case 'week-summary-open': navPush();state.weekOff=parseInt(id,10)||0;closeSheet();render();break;
+    case 'week-summary-back': state.weekOff=null;render();navPop();break;
     case 'mon-open': navPush();state.gview={s:'month',id:id};closeSheet();render();break;
     case 'mon-back': state.gview={s:'home'};render();navPop();break;
     case 'gopen':{var gx=ggoal(id);navPush();state.gview={s:'goal',id:id,cat:(gx&&gx.catId)||'',fromMonth:(state.gview&&state.gview.s==='month')?state.gview.id:''};closeSheet();render();break;}
@@ -5844,15 +5991,45 @@ function shiftTab(step){
 })();
 (function(){
   var w=document.getElementById('welcome'),b=document.getElementById('w-start');
-  if(w&&w.style.display!=='none'){
-    var ac=acctGet(),slot=document.getElementById('wgsi'),line=document.getElementById('wacct');
-    if(ac&&line){line.style.display='block';line.textContent='أهلاً '+firstName(ac.name)+'، حسابك مسجّل';}
-    else if(slot){slot.innerHTML=googleBtnHtml();}
+  function dismiss(){
+    if(w)w.style.display='none';
+    try{sessionStorage.setItem('waqti.welcomed','1');localStorage.setItem('waqti.welcomed','1');}catch(e){}
   }
-  if(b)b.addEventListener('click',function(){
-    w.style.display='none';
-    try{sessionStorage.setItem('waqti.welcomed','1');}catch(e){}
-  });
+  if(b)b.addEventListener('click',dismiss);
+  if(!w||w.style.display==='none'){
+    /* مستخدم قديم أو شاف الترحيب قبل كده: ما يظهرش تاني أبدًا */
+    try{localStorage.setItem('waqti.welcomed','1');}catch(e){}
+    return;
+  }
+  var ac=acctGet(),slot=document.getElementById('wgsi'),line=document.getElementById('wacct');
+  if(ac&&line){line.style.display='block';line.textContent='أهلاً '+firstName(ac.name)+'، حسابك مسجّل';}
+  else if(slot){slot.innerHTML=googleBtnHtml();}
+  /* تثبيت البرنامج على التليفون */
+  var box=document.getElementById('winstall');
+  var standalone=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+  if(box&&!standalone){
+    var ua=navigator.userAgent||'';
+    var isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
+    if(isIOS){
+      box.hidden=false;
+      box.innerHTML='📲 <b>ثبّت البرنامج على تليفونك:</b> دوس زر المشاركة <b>⎋</b> تحت في سفاري، واختار «إضافة إلى الشاشة الرئيسية»، وهيبقى عندك زي أي تطبيق.';
+    }else{
+      var deferred=null;
+      window.addEventListener('beforeinstallprompt',function(e){
+        e.preventDefault();deferred=e;
+        box.hidden=false;
+        box.innerHTML='📲 <b>ثبّت البرنامج على تليفونك</b> عشان يفتح زي أي تطبيق ومن غير متصفح.'+
+          '<button type="button" id="w-install-btn">ثبّت البرنامج</button>';
+        var ib=document.getElementById('w-install-btn');
+        if(ib)ib.addEventListener('click',function(){
+          if(!deferred)return;
+          deferred.prompt();
+          if(deferred.userChoice)deferred.userChoice.then(function(){deferred=null;box.hidden=true;});
+        });
+      });
+      window.addEventListener('appinstalled',function(){box.hidden=true;});
+    }
+  }
 })();
 applyColors();
 render();
