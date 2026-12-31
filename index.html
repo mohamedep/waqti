@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 23:30';</script>
+<script>var BUILD='2026-12-31 23:45';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -456,19 +456,12 @@ textarea.inp{min-height:76px;resize:vertical}
 .crs-act .ico{width:14px;height:14px}.crs-act .ico svg{width:14px;height:14px}
 .crs-bar{height:4px;border-radius:99px;background:#ece7dc;overflow:hidden;margin:8px 0 2px}
 .crs-bar i{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width .25s}
-.crs-row{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-top:6px;background:#fbf9f4;border:1px solid var(--line);border-radius:11px}
-.crs-row.done{background:#f4f1ea}
-.crs-box{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid #d8d2c6;background:#fff;display:grid;place-items:center;color:#fff;transition:.15s;padding:0}
-.crs-box .ico{width:11px;height:11px;color:inherit}.crs-box svg{width:11px;height:11px}
-.crs-box.on{background:var(--gold);border-color:var(--gold);color:var(--pri-d)}
-.crs-t{flex:1;min-width:0;font-size:15.5px;line-height:1.55;font-weight:600}
+/* السيشن نفس كارت المهمة بالظبط: icard + tbox + ittl + chips + dots */
+.crs-rows{margin-top:6px}
+.crs-sec .icard{height:auto;margin-bottom:4px}
+.crs-sec .icard:last-child{margin-bottom:0}
 .crs-dots{flex:none;width:26px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--card-muted);font-size:17px;line-height:1;opacity:.75;transition:.15s;background:none;border:0;padding:0}
 .crs-dots:hover,.crs-dots:active{opacity:1;background:var(--bg)}
-.crs-row.done .crs-t{color:var(--card-muted);text-decoration:line-through}
-.crs-next{flex:none;font-size:9.5px;font-weight:800;color:var(--gold-d);background:var(--gold-l);border-radius:99px;padding:1px 7px}
-.crs-date{flex:none;font-size:10px;color:var(--card-muted);white-space:nowrap}
-.crs-row .crs-act{width:24px;height:24px;opacity:.35}
-.crs-row:hover .crs-act{opacity:.8}
 .crs-empty{font-size:11.5px;color:var(--card-muted);padding:6px 1px 2px}
 .crs-add{display:flex;gap:6px;margin-top:8px}
 .crs-add input{flex:1;min-width:0;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fbf9f4;outline:none;font-size:13px}
@@ -476,7 +469,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .crs-add button{flex:none;padding:7px 12px;border-radius:10px;background:var(--pri);color:#fff;font-size:12.5px;font-weight:700}
 .crs-new{background:var(--card);border:1px dashed #cfc7b6;border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .crs-import{width:100%;margin-top:8px;padding:7px;border-radius:10px;background:var(--pri-l);color:var(--pri);font-size:12.5px;font-weight:700}
-@media (min-width:1024px){.crs-sec{padding:12px 14px 10px}.crs-name{font-size:14px}.crs-t{font-size:16px}}
+@media (min-width:1024px){.crs-sec{padding:12px 14px 10px}.crs-name{font-size:14px}}
 @media (min-width:560px){.fab{left:calc(50% - 244px)}}
 .toast{position:fixed;top:14px;bottom:auto;inset-inline:0;margin:auto;width:max-content;max-width:80%;background:var(--pri);color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;z-index:60;opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none}
 .updbar[hidden]{display:none}
@@ -1934,19 +1927,22 @@ function courseHtml(c){
   out+=secs.map(function(sec,si){
     var ss=sec.sessions||[],dn=ss.filter(function(x){return x.done;}).length;
     var pct=ss.length?Math.round(dn*100/ss.length):0,circ=75.4;
+    var scol=sec.color||SECCOLORS[si%SECCOLORS.length];
+    var cst=' style="background:color-mix(in srgb, '+esc(scol)+' 15%, var(--icard));border-inline-start:4px solid '+esc(scol)+'"';
     var rows=ss.map(function(x){
       var isNext=false;
       if(!x.done&&!nextFound){isNext=true;nextFound=true;}
-      return '<div class="crs-row'+(x.done?' done':'')+'"><button class="crs-box'+(x.done?' on':'')+'" data-act="course-sess-toggle" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+x.id+'" aria-pressed="'+(!!x.done)+'" aria-label="'+(x.done?'إلغاء إنجاز':'إنجاز')+' '+esc(x.t)+'">'+(x.done?ico('check'):'')+'</button>'+
-        '<span class="crs-t">'+esc(x.t)+'</span>'+(isNext?'<span class="crs-next">التالي</span>':'')+(x.done&&x.doneAt?'<span class="crs-date">'+esc(fmtDay(x.doneAt))+'</span>':'')+
-        '<button class="crs-dots" data-act="course-sess-menu" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+x.id+'" aria-label="خيارات السيشن" aria-haspopup="true">⋮</button></div>';
+      var chips=(isNext?'<span class="chip due">التالي</span>':'')+(x.done&&x.doneAt?'<span class="chip">'+esc(fmtDay(x.doneAt))+'</span>':'');
+      return '<div class="icard"'+cst+'><button class="tbox'+(x.done?' on':'')+'" data-act="course-sess-toggle" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+x.id+'" aria-pressed="'+(!!x.done)+'" aria-label="'+(x.done?'إلغاء إنجاز':'إنجاز')+' '+esc(x.t)+'">'+(x.done?'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.8l5.2 5.2L20 6.8"/></svg>':'')+'</button>'+
+        '<div class="imain"><div class="ittl'+(x.done?' done':'')+'">'+esc(x.t)+'</div>'+(chips?'<div class="chips">'+chips+'</div>':'')+'</div>'+
+        '<button class="dots" data-act="course-sess-menu" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+x.id+'" aria-label="خيارات السيشن" aria-haspopup="true">⋮</button></div>';
     }).join('');
     return '<section class="crs-sec gxfull'+(ss.length&&dn===ss.length?' done':'')+'"><div class="crs-sh"><span class="crs-num">'+(si+1)+'</span>'+
       '<span class="crs-name">'+esc(sec.name)+'</span><span class="crs-meta">'+dn+'/'+ss.length+'</span>'+
       '<span class="crs-ring" aria-label="تقدم السكشن '+pct+'٪"><svg viewBox="0 0 30 30"><circle class="bgc" cx="15" cy="15" r="12"/><circle class="fgc" cx="15" cy="15" r="12" stroke-dasharray="'+circ+'" stroke-dashoffset="'+(circ*(1-pct/100)).toFixed(1)+'"/></svg><b>'+pct+'٪</b></span>'+
       '<button class="crs-dots" data-act="course-sec-menu" data-id="'+c.id+'" data-sec="'+sec.id+'" aria-label="خيارات السكشن" aria-haspopup="true">⋮</button></div>'+
       '<div class="crs-bar"><i style="width:'+pct+'%"></i></div>'+
-      (rows||'<div class="crs-empty">لسه مفيش سيشنز في السكشن ده، ضيف سيشن من تلات نقط السكشن</div>')+'</section>';
+      (rows?'<div class="crs-rows">'+rows+'</div>':'<div class="crs-empty">لسه مفيش سيشنز في السكشن ده، ضيف سيشن من تلات نقط السكشن</div>')+'</section>';
   }).join('');
   out+='<div class="crs-new gxfull"><div class="crs-add" style="margin-top:0"><input id="course-sec-name" placeholder="اسم سكشن جديد… مثال: المعدات" aria-label="اسم سكشن جديد"><button data-act="course-sec-add" data-id="'+c.id+'">+ إضافة سكشن</button></div>'+
     '<button class="crs-import" data-act="course-import-open" data-id="'+c.id+'">استيراد سكاشن وسيشنز باللصق</button></div>';
@@ -4389,6 +4385,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u33',date:'2026-12-31',title:'السيشن بقى شبه المهمة بالظبط ✅',items:['سيشنز الكورس بقت بنفس بورد المهمة في صفحة المهام: نفس الكارت والتشيك بوكس والخط والمسافات.','واللي خلص بيبان مشطوب وباهت زي المهمة اللي خلصت، و«التالي» وتاريخ الإنجاز بقوا شيبس صغيرة تحت الاسم.']},
  {id:'u32',date:'2026-12-31',title:'إضافة السيشن من التلات نقط بس ⋮',items:['خانة «سيشن جديد» اللي كانت ظاهرة على طول تحت كل سكشن اتشالت، فالسكاشن بقت أنضف.','إضافة سيشن بقت من تلات نقط السكشن أو السيشن: تدوس «إضافة سيشن» تطلعلك خانة تكتب فيها الاسم.','وكل سيشن بقى في بورد صغير لوحده جوه السكشن وبخط أكبر شوية.']},
  {id:'u31',date:'2026-12-31',title:'قائمة التلات نقط في الكورس ⋮',items:['أسماء السيشنز بقت أكبر وأوضح في سكاشن الكورس.','وعلامات التعديل والمسح اتجمعت في تلات نقط على الشمال: تدوس عليها تلاقي تعديل وإضافة سيشن ومسح.']},
  {id:'u30',date:'2026-12-31',title:'شكل الكورس بقى احترافي وأصغر 🎓',items:['سكاشن الكورس بقت أنضف وأصغر درجة: كل سكشن برقمه ودايرة تقدم ونسبته، والسيشنز بتشيك بوكس صغير واللي خلص بيبان مشطوب.','والسيشن الجاي متعلم عليه «التالي»، وأزرار التعديل والحذف بقت أيقونات هادية بدل الإيموجي.']},
