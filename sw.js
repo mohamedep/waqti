@@ -1,8 +1,8 @@
 /* فيمَ أفنيت؟ — service worker
    Strategy: always try the network first for the app shell, so a new deploy
    shows up on the next open. The cache is only a fallback for offline use. */
-var VERSION = 'waqti-2026-12-31-29';
-var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './done.mp3', './covers/money.svg', './covers/deen.svg', './covers/work.svg', './covers/growth.svg', './covers/family.svg', './covers/health.svg'];
+var VERSION = 'waqti-2026-12-31-30';
+var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './done.mp3', './covers/money.svg', './covers/deen.svg', './covers/work.svg', './covers/growth.svg', './covers/family.svg', './covers/health.svg', './covers/company.svg', './covers/wasel.svg', './covers/masjid.svg'];
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
