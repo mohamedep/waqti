@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 17:35';</script>
+<script>var BUILD='2026-12-31 18:00';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -4086,6 +4086,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u9',date:'2026-12-31',title:'خطوات الهدف من لينك 🎯',items:['بقى ينفع تضيف خطوات لهدف عندك من لينك جاهز: تفتح اللينك، البرنامج يعرض عليك الخطوات الأول، ولو وافقت تتزود تحت خطواتك الحالية من غير ما تمسح حاجة.','والخطوة اللي موجودة عندك أصلًا بتتعدى، فمفيش تكرار.']},
  {id:'u8',date:'2026-12-31',title:'ملخص الأسابيع وترحيب بالمستخدم الجديد 📊',items:['تحت خالص في صفحة التقارير بقى في بورد «ملخص الأسابيع»: الأسبوع ده والأسابيع اللي فاتت، كل أسبوع بتاريخه ونسبته. دوس على أي أسبوع يفتح ملخصه: صلواتك ومهامك وعاداتك وخطوات أهدافك قصاد الأسبوع اللي قبله، بسهم طالع أو نازل لكل بند.','والمستخدم الجديد أول ما يفتح البرنامج هيلاقي ترحيب بسيط يعرّفه يبدأ منين ويثبّت البرنامج على تليفونه إزاي.']},
  {id:'u7',date:'2026-12-31',title:'بورد أهداف الشهور وأولوية الهدف 📅',items:['أهداف الشهور بقت بورد تحت خالص في صفحة الأهداف، فيها الشهر ده والشهور اللي خلصت.','افتح أي شهر زي «أهداف شهر 12» تلاقي أهدافه وتقدم كل واحد، ودوس على الهدف يفتحه.','وبقى لكل هدف «أولوية الهدف»: حرج أو مهم أو عادي، بتختارها وانت بتضيف الهدف أو بتعدّله، وبتظهر عليه بلونها، و«أهم 3 أهداف» بقوا يراعوها في الترتيب.']},
  {id:'u6',date:'2026-12-31',title:'القسم اللي خلّص ينزل تحت ✅',items:['في صفحة المهام، القسم اللي مهامه كلها خلصت بقى ينزل تحت خالص لوحده.','كده اللي لسه فيه شغل يفضل فوق قدامك، ولو رجّعت مهمة أو ضفت واحدة جديدة القسم يرجع مكانه فوق.']},
@@ -4127,6 +4128,83 @@ function openChangelog(onlyNew){
 }
 function changelogMarkSeen(){
   try{localStorage.setItem('waqti.seenChangelog',CHANGELOG[0].id);}catch(e){}
+}
+
+/* ============ لينك إضافة خطوات لهدف ============
+   الشكل: ?addsteps=<اسم الهدف>&steps=خطوة|خطوة|...
+   اللينك ما بيضيفش حاجة لوحده: بيفتح شاشة تأكيد فيها الخطوات،
+   والمستخدم هو اللي يوافق. الخطوات الموجودة أصلًا بتتخطى،
+   والخطوات القديمة بتفضل زي ما هي والجديد بيتزود تحتها. */
+var pendingStepsImport=null;
+function normStepText(s){
+  return String(s||'').replace(/[ً-ٰٟ]/g,'').replace(/ـ/g,'')
+    .replace(/[إأآ]/g,'ا').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
+}
+function checkStepsImportLink(){
+  var q;
+  try{q=new URLSearchParams(location.search);}catch(e){return;}
+  if(!q.has('addsteps'))return;
+  var goalName=(q.get('addsteps')||'').trim();
+  var steps=(q.get('steps')||'').split('|').map(function(s){return s.trim();}).filter(Boolean);
+  /* ننضف اللينك على طول عشان ما يتنفذش تاني مع أي تحديث للصفحة */
+  try{
+    q.delete('addsteps');q.delete('steps');
+    var rest=q.toString();
+    history.replaceState(history.state,'',location.pathname+(rest?'?'+rest:'')+location.hash);
+  }catch(e){}
+  if(!goalName||!steps.length)return;
+  var goal=null;
+  (Store.readAll().ggoals||[]).forEach(function(g){
+    if(!goal&&normStepText(g.title)===normStepText(goalName))goal=g;
+  });
+  if(!goal){
+    openSheet('<div class="sheet-title">إضافة خطوات لهدف 🎯</div>'+
+      '<p class="muted" style="line-height:1.9">ما لقيناش هدف اسمه «'+esc(goalName)+'» على الجهاز ده، فما ضفناش حاجة.<br>'+
+      'اتأكد إنك فاتح اللينك من نفس المتصفح أو التطبيق اللي فيه أهدافك، وإن اسم الهدف عندك مكتوب زي كده بالظبط.</p>'+
+      '<button class="btn sec" data-act="sheet-close">تمام</button>');
+    return;
+  }
+  var have={};
+  (goal.steps||[]).forEach(function(st){have[normStepText(st&&st.t)]=1;});
+  var fresh=[],already=0;
+  steps.forEach(function(s){
+    var k=normStepText(s);
+    if(have[k]){already++;return;}
+    have[k]=1;fresh.push(s);
+  });
+  pendingStepsImport={goalId:goal.id,steps:fresh};
+  openSheet('<div class="sheet-title">إضافة خطوات لهدف 🎯</div>'+
+    '<p class="muted" style="line-height:1.9">اللينك ده عايز يضيف '+(fresh.length?fresh.length+' خطوة':'خطوات')+
+    ' لهدف «'+esc(goal.title)+'»:'+
+    (already?'<br>('+already+' منهم موجودة أصلًا عندك، هنعدّيها.)':'')+
+    '<br>خطواتك الحالية هتفضل زي ما هي، والجديد هيتزود تحتها.</p>'+
+    (fresh.length
+      ?'<ol style="margin:0 0 14px;padding-inline-start:20px;line-height:2;font-size:14.5px">'+
+        fresh.map(function(s){return '<li>'+esc(s)+'</li>';}).join('')+'</ol>'
+      :'<p style="line-height:1.9">كل الخطوات دي موجودة عندك أصلًا، مفيش حاجة جديدة تتضاف.</p>')+
+    (fresh.length?'<button class="btn" data-act="steps-import-apply">ضيف الخطوات دي</button><div style="height:8px"></div>':'')+
+    '<button class="btn sec" data-act="sheet-close">'+(fresh.length?'لأ، إلغاء':'تمام')+'</button>');
+}
+function applyStepsImport(){
+  var p=pendingStepsImport;pendingStepsImport=null;
+  if(!p||!p.steps.length){closeSheet();return;}
+  var g=ggoal(p.goalId);
+  if(!g){closeSheet();toast('الهدف مش موجود');return;}
+  var have={},arr=(g.steps||[]).slice();
+  arr.forEach(function(st){have[normStepText(st&&st.t)]=1;});
+  var added=0;
+  p.steps.forEach(function(s){
+    var k=normStepText(s);
+    if(have[k])return;
+    have[k]=1;
+    arr.push({t:s,done:false});added++;
+  });
+  touchGoal(p.goalId,{steps:arr});
+  closeSheet();
+  state.tab='goals';
+  state.gview={s:'goal',id:p.goalId,cat:g.catId||'',fromMonth:''};
+  render(true);
+  toast(added?('اتضافت '+added+' خطوة لهدف «'+g.title+'» 🎯'):'الخطوات موجودة أصلًا');
 }
 
 function openAppMenu(){
@@ -4879,6 +4957,7 @@ document.addEventListener('click',function(e){
     case 'app-menu': openAppMenu();break;
     case 'changelog-open': openChangelog(true);break;
     case 'changelog-history': openChangelog(false);break;
+    case 'steps-import-apply': applyStepsImport();break;
     case 'more-menu': openMoreMenu();break;
     case 'more-image': closeSheet();openTaskSheet();break;
     case 'more-template': openTplSheet();break;
@@ -6033,6 +6112,7 @@ function shiftTab(step){
 })();
 applyColors();
 render();
+checkStepsImportLink();
 setInterval(checkReminders,30000);
 setTimeout(function(){try{scanDelivered();}catch(e){}},1500);
 setTimeout(function(){nativeSyncSoon(true);},1500);
