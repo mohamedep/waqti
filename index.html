@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 20:00';</script>
+<script>var BUILD='2026-12-31 20:15';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -1827,6 +1827,36 @@ var GOAL_STATUS=[['new','لم يبدأ','#7a8494'],['active','شغال عليه'
 function gcats(){return (Store.readAll().gcats||[]).slice().sort(function(a,b){return (a.order||0)-(b.order||0);});}
 function ggoals(catId){return (Store.readAll().ggoals||[]).filter(function(g){return !catId||g.catId===catId;});}
 function ggoal(id){return Store.get('ggoals',id);}
+/* مجالات فرعية: parentId اختياري على المجال. اللي من غير parentId مجال رئيسي بيظهر بره،
+   والفرعي بيظهر جوه أبوه بنفس الكارد. الأهداف بتفضل مربوطة بمجال واحد بالظبط،
+   والتجميع (عدد/تقدم المجال الرئيسي) بيجمع الفرعيين من غير تكرار. */
+function catParent(c){return (c&&c.parentId&&Store.get('gcats',c.parentId))?Store.get('gcats',c.parentId):null;}
+function topCats(){return activeCats().filter(function(c){return !catParent(c);});}
+function subCats(id){return activeCats().filter(function(c){return c.parentId===id;});}
+function catTreeIds(id){
+  var out=[id],seen={};seen[id]=1;
+  (function walk(pid){gcats().forEach(function(c){if(c.parentId===pid&&!seen[c.id]){seen[c.id]=1;out.push(c.id);walk(c.id);}});})(id);
+  return out;
+}
+function catGoalsDeep(id){
+  var ids=catTreeIds(id);
+  return (Store.readAll().ggoals||[]).filter(function(g){return ids.indexOf(g.catId)>=0;});
+}
+function catPathName(c){
+  if(!c)return '';
+  var names=[c.name],cur=c,guard=0;
+  while(catParent(cur)&&guard++<10){cur=catParent(cur);names.unshift(cur.name);}
+  return names.join(' / ');
+}
+function catCardHtml(c,mk){
+  var n=catGoalsDeep(c.id).filter(function(g){return g.status!=='drop';}).length;
+  var mg=monthGoal(c.id,mk);
+  return '<button class="gcat" data-act="cat-open" data-id="'+c.id+'" style="position:relative">'+catCover(c)+
+    '<span data-act="cat-card-menu" data-id="'+c.id+'" aria-label="خيارات المجال" aria-haspopup="true" style="position:absolute;top:10px;left:10px;width:22px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:rgba(51,65,79,.5);z-index:2">⋮</span>'+
+    '<span class="gcatn">'+esc(c.name)+'</span><span class="gcatp" style="padding-bottom:0">'+n+' هدف · '+catProg(c.id)+'٪</span>'+
+    '<span class="gbar" style="display:block"><i style="width:'+catProg(c.id)+'%"></i></span>'+
+    '<span class="gcatmon">'+(mg?'⭐ هدف الشهر: '+esc(mg.title):'لسه مفيش هدف شهر')+'</span></button>';
+}
 function goalProg(g){
   if(!g)return 0;
   if(g.measure==='num'){var t=Number(g.target)||0;return t?Math.max(0,Math.min(100,Math.round((Number(g.cur)||0)*100/t))):0;}
@@ -1836,7 +1866,7 @@ function goalProg(g){
   return Math.round(d*100/st.length);
 }
 function catProg(id){
-  var gs=ggoals(id).filter(function(g){return g.status!=='drop';});
+  var gs=catGoalsDeep(id).filter(function(g){return g.status!=='drop';});
   if(!gs.length)return 0;
   var t=0;gs.forEach(function(g){t+=goalProg(g);});
   return Math.round(t/gs.length);
@@ -1908,7 +1938,7 @@ function viewGoalMonth(mk){
   var es=mo.entries.slice().sort(function(a,b){return (order[a.catId]===undefined?99:order[a.catId])-(order[b.catId]===undefined?99:order[b.catId]);});
   out+='<div class="gxfull">'+es.map(function(e){
     var c=Store.get('gcats',e.catId);
-    var catName=c?esc(c.name):'مجال اتمسح';
+    var catName=c?esc(catPathName(c)):'مجال اتمسح';
     if(!e.goal){
       return '<div class="card" style="opacity:.65"><span class="gmoncat">'+catName+'</span>'+
         '<div style="font-size:13.5px;font-weight:700;margin-top:2px">هدف اتمسح</div>'+
@@ -1981,7 +2011,7 @@ function topGoalsHtml(cs){
     return out+'<div class="card"><div class="muted" style="font-size:12px">لسه مفيش أهداف شغالة. ضيف هدف في أي مجال أو علّم على هدف الشهر بالنجمة ⭐ وهيظهر هنا.</div></div>';
   }
   return out+top.map(function(x,i){
-    var meta=[esc(x.cat.name)];
+    var meta=[esc(catPathName(x.cat))];
     if(x.mon)meta.push('⭐ هدف الشهر');
     if(x.g.due)meta.push('الموعد '+esc(fmtDay(x.g.due)));
     if(x.g.nextStep)meta.push('الخطوة الجاية: '+esc(x.g.nextStep));
@@ -2158,7 +2188,12 @@ function setGoalsPage(patch){
   if(g)Store.update('gpages','goals',patch);
   else Store.add('gpages',Object.assign({id:'goals',order:-1,title:'الأهداف',icon:'🎯',blocks:[]},patch));
 }
-function activeCats(){return gcats().filter(function(c){return !c.archived;});}
+function activeCats(){return gcats().filter(function(c){
+  if(c.archived)return false;
+  var cur=c,guard=0;
+  while(cur&&cur.parentId&&guard++<10){cur=Store.get('gcats',cur.parentId);if(cur&&cur.archived)return false;}
+  return true;
+});}
 function endOfMonthKey(){var d=new Date();return keyOf(new Date(d.getFullYear(),d.getMonth()+1,0));}
 function endOfQuarterKey(){var d=new Date();var q=Math.floor(d.getMonth()/3);return keyOf(new Date(d.getFullYear(),q*3+3,0));}
 function endOfYearKey(){var d=new Date();return keyOf(new Date(d.getFullYear(),11,31));}
@@ -2366,7 +2401,7 @@ function renderQuickGoal(){
   openSheet('<div class="sheet-title">هدف جديد</div>'+
     '<div class="field"><label>الهدف</label><input class="inp" data-field="title" value="'+esc(d.title||'')+'" placeholder="اكتب الهدف وخلاص" autofocus></div>'+
     '<div class="field"><label>المجال</label><div class="mini" style="flex-wrap:wrap">'+
-      cs.map(function(c){return '<button class="'+(d.catId===c.id?'on':'')+'" data-act="goal-cat" data-v="'+c.id+'">'+esc(c.name)+'</button>';}).join('')+'</div></div>'+
+      cs.map(function(c){return '<button class="'+(d.catId===c.id?'on':'')+'" data-act="goal-cat" data-v="'+c.id+'">'+esc(catPathName(c))+'</button>';}).join('')+'</div></div>'+
     typeFieldHtml(d)+
     '<div class="row2 acts" style="margin-top:10px"><button class="btn" data-act="gsave">حفظ</button>'+
     '<button class="btn sec" data-act="goal-more">تفاصيل أكتر</button></div>');
@@ -2491,7 +2526,7 @@ function viewGoals(){
   if(v.s==='goal')return viewGoalPage(v.id);
   if(v.s==='month')return viewGoalMonth(v.id);
   seedGoals();
-  var cs=activeCats(),mk=monKey();
+  var cs=activeCats(),tops=topCats(),mk=monKey();
   var out='<div class="phead">'+SECBTN+'<button class="dots" data-act="goals-back" aria-label="رجوع" style="font-size:20px">‹</button>'+
     appBrand(true)+bellBtn()+
     '<button class="dots" data-act="goals-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
@@ -2499,18 +2534,10 @@ function viewGoals(){
   out+=yearLineHtml(cs);
   out+=topGoalsHtml(cs);
   out+='<div class="gtitle" style="margin-top:14px">المجالات</div>';
-  if(!cs.length){
+  if(!tops.length){
     out+='<div class="empty"><div class="ei">🎯</div><div>مفيش مجالات لسه</div><div class="muted" style="font-size:12px;margin-top:4px">اعمل مجال (شغل، رياضة، دين…) وبعدها ضيف جواه أهدافك</div></div>';
   }else{
-    out+='<div class="ggrid">'+cs.map(function(c){
-      var n=ggoals(c.id).filter(function(g){return g.status!=='drop';}).length;
-      var mg=monthGoal(c.id,mk);
-      return '<button class="gcat" data-act="cat-open" data-id="'+c.id+'" style="position:relative">'+catCover(c)+
-        '<span data-act="cat-card-menu" data-id="'+c.id+'" aria-label="خيارات المجال" aria-haspopup="true" style="position:absolute;top:10px;left:10px;width:22px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:rgba(51,65,79,.5);z-index:2">⋮</span>'+
-        '<span class="gcatn">'+esc(c.name)+'</span><span class="gcatp" style="padding-bottom:0">'+n+' هدف · '+catProg(c.id)+'٪</span>'+
-        '<span class="gbar" style="display:block"><i style="width:'+catProg(c.id)+'%"></i></span>'+
-        '<span class="gcatmon">'+(mg?'⭐ هدف الشهر: '+esc(mg.title):'لسه مفيش هدف شهر')+'</span></button>';
-    }).join('')+'</div>';
+    out+='<div class="ggrid">'+tops.map(function(c){return catCardHtml(c,mk);}).join('')+'</div>';
   }
   out+='<button class="btn" data-act="cat-new" style="margin-top:12px">+ مجال جديد</button>';
   out+=monthsBoardHtml();
@@ -2522,19 +2549,24 @@ function viewGoalCat(id){
   var gs=ggoals(id).filter(function(g){return g.status!=='drop';});
   var dropped=ggoals(id).filter(function(g){return g.status==='drop';});
   var mg=monthGoal(id);
-  var out='<div class="phead">'+SECBTN+'<button class="dots" data-act="goals-home" aria-label="رجوع" style="font-size:20px">‹</button>'+
+  var par=catParent(c);
+  var out='<div class="phead">'+SECBTN+(par?'<button class="dots" data-act="cat-open" data-id="'+par.id+'" aria-label="رجوع" style="font-size:20px">‹</button>':'<button class="dots" data-act="goals-home" aria-label="رجوع" style="font-size:20px">‹</button>')+
     appBrand(true)+bellBtn()+
     '<button class="dots" data-act="cat-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+='<div class="card gxhead gxfull" style="position:relative">'+catCover(c)+
     '<span data-act="cat-card-menu" data-id="'+id+'" role="button" tabindex="0" aria-label="خيارات المجال" aria-haspopup="true" style="position:absolute;top:10px;left:10px;width:22px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45);z-index:2;cursor:pointer">⋮</span>'+
     '<div class="gxhead-b"><div class="gxhead-n">'+esc(c.name)+'</div>'+
-    '<div class="gxhead-s">'+gs.length+' هدف · تقدّم المجال '+catProg(id)+'٪</div>'+
+    '<div class="gxhead-s">'+catGoalsDeep(id).filter(function(g){return g.status!=='drop';}).length+' هدف · تقدّم المجال '+catProg(id)+'٪</div>'+
     '<div class="gbar"><i style="width:'+catProg(id)+'%"></i></div></div></div>';
   if(mg){
     out+='<button class="gxmon gxfull" data-act="gopen" data-id="'+mg.id+'"><span class="st">⭐</span>'+
       '<span style="flex:1;min-width:0"><span>هدف الشهر</span><b>'+esc(mg.title)+'</b></span>'+
       '<b>'+goalProg(mg)+'٪</b></button>';
   }
+  var subs=subCats(id);
+  out+='<div class="gtitle gxfull">مجالات '+esc(c.name)+' الفرعية</div>';
+  if(subs.length)out+='<div class="ggrid gxfull">'+subs.map(function(sc){return catCardHtml(sc,monKey());}).join('')+'</div>';
+  out+='<button class="btn sec gxfull" data-act="cat-new" data-id="'+id+'" style="margin-top:10px">+ مجال فرعي في '+esc(c.name)+'</button>';
   out+='<div class="gtitle gxfull">أهداف '+esc(c.name)+'</div>';
   if(!gs.length){
     out+='<div class="empty gxfull"><div class="ei">'+esc(c.icon||'🎯')+'</div><div>مفيش أهداف هنا لسه</div>'+
@@ -2563,7 +2595,7 @@ function viewGoalPage(id){
     appBrand(true)+bellBtn()+
     '<button class="dots" data-act="goal-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+='<div class="card gxfull">'+
-    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+(c?'<span class="chip">'+esc(c.icon||'')+' '+esc(c.name)+'</span>':'')+
+    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+(c?'<span class="chip">'+esc(c.icon||'')+' '+esc(catPathName(c))+'</span>':'')+
       (isMon?'<span class="gchip" style="background:var(--gold-l);color:var(--gold-d)">⭐ هدف الشهر</span>':'')+
       (g.level==='major'?'<span class="gchip" style="background:#b08a4a1a;color:#b08a4a">هدف عظمى</span>':'')+typeChip(g)+statusChip(g.status)+'</div>'+
     '<div style="font-size:18px;font-weight:800;margin:8px 0 0">'+esc(g.title)+'</div>'+
@@ -2612,10 +2644,10 @@ function viewGoalPage(id){
   out+='<div class="card gxfull"><div class="gtitle" style="margin:0 0 6px">صفحة الهدف</div>'+blks+'</div>';
   return out;
 }
-function openCatSheet(id){
+function openCatSheet(id,parentId){
   var c=id?Store.get('gcats',id):null;
-  draft=c?{id:c.id,name:c.name,icon:c.icon||'',color:c.color||'#eef0f3',cover:c.cover||'',coverId:c.coverId||'',coverOff:c.coverOff?1:0,mode:(c.coverId||c.cover||(!c.coverOff&&defaultCoverFor(c.name)))?'img':'icon',coverSrc:((c.cover&&String(c.cover).indexOf('covers/')===0)||(!c.cover&&!c.coverId&&!c.coverOff&&defaultCoverFor(c.name)))?'lib':'phone'}
-    :{id:null,name:'',icon:'',color:'#eef0f3',cover:'',coverId:'',coverOff:0,mode:'icon',coverSrc:'phone'};
+  draft=c?{id:c.id,parentId:c.parentId||'',name:c.name,icon:c.icon||'',color:c.color||'#eef0f3',cover:c.cover||'',coverId:c.coverId||'',coverOff:c.coverOff?1:0,mode:(c.coverId||c.cover||(!c.coverOff&&defaultCoverFor(c.name)))?'img':'icon',coverSrc:((c.cover&&String(c.cover).indexOf('covers/')===0)||(!c.cover&&!c.coverId&&!c.coverOff&&defaultCoverFor(c.name)))?'lib':'phone'}
+    :{id:null,parentId:parentId||'',name:'',icon:'',color:'#eef0f3',cover:'',coverId:'',coverOff:0,mode:'icon',coverSrc:'phone'};
   if(draft.cover&&String(draft.cover).slice(0,5)==='data:'){
     var nid='im'+uid();imgPut(nid,draft.cover);draft.coverId=nid;draft.cover='';draft.mode='img';
   }
@@ -2628,7 +2660,7 @@ function renderCatSheet(){
   var mode=d.mode||(d.coverId?'img':'icon');
   var src=d.coverId?(IMG[d.coverId]||''):(d.cover||(d.coverOff?'':defaultCoverFor(d.name)));
   if(d.coverId&&!src&&!imgBusy[d.coverId]){imgBusy[d.coverId]=1;imgGet(d.coverId,function(v){if(v)renderCatSheet();});}
-  openSheet('<div class="sheet-title">'+(d.id?'تعديل المجال':'مجال جديد')+'</div>'+
+  openSheet('<div class="sheet-title">'+(d.id?'تعديل المجال':(d.parentId?'مجال فرعي جديد':'مجال جديد'))+'</div>'+
     '<div class="field"><label>الاسم</label><input class="inp" data-field="name" value="'+esc(d.name||'')+'" placeholder="مثال: الشغل" autofocus></div>'+
     '<div class="field"><label>الشكل</label><div class="mini">'+
       '<button class="'+(mode==='icon'?'on':'')+'" data-act="cat-mode" data-v="icon">أيقونة</button>'+
@@ -2666,11 +2698,11 @@ function openGoalSheet(id,catId){
 }
 function renderGoalSheet(){
   var d=draft||{};
-  var cs=gcats();
+  var cs=activeCats();
   openSheet('<div class="sheet-title">'+(d.id?'تعديل الهدف':'هدف جديد')+'</div>'+
     '<div class="field"><label>الهدف</label><input class="inp" data-field="title" value="'+esc(d.title||'')+'" placeholder="مثال: أتعلم التصميم" autofocus></div>'+
     '<div class="field"><label>الفئة</label><div class="mini" style="flex-wrap:wrap">'+
-      cs.map(function(c){return '<button class="'+(d.catId===c.id?'on':'')+'" data-act="goal-cat" data-v="'+c.id+'">'+esc(c.name)+'</button>';}).join('')+'</div></div>'+
+      cs.map(function(c){return '<button class="'+(d.catId===c.id?'on':'')+'" data-act="goal-cat" data-v="'+c.id+'">'+esc(catPathName(c))+'</button>';}).join('')+'</div></div>'+
     '<div class="field"><label>المستوى</label><div class="mini">'+
       '<button class="'+(d.level!=='major'?'on':'')+'" data-act="goal-level" data-v="normal">عادي</button>'+
       '<button class="'+(d.level==='major'?'on':'')+'" data-act="goal-level" data-v="major">عظمى</button></div></div>'+
@@ -2702,7 +2734,7 @@ function renderGoalSheet(){
     (d.id?'<div style="height:8px"></div><button class="btn danger" data-act="gdel-ask" data-id="'+d.id+'">حذف الهدف</button>':''));
 }
 function openCatOrder(){
-  var cs=gcats();
+  var cs=topCats();
   if(!cs.length){
     openSheet('<div class="sheet-title">ترتيب المجالات</div><div class="muted" style="text-align:center;padding:18px 0">مفيش مجالات لسه</div>'+
       '<button class="btn sec" data-act="sheet-close">تم</button>');
@@ -2713,7 +2745,7 @@ function openCatOrder(){
     cs.map(function(c,i){
       return '<div class="srow" style="background:var(--bg);border-radius:12px;padding:4px 10px;margin-bottom:6px">'+
         '<span class="srow-l">'+(c.icon?esc(c.icon)+' ':'')+esc(c.name)+
-          '<span class="srow-s">'+ggoals(c.id).length+' هدف</span></span>'+
+          '<span class="srow-s">'+catGoalsDeep(c.id).length+' هدف</span></span>'+
         '<button class="editbtn" data-act="cat-move" data-id="'+c.id+'" data-dir="-1"'+(i===0?' style="opacity:.3"':'')+'>↑</button>'+
         '<button class="editbtn" data-act="cat-move" data-id="'+c.id+'" data-dir="1"'+(i===cs.length-1?' style="opacity:.3"':'')+'>↓</button>'+
       '</div>';
@@ -2721,13 +2753,13 @@ function openCatOrder(){
     '<button class="btn sec" data-act="sheet-close" style="margin-top:6px">تم</button>');
 }
 function openGoalsReview(catId){
-  var cs=gcats(),mk=monKey();
+  var cs=activeCats(),mk=monKey();
   if(catId)cs=cs.filter(function(c){return c.id===catId;});
   if(!cs.length){toast('اعمل فئة الأول');return;}
   var rows=cs.map(function(c){
     var gs=ggoals(c.id).filter(function(g){return g.status!=='drop';});
     var cur=monthGoal(c.id,mk);
-    return '<div class="field"><label>'+esc(c.name)+'</label><div class="mini" style="flex-wrap:wrap">'+
+    return '<div class="field"><label>'+esc(catPathName(c))+'</label><div class="mini" style="flex-wrap:wrap">'+
       (gs.length?gs.map(function(g){
         return '<button class="'+(cur&&cur.id===g.id?'on':'')+'" data-act="mon-pick" data-cat="'+c.id+'" data-id="'+g.id+'">'+esc(g.title)+'</button>';
       }).join(''):'<span class="muted" style="font-size:12px">مفيش أهداف</span>')+'</div></div>';
@@ -4165,6 +4197,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u19',date:'2026-12-31',title:'مجالات فرعية جوه المجال 🗂',items:['بقى ينفع تعمل مجالات فرعية جوه أي مجال بنفس شكل الكروت اللي بره. مثال: التطوير جواه التطوير في المونتاج والتطوير في الذكاء الاصطناعي.','افتح المجال ودوس «+ مجال فرعي» وضيف اللي انت عايزه، وكل مجال فرعي له أهدافه وغلافه وهدف شهره.','وعدد أهداف المجال الرئيسي وتقدمه بيجمعوا اللي جواه، ولو حذفت مجال فرعي أهدافه بتتنقل للمجال اللي فوقه ومش بتضيع.']},
  {id:'u18',date:'2026-12-31',title:'نص غلافي دين ومال بقى أكبر 🖼',items:['كبّرنا نص غلاف دين «قل إن صلاتي ونسكي ومحياي ومماتي لله رب العالمين» وغلاف مال «وعن ماله فيما اكتسبه وفيما أنفقه» بنفس درجة باقي الأغلفة عشان يبان أوضح على الكارد.','الأغلفة الافتراضية والمكتبة اتحدثوا لوحدهم، واختيارك الخاص لو غيّرت غلاف أو شلته زي ما هو.']},
  {id:'u17',date:'2026-12-31',title:'نص الأغلفة بقى أكبر 🖼',items:['كبّرنا نص أغلفة شغل ودين وتطوير الذات وصحة ورياضة بنفس درجة غلاف أسرة وزواج عشان يبان أوضح على الكارد.','الأغلفة الافتراضية والمكتبة اتحدثوا لوحدهم، واختيارك الخاص لو غيّرت غلاف أو شلته زي ما هو.']},
  {id:'u16',date:'2026-12-31',title:'نص غلاف دين بقى أكبر 🖼',items:['كبّرنا نص غلاف دين «قل إن صلاتي ونسكي ومحياي ومماتي لله رب العالمين» عشان يبان أوضح على الكارد زي باقي الأغلفة.','الغلاف الافتراضي والمكتبة اتحدثوا لوحدهم، واختيارك الخاص لو غيّرت غلاف أو شلته زي ما هو.']},
@@ -5468,10 +5501,10 @@ document.addEventListener('click',function(e){
         '<button class="opt" data-act="goals-back"><span style="flex:1">رجوع للمهام</span><span class="muted">‹</span></button>'+
         '<button class="opt" data-act="goals-del" style="color:#a8483f"><span style="flex:1">حذف الأهداف</span><span class="muted">✕</span></button>'+
         '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
-    case 'cat-new': openCatSheet(null);break;
+    case 'cat-new': openCatSheet(null,id||'');break;
     case 'cat-order': openCatOrder();break;
     case 'cat-move':{
-      var arrC=gcats().slice(),cidM=t.dataset.id,dirM=Number(t.dataset.dir)||0,idxM=-1;
+      var arrC=topCats().slice(),cidM=t.dataset.id,dirM=Number(t.dataset.dir)||0,idxM=-1;
       for(var qM=0;qM<arrC.length;qM++){if(arrC[qM].id===cidM){idxM=qM;break;}}
       var tgtM=idxM+dirM;
       if(idxM<0||tgtM<0||tgtM>=arrC.length)break;
@@ -5498,21 +5531,22 @@ document.addEventListener('click',function(e){
     case 'cat-menu':
       openSheet('<div class="sheet-title">'+esc((Store.get('gcats',id)||{}).name||'المجال')+'</div>'+
         '<button class="opt" data-act="cat-edit" data-id="'+id+'"><span style="flex:1">تعديل المجال</span>'+ico('pencil')+'</button>'+
+        '<button class="opt" data-act="cat-new" data-id="'+id+'"><span style="flex:1">مجال فرعي جديد</span>'+ico('plus')+'</button>'+
         '<button class="opt" data-act="cat-archive" data-id="'+id+'"><span style="flex:1">'+(Store.get('gcats',id)&&Store.get('gcats',id).archived?'إرجاع المجال':'أرشفة المجال')+'</span><span class="muted">⌫</span></button>'+
         '<button class="opt" data-act="goals-review" data-id="'+id+'"><span style="flex:1">اختار هدف الشهر</span><span class="muted">▤</span></button>'+
         '<button class="opt" data-act="cat-wipe" data-id="'+id+'" style="color:#a8483f"><span style="flex:1">مسح كل حاجة في المجال</span>'+ico('trash')+'</button>'+
         '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
     case 'cat-wipe':{
-      var wn=ggoals(id).length,wa=aimsAll().filter(function(a){return aimCatOf(a)===(id||'');}).length;
+      var wn=catGoalsDeep(id).length,wa=aimsAll().filter(function(a){return aimCatOf(a)===(id||'');}).length;
       openSheet('<div class="sheet-title">تمسح كل حاجة في المجال؟</div>'+
         '<p class="muted" style="margin-bottom:14px;line-height:1.7">هيمسح '+(wn?wn+' هدف':'كل الأهداف')+(wa?' والهدف الشغال':'')+' وهدف الشهر وكل اللي في صفحاتهم.<br>المجال نفسه هيفضل: الاسم والأيقونة واللون والغلاف.</p>'+
         '<div class="row2 acts"><button class="btn danger" data-act="cat-wipe-do" data-id="'+id+'">امسح</button>'+
         '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');break;
     }
     case 'cat-wipe-do':{
-      (Store.readAll().ggoals||[]).filter(function(g){return g.catId===id;}).forEach(function(g){Store.remove('ggoals',g.id);});
+      catGoalsDeep(id).forEach(function(g){Store.remove('ggoals',g.id);});
       (Store.readAll().aims||[]).filter(function(a){return aimCatOf(a)===(id||'');}).forEach(function(a){Store.remove('aims',a.id);});
-      (Store.readAll().gmonths||[]).filter(function(m){return m.catId===id;}).forEach(function(m){Store.remove('gmonths',m.id);});
+      (Store.readAll().gmonths||[]).filter(function(m){return catTreeIds(id).indexOf(m.catId)>=0;}).forEach(function(m){Store.remove('gmonths',m.id);});
       state.gview={s:'cat',id:id};closeSheet();render();toast('المجال اتفضّى');break;
     }
     case 'cat-edit': openCatSheet(id);break;
@@ -5527,21 +5561,53 @@ document.addEventListener('click',function(e){
       var cn=String(draft.name||'').trim();
       if(!cn){toast('اكتب اسم المجال');break;}
       var useImg=((draft.mode||'icon')==='img');
-      var catPl={name:cn,icon:draft.icon||'',color:draft.color||'#eef0f3',cover:(useImg&&draft.coverId)?'':(draft.cover||''),coverId:useImg?(draft.coverId||''):'',coverOff:(draft.coverOff||(!useImg&&draft.modeTouched))?1:0};
+      var catPl={parentId:draft.parentId||'',name:cn,icon:draft.icon||'',color:draft.color||'#eef0f3',cover:(useImg&&draft.coverId)?'':(draft.cover||''),coverId:useImg?(draft.coverId||''):'',coverOff:(draft.coverOff||(!useImg&&draft.modeTouched))?1:0};
       if(draft.id)Store.update('gcats',draft.id,catPl);
       else{
         var capG=gmeta().maxSpaces||7;
-        if(activeCats().length>=capG){toast('وصلت للحد '+capG+' مجالات — غيّره من الإعدادات');break;}
+        if(!draft.parentId&&topCats().length>=capG){toast('وصلت للحد '+capG+' مجالات — غيّره من الإعدادات');break;}
         var ord=0;gcats().forEach(function(c){if((c.order||0)>ord)ord=c.order||0;});
         Store.add('gcats',Object.assign({id:'gc'+Date.now(),order:ord+1},catPl));
       }
       closeSheet();render(true);toast('اتحفظ');break;
     }
     case 'cat-del':{
+      var dc=Store.get('gcats',id);if(!dc)break;
+      var dpar=catParent(dc),dsubs=gcats().filter(function(x){return x.parentId===id;});
+      if(dpar||dsubs.length){
+        openSheet('<div class="sheet-title">تحذف «'+esc(dc.name)+'»؟</div>'+
+          '<p class="muted" style="margin-bottom:14px;line-height:1.7">'+
+          (dpar?'أهدافه هتتنقل للمجال اللي فوقه «'+esc(dpar.name)+'» ومش هتتمسح.':'أهدافه هو هتتمسح، والمجالات الفرعية اللي جواه هتبقى مجالات رئيسية بره بأهدافها.')+
+          '</p><div class="row2 acts"><button class="btn danger" data-act="cat-del-do" data-id="'+id+'">احذف المجال</button>'+
+          '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');
+        break;
+      }
       (Store.readAll().ggoals||[]).filter(function(g){return g.catId===id;}).forEach(function(g){Store.remove('ggoals',g.id);});
       (Store.readAll().gmonths||[]).filter(function(m){return m.catId===id;}).forEach(function(m){Store.remove('gmonths',m.id);});
       Store.remove('gcats',id);
       state.gview={s:'home'};closeSheet();render(true);toast('اتمسح المجال');break;
+    }
+    case 'cat-del-do':{
+      var dc2=Store.get('gcats',id);if(!dc2)break;
+      var dpar2=catParent(dc2);
+      gcats().filter(function(x){return x.parentId===id;}).forEach(function(x){Store.update('gcats',x.id,{parentId:dpar2?dpar2.id:''});});
+      if(dpar2){
+        (Store.readAll().ggoals||[]).filter(function(g){return g.catId===id;}).forEach(function(g){Store.update('ggoals',g.id,{catId:dpar2.id});});
+        (Store.readAll().gmonths||[]).filter(function(m){return m.catId===id;}).forEach(function(m){
+          var mkD=/\d{4}-\d{2}/.exec(String(m.id||''));
+          var taken=mkD&&Store.get('gmonths',mkD[0]+'|'+dpar2.id);
+          if(mkD&&!taken){Store.remove('gmonths',m.id);Store.add('gmonths',{id:mkD[0]+'|'+dpar2.id,catId:dpar2.id,goalId:m.goalId});}
+          else Store.remove('gmonths',m.id);
+        });
+        Store.remove('gcats',id);
+        state.gview={s:'cat',id:dpar2.id};
+      }else{
+        (Store.readAll().ggoals||[]).filter(function(g){return g.catId===id;}).forEach(function(g){Store.remove('ggoals',g.id);});
+        (Store.readAll().gmonths||[]).filter(function(m){return m.catId===id;}).forEach(function(m){Store.remove('gmonths',m.id);});
+        Store.remove('gcats',id);
+        state.gview={s:'home'};
+      }
+      closeSheet();render(true);toast('اتمسح المجال');break;
     }
     case 'goal-new': openQuickGoal(id);break;
     case 'week-summary-open': navPush();state.weekOff=parseInt(id,10)||0;closeSheet();render();break;
@@ -5576,7 +5642,7 @@ document.addEventListener('click',function(e){
       closeSheet();render();toast('الهدف اتفضّى');break;
     }
     case 'goal-edit': openGoalSheet(id);break;
-    case 'goal-cat': if(draft){draft.catId=t.dataset.v;renderGoalSheet();}break;
+    case 'goal-cat': if(draft){draft.catId=t.dataset.v;if(draft._quick)renderQuickGoal();else renderGoalSheet();}break;
     case 'goal-level': if(draft){draft.level=t.dataset.v;renderGoalSheet();}break;
     case 'goal-type': if(draft){draft.gtype=t.dataset.v;if(draft._quick)renderQuickGoal();else renderGoalSheet();}break;
     case 'goal-status': if(draft){draft.status=t.dataset.v;renderGoalSheet();}break;
@@ -6076,7 +6142,7 @@ function reminderEntries(fromMs,toMs){
     }
   });
   var mk0=monKey(),miss=[];
-  gcats().forEach(function(c){if(!monthGoal(c.id,mk0))miss.push(c.name);});
+  topCats().forEach(function(c){if(!monthGoal(c.id,mk0))miss.push(c.name);});
   if(miss.length){
     var nn=new Date(),ms9=new Date(nn.getFullYear(),nn.getMonth(),1,9,0,0,0).getTime();
     var t9=new Date(nn.getFullYear(),nn.getMonth(),nn.getDate(),9,0,0,0).getTime();
