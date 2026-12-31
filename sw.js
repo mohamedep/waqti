@@ -1,8 +1,8 @@
 /* فيمَ أفنيت؟ — service worker
    Strategy: always try the network first for the app shell, so a new deploy
    shows up on the next open. The cache is only a fallback for offline use. */
-var VERSION = 'waqti-2026-12-31-33';
-var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './done.mp3', './covers/money.svg?v=2026-12-31-33', './covers/deen.svg?v=2026-12-31-33', './covers/work.svg?v=2026-12-31-33', './covers/growth.svg?v=2026-12-31-33', './covers/family.svg?v=2026-12-31-33', './covers/health.svg?v=2026-12-31-33', './covers/company.svg?v=2026-12-31-33', './covers/wasel.svg?v=2026-12-31-33', './covers/masjid.svg?v=2026-12-31-33'];
+var VERSION = 'waqti-2026-12-31-34';
+var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './done.mp3', './covers/money.svg?v=2026-12-31-34', './covers/deen.svg?v=2026-12-31-34', './covers/work.svg?v=2026-12-31-34', './covers/growth.svg?v=2026-12-31-34', './covers/family.svg?v=2026-12-31-34', './covers/health.svg?v=2026-12-31-34', './covers/company.svg?v=2026-12-31-34', './covers/wasel.svg?v=2026-12-31-34', './covers/masjid.svg?v=2026-12-31-34'];
 
 self.addEventListener('install', function (e) {
   self.skipWaiting();
