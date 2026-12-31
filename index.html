@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 02:30';</script>
+<script>var BUILD='2026-12-31 02:45';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -146,6 +146,7 @@ h1,h2,h3,p{margin:0}
 .gxgoal-t{flex:1;font-weight:800;font-size:14.5px;min-width:0}
 .gxstar{flex:none;background:none;border:0;font-size:19px;line-height:1;padding:4px;color:#cfc7b6}
 .gxstar.on{color:var(--gold-d)}
+.gxdots{flex:none;background:none;border:0;font-size:17px;line-height:1;padding:6px 4px;margin:-4px -2px;color:var(--card-muted);min-width:28px;min-height:32px}
 .gxgoal-m{font-size:11.5px;color:var(--card-muted);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
 .gxnext{font-size:12px;margin-top:5px;color:var(--card-ink)}
 .gxnext b{color:var(--gold-d)}
@@ -1668,7 +1669,8 @@ function goalCardHtml(g,catId){
   meta.push(goalProg(g)+'٪');
   return '<div class="gxgoal" data-act="gopen" data-id="'+g.id+'" role="button" tabindex="0">'+
     '<div class="gxgoal-top"><span class="gxgoal-t">'+esc(g.title)+'</span>'+statusChip(g.status)+
-    '<button class="gxstar'+(isMon?' on':'')+'" data-act="mon-toggle" data-id="'+g.id+'" data-cat="'+catId+'" aria-label="'+(isMon?'شيل من هدف الشهر':'خلّيه هدف الشهر')+'" aria-pressed="'+(isMon?'true':'false')+'">'+(isMon?'★':'☆')+'</button></div>'+
+    '<button class="gxstar'+(isMon?' on':'')+'" data-act="mon-toggle" data-id="'+g.id+'" data-cat="'+catId+'" aria-label="'+(isMon?'شيل من هدف الشهر':'خلّيه هدف الشهر')+'" aria-pressed="'+(isMon?'true':'false')+'">'+(isMon?'★':'☆')+'</button>'+
+    '<button class="gxdots" data-act="goal-menu" data-id="'+g.id+'" aria-label="خيارات الهدف" aria-haspopup="true">⋮</button></div>'+
     goalBar(g)+
     '<div class="gxgoal-m"><span>'+meta.join(' · ')+'</span>'+(isMon?'<span style="color:var(--gold-d);font-weight:800">⭐ هدف الشهر</span>':'')+'</div>'+
     (g.nextStep?'<div class="gxnext"><b>الخطوة الجاية:</b> '+esc(g.nextStep)+'</div>':'')+
@@ -2287,7 +2289,7 @@ function renderGoalSheet(){
     '<div class="field" style="flex:1"><label>الموعد</label><input class="inp" type="date" data-field="due" value="'+esc(d.due||'')+'"></div></div>'+
     '<div class="row2 acts" style="margin-top:12px"><button class="btn" data-act="gsave">حفظ</button>'+
     '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>'+
-    (d.id?'<div style="height:8px"></div><button class="btn danger" data-act="gdel" data-id="'+d.id+'">حذف الهدف</button>':''));
+    (d.id?'<div style="height:8px"></div><button class="btn danger" data-act="gdel-ask" data-id="'+d.id+'">حذف الهدف</button>':''));
 }
 function openCatOrder(){
   var cs=gcats();
@@ -4896,13 +4898,21 @@ document.addEventListener('click',function(e){
     }
     case 'goal-new': openQuickGoal(id);break;
     case 'gopen':{var gx=ggoal(id);navPush();state.gview={s:'goal',id:id,cat:(gx&&gx.catId)||''};closeSheet();render();break;}
-    case 'goal-menu':
-      openSheet('<div class="sheet-title">'+esc((ggoal(id)||{}).title||'الهدف')+'</div>'+
-        '<button class="opt" data-act="mon-toggle" data-id="'+id+'" data-cat="'+((ggoal(id)||{}).catId||'')+'"><span style="flex:1">هدف الشهر</span><span class="muted">⭐</span></button>'+
+    case 'goal-menu':{
+      var gm=ggoal(id),gmg=gm?monthGoal(gm.catId):null,gisMon=!!(gmg&&gmg.id===id);
+      openSheet('<div class="sheet-title">'+esc((gm||{}).title||'الهدف')+'</div>'+
         '<button class="opt" data-act="goal-edit" data-id="'+id+'"><span style="flex:1">تعديل الهدف</span>'+ico('pencil')+'</button>'+
-        '<button class="opt" data-act="gdel" data-id="'+id+'" style="color:#a8483f"><span style="flex:1">حذف الهدف</span>'+ico('trash')+'</button>'+
+        '<button class="opt" data-act="mon-toggle" data-id="'+id+'" data-cat="'+((gm||{}).catId||'')+'"><span style="flex:1">'+(gisMon?'شيله من هدف الشهر':'خلّيه هدف الشهر')+'</span><span class="muted">⭐</span></button>'+
+        '<button class="opt" data-act="gdel-ask" data-id="'+id+'" style="color:#a8483f"><span style="flex:1">حذف الهدف</span>'+ico('trash')+'</button>'+
         '<button class="opt" data-act="goal-wipe" data-id="'+id+'" style="color:#a8483f"><span style="flex:1">مسح كل حاجة في الهدف</span>'+ico('trash')+'</button>'+
-        '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;}
+    case 'gdel-ask':{
+      var gd=ggoal(id);if(!gd)break;
+      openSheet('<div class="sheet-title">تحذف الهدف؟</div>'+
+        '<p class="muted" style="margin-bottom:14px;line-height:1.7">هتحذف «'+esc(gd.title)+'» بخطواته وكل محتواه، ومش هتعرف ترجّعه.</p>'+
+        '<div class="row2 acts"><button class="btn danger" data-act="gdel" data-id="'+id+'">احذف الهدف</button>'+
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button></div>');break;
+    }
     case 'goal-wipe':
       openSheet('<div class="sheet-title">تمسح كل حاجة في الهدف؟</div>'+
         '<p class="muted" style="margin-bottom:14px;line-height:1.7">هيمسح الخطوة الجاية والخطوات وكل محتوى صفحة الهدف.<br>الاسم والمجال والحالة هيفضلوا زي ما هما.</p>'+
