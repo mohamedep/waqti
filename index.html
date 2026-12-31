@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 21:45';</script>
+<script>var BUILD='2026-12-31 22:00';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -2068,6 +2068,7 @@ function goalBar(g){
   var mark=tp===null?'':'<i class="gmark" style="inset-inline-start:'+tp+'%"></i>';
   return '<div class="gbar"><i style="width:'+pr+'%"></i>'+mark+'</div>';
 }
+function coverUrl(src){var u=String(src||'');if(u.indexOf('covers/')!==0)return u;return u.split('?')[0]+'?v='+encodeURIComponent(BUILD);}
 function defaultCoverFor(name){
   var n=String(name||'').trim().replace(/[ً-ٰٟ]/g,'');
   if(n==='مال'||n==='المال')return 'covers/money.svg';
@@ -2088,9 +2089,9 @@ function catCoverSrc(c){
     if(!s&&!imgBusy[c.coverId]){imgBusy[c.coverId]=1;imgGet(c.coverId,function(v){if(v)render(true);});}
     return s;
   }
-  if(c.cover)return String(c.cover);
+  if(c.cover)return coverUrl(c.cover);
   if(c.coverOff)return '';
-  return defaultCoverFor(c.name);
+  return coverUrl(defaultCoverFor(c.name));
 }
 function catCover(c){
   if(c&&c.coverText)return '';
@@ -2661,7 +2662,8 @@ var COVER_LIB=[{src:'covers/money.svg',name:'مال — وعن ماله فيما
 function renderCatSheet(){
   var d=draft||{};
   var mode=d.mode||(d.coverId?'img':'icon');
-  var src=d.coverId?(IMG[d.coverId]||''):(d.cover||(d.coverOff?'':defaultCoverFor(d.name)));
+  var rawSrc=d.coverId?(IMG[d.coverId]||''):(d.cover||(d.coverOff?'':defaultCoverFor(d.name)));
+  var src=coverUrl(rawSrc);
   if(d.coverId&&!src&&!imgBusy[d.coverId]){imgBusy[d.coverId]=1;imgGet(d.coverId,function(v){if(v)renderCatSheet();});}
   openSheet('<div class="sheet-title">'+(d.id?'تعديل المجال':(d.parentId?'مجال فرعي جديد':'مجال جديد'))+'</div>'+
     '<div class="field"><label>الاسم</label><input class="inp" data-field="name" value="'+esc(d.name||'')+'" placeholder="مثال: الشغل" autofocus></div>'+
@@ -2684,7 +2686,7 @@ function renderCatSheet(){
             '<button class="'+(d.coverSrc==='lib'?'on':'')+'" data-act="cat-cover-src" data-v="lib">🖼 من المكتبة</button></div>'+
           (d.coverSrc==='lib'
             ? '<div class="covlib">'+COVER_LIB.map(function(cv){
-                return '<button class="covitem'+(src===cv.src?' on':'')+'" data-act="cat-cover-lib" data-v="'+cv.src+'" aria-pressed="'+(src===cv.src)+'"><img src="'+cv.src+'" alt=""><span>'+esc(cv.name)+'</span></button>';
+                return '<button class="covitem'+(rawSrc===cv.src?' on':'')+'" data-act="cat-cover-lib" data-v="'+cv.src+'" aria-pressed="'+(rawSrc===cv.src)+'"><img src="'+coverUrl(cv.src)+'" alt=""><span>'+esc(cv.name)+'</span></button>';
               }).join('')+'</div>'
             : '<label class="editbtn" style="display:inline-block;margin-top:8px">'+(src?'تغيير الصورة من الهاتف':'اختار صورة من الهاتف')+
               '<input type="file" accept="image/*" id="gcover" style="display:none"></label>')+
@@ -4202,6 +4204,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u26',date:'2026-12-31',title:'الأغلفة الجديدة بقت تظهر على طول 🖼',items:['صلّحنا سبب إن الغلاف القديم كان يفضل ظاهر بعد التحديث، وبقت الأغلفة الجديدة تتحمّل على طول.','حدّث البرنامج وهتلاقي أغلفة الشركة وواصل ميديا ومسجد المصطفى بأسمائهم.']},
  {id:'u25',date:'2026-12-31',title:'أغلفة بأسماء الأقسام 🖼',items:['أغلفة الشركة وواصل ميديا ومسجد المصطفى بقت مكتوب عليها اسم القسم نفسه بخط كبير، وكل قسم بخلفية تعبر عنه.','هتلاقيهم في مكتبة الأغلفة، وبيظهروا لوحدهم لأي قسم بنفس الاسم.']},
  {id:'u24',date:'2026-12-31',title:'حذف المجال نفسه 🗑',items:['في قائمة المجال بقى فيه اختيار واضح «حذف المجال نفسه» غير «مسح كل حاجة في المجال».','قبل الحذف هيطلب تأكيد ويقولك الأهداف والأقسام الفرعية هيحصلها إيه، فمفيش حذف بالغلط.']},
  {id:'u23',date:'2026-12-31',title:'أغلفة جديدة في المكتبة 🖼',items:['اتضافت تلات أغلفة للمكتبة: الشركة «إن الله يحب إذا عمل أحدكم عملا أن يتقنه»، وواصل ميديا «وقل اعملوا فسيرى الله عملكم»، ومسجد المصطفى «إنما يعمر مساجد الله من آمن بالله».','وكل قسم فيهم هياخد غلافه لوحده لو مالوش غلاف مختار.']},
