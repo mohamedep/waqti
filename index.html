@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 18:30';</script>
+<script>var BUILD='2026-12-31 18:40';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -187,6 +187,8 @@ h1,h2,h3,p{margin:0}
 .gxstep .t.done{color:var(--card-muted);text-decoration:line-through}
 .gxstep .d{font-size:10.5px;color:var(--card-muted);flex:none}
 .gxstep .x{background:none;border:0;color:var(--card-muted);font-size:15px;padding:4px 6px;flex:none}
+.gxgroup{display:flex;align-items:center;gap:8px;margin:14px 0 2px;padding:8px 10px;background:var(--gold-l);border-radius:10px;font-weight:800;font-size:13.5px;color:var(--pri)}
+.gxgroup span{margin-inline-start:auto;font-size:11.5px;color:var(--gold-d);white-space:nowrap}
 .gxpct{font-size:26px;font-weight:800;color:var(--pri)}
 .gimgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .gimg{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;display:block}
@@ -209,6 +211,11 @@ h1,h2,h3,p{margin:0}
 .blk .bimg{width:100%;border-radius:10px;display:block;margin:2px 0}
 .blk hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .blk a{color:var(--gold-d);font-size:13px;word-break:break-all}
+.blk-link{display:flex;align-items:center;gap:8px;background:var(--gold-l);border:1px solid var(--gold);border-radius:10px;padding:10px 12px;text-decoration:none}
+.blk-link b{color:var(--pri);font-size:13.5px;white-space:nowrap}
+.blk-link span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--card-muted);font-size:11.5px;text-align:left}
+.blk-linkrow{display:flex;gap:6px;align-items:center}
+.blk-linkrow input{flex:1;min-width:0}
 .blkadd{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .blkadd button{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:6px 10px;font-size:11.5px;font-weight:700;color:var(--card-ink)}
 .blkchk{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:13px;color:var(--card-ink)}
@@ -2169,6 +2176,36 @@ function blkBar(gid,i,n){
     '<button data-act="blk-down" data-gid="'+gid+'" data-i="'+i+'" aria-label="حرّك لتحت"'+(i===n-1?' style="opacity:.25"':'')+'>↓</button>'+
     '<button data-act="blk-del" data-gid="'+gid+'" data-i="'+i+'" aria-label="امسح الجزء">✕</button></div>';
 }
+function blkUrlNorm(u){
+  u=String(u||'').trim();
+  var m=u.match(/https?:\/\/[^\s<>"']+/i);
+  if(m)u=m[0];
+  if(!u||/\s/.test(u))return '';
+  if(/^[a-z][a-z0-9+.-]*:/i.test(u)&&!/^https?:\/\//i.test(u))return '';
+  if(!/^https?:\/\//i.test(u))u='https://'+u;
+  try{
+    var p=new URL(u);
+    if(p.protocol!=='http:'&&p.protocol!=='https:')return '';
+    if(p.hostname!=='localhost'&&p.hostname.indexOf('.')<0)return '';
+    return p.href;
+  }catch(e){return '';}
+}
+function blkUrlLabel(u){
+  try{var p=new URL(u);var s=p.hostname.replace(/^www\./,'')+(p.pathname==='/'?'':p.pathname);return s.length>44?s.slice(0,44)+'…':s;}
+  catch(e){return u;}
+}
+function blkLinkFinish(gid,i,raw){
+  var bl=blkList(gid).slice();
+  if(!bl[i]||bl[i].type!=='link')return false;
+  var u=String(raw==null?(bl[i].url||''):raw).trim();
+  if(!u){bl[i].url='';blkSave(gid,bl);return true;}
+  var n=blkUrlNorm(u);
+  if(!n){bl[i].url=u;blkSave(gid,bl);toast('الرابط ده مش مظبوط، راجعه');return false;}
+  bl[i].url=n;blkSave(gid,bl);
+  if(state.editBlk===gid+':'+i)state.editBlk='';
+  render(true);toast('اتحفظ الرابط 🔗');
+  return true;
+}
 function blkHtml(gid,b,i,n){
   var out='<div class="blk">'+blkBar(gid,i,n);
   var ta=function(ph,rows,extra){return '<textarea data-blk="'+i+'" data-gid="'+gid+'" rows="'+(rows||3)+'" placeholder="'+(ph||'')+'"'+(extra||'')+'>'+esc(b.text||'')+'</textarea>';};
@@ -2196,8 +2233,15 @@ function blkHtml(gid,b,i,n){
     out+=src?('<img class="bimg" src="'+esc(src)+'" alt="">'):'<label class="editbtn" style="display:inline-block">اختار صورة<input type="file" accept="image/*" id="blkimg" data-gid="'+gid+'" data-i="'+i+'" style="display:none"></label>';
   }
   else if(b.type==='link'){
-    if(b.url)out+='<a href="'+esc(b.url)+'" target="_blank" rel="noopener">'+esc(b.url)+'</a>';
-    else out+='<input class="inp" data-blkurl="'+i+'" data-gid="'+gid+'" placeholder="https://…">';
+    var lu=blkUrlNorm(b.url);
+    if(lu&&state.editBlk!==gid+':'+i){
+      out+='<a class="blk-link" href="'+esc(lu)+'" target="_blank" rel="noopener noreferrer"><b>🔗 افتح الرابط</b><span dir="ltr">'+esc(blkUrlLabel(lu))+'</span></a>'+
+        '<button class="editbtn" data-act="blk-edit" data-gid="'+gid+'" data-i="'+i+'" style="margin-top:6px">تعديل الرابط</button>';
+    }else{
+      out+='<div class="blk-linkrow"><input class="inp" data-blkurl="'+i+'" data-gid="'+gid+'" value="'+esc(b.url||'')+'" placeholder="الصق الرابط هنا https://…" dir="ltr" inputmode="url" autocomplete="off">'+
+        '<button class="btn sec" style="width:auto;padding:8px 14px;flex:none" data-act="blk-link-save" data-gid="'+gid+'" data-i="'+i+'">حفظ</button></div>'+
+        '<div class="muted" style="font-size:11.5px;margin-top:4px">بيتحفظ على طول وانت بتكتب، ودوس حفظ أو Enter عشان يبقى زرار «افتح الرابط».</div>';
+    }
   }
   else if(b.type==='hr')out+='<hr>';
   else if(b.type==='aim'){
@@ -2522,8 +2566,18 @@ function viewGoalPage(id){
   /* الخطوات */
   out+='<div class="card gxfull"><div class="gtitle" style="margin:0 0 4px">خطوات الهدف'+(sm.n?' · '+sm.done+'/'+sm.n:'')+'</div>';
   if(sm.n){
+    var gcount={};
+    (g.steps||[]).forEach(function(st){var gr=st.group||'';if(!gr)return;gcount[gr]=gcount[gr]||{n:0,done:0};gcount[gr].n++;if(st.done)gcount[gr].done++;});
+    var lastGroup=null;
     out+=(g.steps||[]).map(function(st,i){
-      return '<div class="gxstep"><button class="tbox'+(st.done?' on':'')+'" data-act="goal-step" data-id="'+id+'" data-i="'+i+'" aria-label="علّم على الخطوة" aria-pressed="'+(st.done?'true':'false')+'">'+(st.done?'✓':'')+'</button>'+
+      var head='';
+      var gr=st.group||'';
+      if(gr&&gr!==lastGroup){
+        var gc=gcount[gr]||{n:0,done:0};
+        head='<div class="gxgroup">'+esc(gr)+'<span>'+gc.done+'/'+gc.n+'</span></div>';
+      }
+      lastGroup=gr;
+      return head+'<div class="gxstep"><button class="tbox'+(st.done?' on':'')+'" data-act="goal-step" data-id="'+id+'" data-i="'+i+'" aria-label="علّم على الخطوة" aria-pressed="'+(st.done?'true':'false')+'">'+(st.done?'✓':'')+'</button>'+
         '<span class="t'+(st.done?' done':'')+'">'+esc(st.t)+'</span>'+
         (st.done&&st.doneAt?'<span class="d">'+esc(fmtDay(st.doneAt))+'</span>':'')+
         '<button class="x" data-act="goal-step-del" data-id="'+id+'" data-i="'+i+'" aria-label="امسح الخطوة">✕</button></div>';
@@ -4086,6 +4140,8 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u12',date:'2026-12-31',title:'خطوات الهدف متقسمة وحدات 📚',items:['خطوات الهدف بقت ممكن تتقسم وحدات: كل وحدة عنوان فوق دروسها ومكتوب جنبها خلصت كام من كام.','لما تعلّم على درس إنه خلص، تقدم الوحدة وتقدم الهدف كله بيتحركوا.','والاستيراد باللصق أو اللينك بقى يفهم الوحدات والدروس الخلصانة المتعلم عليها من الأول.']},
+ {id:'u11',date:'2026-12-31',title:'بلوك الرابط اتصلح 🔗',items:['الرابط اللي تلزقه في صفحة الهدف بيتحفظ على طول وانت بتكتب، ومش بيضيع لو خرجت بسرعة.','وبعد ما تدوس حفظ بيبقى زرار «🔗 افتح الرابط» تدوس عليه يفتح الرابط على طول، وجنبه تعديل لو عايز تغيّره.','ونفس الحفظ الفوري بقى للنصوص والعناوين والقوائم في صفحة الهدف.']},
  {id:'u10',date:'2026-12-31',title:'ضيف خطوات من جوه البرنامج 📋',items:['لو جالك لينك خطوات وانت بتستخدم البرنامج من أيقونته، ما تفتحش اللينك في المتصفح.','افتح الهدف، دوس التلات نقط ⋮، واختار «ضيف خطوات من لينك»، والصق اللينك هناك.','هيعرض عليك الخطوات الأول، ولو وافقت تتزود تحت خطواتك الحالية من غير تكرار.']},
  {id:'u9',date:'2026-12-31',title:'خطوات الهدف من لينك 🎯',items:['بقى ينفع تضيف خطوات لهدف عندك من لينك جاهز: تفتح اللينك، البرنامج يعرض عليك الخطوات الأول، ولو وافقت تتزود تحت خطواتك الحالية من غير ما تمسح حاجة.','والخطوة اللي موجودة عندك أصلًا بتتعدى، فمفيش تكرار.']},
  {id:'u8',date:'2026-12-31',title:'ملخص الأسابيع وترحيب بالمستخدم الجديد 📊',items:['تحت خالص في صفحة التقارير بقى في بورد «ملخص الأسابيع»: الأسبوع ده والأسابيع اللي فاتت، كل أسبوع بتاريخه ونسبته. دوس على أي أسبوع يفتح ملخصه: صلواتك ومهامك وعاداتك وخطوات أهدافك قصاد الأسبوع اللي قبله، بسهم طالع أو نازل لكل بند.','والمستخدم الجديد أول ما يفتح البرنامج هيلاقي ترحيب بسيط يعرّفه يبدأ منين ويثبّت البرنامج على تليفونه إزاي.']},
@@ -4133,9 +4189,36 @@ function changelogMarkSeen(){
 
 /* ============ لينك إضافة خطوات لهدف ============
    الشكل: ?addsteps=<اسم الهدف>&steps=خطوة|خطوة|...
+   والمجموعات: ##اسم الوحدة|درس|درس|##وحدة تانية|درس
+   والدرس الخلصان: [x] اسم الدرس
    اللينك ما بيضيفش حاجة لوحده: بيفتح شاشة تأكيد فيها الخطوات،
    والمستخدم هو اللي يوافق. الخطوات الموجودة أصلًا بتتخطى،
    والخطوات القديمة بتفضل زي ما هي والجديد بيتزود تحتها. */
+function parseStepTokens(tokens){
+  var group='',out=[];
+  (tokens||[]).forEach(function(raw){
+    var s=String(raw||'').trim();
+    if(!s)return;
+    var hm=s.match(/^#{1,3}\s*(.+)$/);
+    if(hm){group=hm[1].trim();return;}
+    s=s.replace(/^\s*(?:[-*•·]|\d+\s*[.)\-:])\s*/,'').trim();
+    var done=false;
+    var dm=s.match(/^\[(x|X|✓)\]\s*(.+)$/);
+    if(dm){done=true;s=dm[2].trim();}
+    else{
+      var um=s.match(/^\[\s\]\s*(.+)$/);
+      if(um)s=um[1].trim();
+    }
+    if(!s)return;
+    var st={t:s,done:done};
+    if(group)st.group=group;
+    out.push(st);
+  });
+  return out;
+}
+function stepKey(st){
+  return normStepText((st&&st.group)||'')+'|'+normStepText((st&&st.t)||st);
+}
 var pendingStepsImport=null;
 function normStepText(s){
   return String(s||'').replace(/[ً-ٰٟ]/g,'').replace(/ـ/g,'')
@@ -4146,7 +4229,7 @@ function checkStepsImportLink(){
   try{q=new URLSearchParams(location.search);}catch(e){return;}
   if(!q.has('addsteps'))return;
   var goalName=(q.get('addsteps')||'').trim();
-  var steps=(q.get('steps')||'').split('|').map(function(s){return s.trim();}).filter(Boolean);
+  var steps=parseStepTokens((q.get('steps')||'').split('|'));
   /* ننضف اللينك على طول عشان ما يتنفذش تاني مع أي تحديث للصفحة */
   try{
     q.delete('addsteps');q.delete('steps');
@@ -4168,23 +4251,35 @@ function checkStepsImportLink(){
   showStepsImportConfirm(goal,steps);
 }
 function showStepsImportConfirm(goal,steps){
+  steps=(steps||[]).map(function(s){return typeof s==='string'?{t:s,done:false}:s;});
   var have={};
-  (goal.steps||[]).forEach(function(st){have[normStepText(st&&st.t)]=1;});
+  (goal.steps||[]).forEach(function(st){have[stepKey(st)]=1;});
   var fresh=[],already=0;
   steps.forEach(function(s){
-    var k=normStepText(s);
+    var k=stepKey(s);
     if(have[k]){already++;return;}
     have[k]=1;fresh.push(s);
   });
   pendingStepsImport={goalId:goal.id,steps:fresh};
+  var groups={};fresh.forEach(function(s){if(s.group)groups[s.group]=1;});
+  var ngroups=Object.keys(groups).length;
+  var doneN=fresh.filter(function(s){return s.done;}).length;
+  var lastG=null;
+  var listHtml=fresh.map(function(s){
+    var head='';
+    if(s.group&&s.group!==lastG)head='<div class="gxgroup" style="margin-top:10px">'+esc(s.group)+'</div>';
+    lastG=s.group||'';
+    return head+'<div style="padding:3px 2px;font-size:14px;line-height:1.8">'+(s.done?'✅ ':'⬜ ')+esc(s.t)+'</div>';
+  }).join('');
   openSheet('<div class="sheet-title">إضافة خطوات لهدف 🎯</div>'+
-    '<p class="muted" style="line-height:1.9">اللينك ده عايز يضيف '+(fresh.length?fresh.length+' خطوة':'خطوات')+
+    '<p class="muted" style="line-height:1.9">هيتضاف '+(fresh.length?fresh.length+' خطوة':'خطوات')+
+    (ngroups?' في '+ngroups+' وحدة':'')+
+    (doneN?'، منهم '+doneN+' خلصانة ومتعلّم عليها ✅':'')+
     ' لهدف «'+esc(goal.title)+'»:'+
     (already?'<br>('+already+' منهم موجودة أصلًا عندك، هنعدّيها.)':'')+
     '<br>خطواتك الحالية هتفضل زي ما هي، والجديد هيتزود تحتها.</p>'+
     (fresh.length
-      ?'<ol style="margin:0 0 14px;padding-inline-start:20px;line-height:2;font-size:14.5px">'+
-        fresh.map(function(s){return '<li>'+esc(s)+'</li>';}).join('')+'</ol>'
+      ?'<div style="margin:0 0 14px;max-height:52vh;overflow:auto">'+listHtml+'</div>'
       :'<p style="line-height:1.9">كل الخطوات دي موجودة عندك أصلًا، مفيش حاجة جديدة تتضاف.</p>')+
     (fresh.length?'<button class="btn" data-act="steps-import-apply">ضيف الخطوات دي</button><div style="height:8px"></div>':'')+
     '<button class="btn sec" data-act="sheet-close">'+(fresh.length?'لأ، إلغاء':'تمام')+'</button>');
@@ -4196,18 +4291,16 @@ function parsePastedSteps(text){
   if(m){
     var raw=m[1];
     try{raw=decodeURIComponent(raw.replace(/\+/g,' '));}catch(e){}
-    return raw.split('|').map(function(x){return x.trim();}).filter(Boolean);
+    return parseStepTokens(raw.split('|'));
   }
   if(text.indexOf('|')>-1&&text.indexOf('\n')<0)
-    return text.split('|').map(function(x){return x.trim();}).filter(Boolean);
-  return text.split(/\r?\n/).map(function(x){
-    return x.replace(/^\s*(?:[-*•·]|\d+\s*[.)\-:])\s*/,'').trim();
-  }).filter(Boolean);
+    return parseStepTokens(text.split('|'));
+  return parseStepTokens(text.split(/\r?\n/));
 }
 function openStepsPaste(id){
   var g=ggoal(id);if(!g)return;
   openSheet('<div class="sheet-title">ضيف خطوات من لينك 📋</div>'+
-    '<p class="muted" style="line-height:1.9">الصق لينك الخطوات هنا، أو اكتب كل خطوة في سطر لوحدها.<br>'+
+    '<p class="muted" style="line-height:1.9">الصق لينك الخطوات هنا، أو الصق الخطوات نفسها: كل خطوة في سطر، وسطر بيبدأ بـ ## لاسم الوحدة، و[x] قبل الدرس الخلصان.<br>'+
     'هنعرض عليك الخطوات الأول قبل ما تتضاف لهدف «'+esc(g.title)+'».</p>'+
     '<div class="field"><label>اللينك أو الخطوات</label>'+
     '<textarea class="inp" id="steps-paste-text" rows="5" placeholder="الصق اللينك هنا…" dir="auto"></textarea></div>'+
@@ -4229,13 +4322,16 @@ function applyStepsImport(){
   var g=ggoal(p.goalId);
   if(!g){closeSheet();toast('الهدف مش موجود');return;}
   var have={},arr=(g.steps||[]).slice();
-  arr.forEach(function(st){have[normStepText(st&&st.t)]=1;});
+  arr.forEach(function(st){have[stepKey(st)]=1;});
   var added=0;
   p.steps.forEach(function(s){
-    var k=normStepText(s);
+    if(typeof s==='string')s={t:s,done:false};
+    var k=stepKey(s);
     if(have[k])return;
     have[k]=1;
-    arr.push({t:s,done:false});added++;
+    var ns={t:s.t,done:!!s.done};
+    if(s.group)ns.group=s.group;
+    arr.push(ns);added++;
   });
   touchGoal(p.goalId,{steps:arr});
   closeSheet();
@@ -4487,17 +4583,18 @@ document.addEventListener('input',function(e){
     var bi=Number(t.dataset.blk),bl=blkList(gid).slice();
     if(!bl[bi])return;
     bl[bi].text=t.value;
-    clearTimeout(blkTimer);
-    blkTimer=setTimeout(function(){blkSave(gid,bl);},600);
+    blkSave(gid,bl);
   }else if(t.dataset.blkurl!==undefined){
     var bi2=Number(t.dataset.blkurl),bl2=blkList(gid).slice();
     if(!bl2[bi2])return;
-    var u=String(t.value||'').trim();
-    if(u&&!/^https?:\/\//i.test(u))u='https://'+u;
-    bl2[bi2].url=u;
-    clearTimeout(blkTimer);
-    blkTimer=setTimeout(function(){blkSave(gid,bl2);},600);
+    bl2[bi2].url=String(t.value||'').trim();
+    blkSave(gid,bl2);
   }
+});
+document.addEventListener('change',function(e){
+  var t=e.target;
+  if(!t||!t.dataset||t.dataset.blkurl===undefined||!t.dataset.gid)return;
+  blkLinkFinish(t.dataset.gid,Number(t.dataset.blkurl),t.value);
 });
 document.addEventListener('change',function(e){
   var f=e.target;
@@ -4599,6 +4696,7 @@ document.addEventListener('keydown',function(e){
   if(e.key!=='Enter')return;
   var f=e.target;
   if(!f||!f.getAttribute)return;
+  if(f.dataset&&f.dataset.blkurl!==undefined&&f.dataset.gid){e.preventDefault();blkLinkFinish(f.dataset.gid,Number(f.dataset.blkurl),f.value);return;}
   var act=f.getAttribute('data-enter');
   if(act==='tag-create'){e.preventDefault();createTagFromInput();return;}
   if(act!=='inbox-quick-add')return;
@@ -5650,7 +5748,11 @@ document.addEventListener('click',function(e){
         if(aimActive()){toast('فيه هدف شغال بالفعل');break;}
         aimSheet(null,bgA);break;
       }
-      var blA=blkList(bgA).slice();blA.push(blkNew(btA));blkSave(bgA,blA);render(true);break;
+      var blA=blkList(bgA).slice();blA.push(blkNew(btA));blkSave(bgA,blA);
+      if(btA==='link')state.editBlk=bgA+':'+(blA.length-1);
+      render(true);
+      if(btA==='link')setTimeout(function(){var li=document.querySelector('[data-blkurl="'+(blA.length-1)+'"]');if(li)li.focus();},60);
+      break;
     }
     case 'blk-del':{
       var bgB=t.dataset.gid,blB=blkList(bgB).slice(),biB=Number(t.dataset.i);
@@ -5665,7 +5767,16 @@ document.addEventListener('click',function(e){
       var tmpC=blC[biC];blC[biC]=blC[toC];blC[toC]=tmpC;
       blkSave(bgC,blC);render(true);break;
     }
-    case 'blk-edit': state.editBlk=(state.editBlk===t.dataset.gid+':'+t.dataset.i?'':t.dataset.gid+':'+t.dataset.i);render(true);break;
+    case 'blk-edit':{
+      state.editBlk=(state.editBlk===t.dataset.gid+':'+t.dataset.i?'':t.dataset.gid+':'+t.dataset.i);render(true);
+      if(state.editBlk)setTimeout(function(){var li2=document.querySelector('[data-blkurl="'+t.dataset.i+'"][data-gid="'+t.dataset.gid+'"]')||document.querySelector('[data-blk="'+t.dataset.i+'"][data-gid="'+t.dataset.gid+'"]');if(li2){li2.focus();if(li2.setSelectionRange)try{li2.setSelectionRange(li2.value.length,li2.value.length);}catch(e){}}},60);
+      break;
+    }
+    case 'blk-link-save':{
+      var li3=document.querySelector('[data-blkurl="'+t.dataset.i+'"][data-gid="'+t.dataset.gid+'"]');
+      blkLinkFinish(t.dataset.gid,Number(t.dataset.i),li3?li3.value:'');
+      break;
+    }
     case 'blk-check':{
       var bgD=t.dataset.gid,blD=blkList(bgD).slice(),biD=Number(t.dataset.i),iiD=Number(t.dataset.ii);
       if(!blD[biD]||!blD[biD].items||!blD[biD].items[iiD])break;
