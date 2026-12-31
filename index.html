@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 21:30';</script>
+<script>var BUILD='2026-12-31 21:45';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -2657,7 +2657,7 @@ function openCatSheet(id,parentId){
   renderCatSheet();
 }
 var CATICONS=['💼','🏃','🕌','📚','💰','❤️','🧠','🎯'];
-var COVER_LIB=[{src:'covers/money.svg',name:'مال — وعن ماله فيما اكتسبه'},{src:'covers/deen.svg',name:'دين — قل إن صلاتي ونسكي'},{src:'covers/work.svg',name:'شغل — وعن شبابه فيما أبلاه'},{src:'covers/growth.svg',name:'تطوير الذات — إن الله لا يغير ما بقوم'},{src:'covers/family.svg',name:'أسرة وزواج — وجعل بينكم مودة ورحمة'},{src:'covers/health.svg',name:'صحة ورياضة — المؤمن القوي'},{src:'covers/company.svg',name:'الشركة — إن الله يحب إذا عمل أحدكم عملا أن يتقنه'},{src:'covers/wasel.svg',name:'واصل ميديا — وقل اعملوا فسيرى الله عملكم'},{src:'covers/masjid.svg',name:'مسجد المصطفى — إنما يعمر مساجد الله من آمن بالله'}];
+var COVER_LIB=[{src:'covers/money.svg',name:'مال — وعن ماله فيما اكتسبه'},{src:'covers/deen.svg',name:'دين — قل إن صلاتي ونسكي'},{src:'covers/work.svg',name:'شغل — وعن شبابه فيما أبلاه'},{src:'covers/growth.svg',name:'تطوير الذات — إن الله لا يغير ما بقوم'},{src:'covers/family.svg',name:'أسرة وزواج — وجعل بينكم مودة ورحمة'},{src:'covers/health.svg',name:'صحة ورياضة — المؤمن القوي'},{src:'covers/company.svg',name:'الشركة'},{src:'covers/wasel.svg',name:'واصل ميديا'},{src:'covers/masjid.svg',name:'مسجد المصطفى'}];
 function renderCatSheet(){
   var d=draft||{};
   var mode=d.mode||(d.coverId?'img':'icon');
@@ -4202,6 +4202,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u25',date:'2026-12-31',title:'أغلفة بأسماء الأقسام 🖼',items:['أغلفة الشركة وواصل ميديا ومسجد المصطفى بقت مكتوب عليها اسم القسم نفسه بخط كبير، وكل قسم بخلفية تعبر عنه.','هتلاقيهم في مكتبة الأغلفة، وبيظهروا لوحدهم لأي قسم بنفس الاسم.']},
  {id:'u24',date:'2026-12-31',title:'حذف المجال نفسه 🗑',items:['في قائمة المجال بقى فيه اختيار واضح «حذف المجال نفسه» غير «مسح كل حاجة في المجال».','قبل الحذف هيطلب تأكيد ويقولك الأهداف والأقسام الفرعية هيحصلها إيه، فمفيش حذف بالغلط.']},
  {id:'u23',date:'2026-12-31',title:'أغلفة جديدة في المكتبة 🖼',items:['اتضافت تلات أغلفة للمكتبة: الشركة «إن الله يحب إذا عمل أحدكم عملا أن يتقنه»، وواصل ميديا «وقل اعملوا فسيرى الله عملكم»، ومسجد المصطفى «إنما يعمر مساجد الله من آمن بالله».','وكل قسم فيهم هياخد غلافه لوحده لو مالوش غلاف مختار.']},
  {id:'u22',date:'2026-12-31',title:'غلاف أو أيقونة أو نص بس ✍️',items:['في تعديل المجال بقى عندك تلات اختيارات: «إضافة صورة» أو «إضافة أيقونة» أو «إخفاء الغلاف وإظهار النص بس».','النص بس بيخلي الكارت نضيف بالاسم والتقدم من غير صورة، والغلاف الافتراضي مش هيرجع لوحده.']},
