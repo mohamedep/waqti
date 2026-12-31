@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 14:50';</script>
+<script>var BUILD='2026-12-31 15:00';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -64,7 +64,7 @@ h1,h2,h3,p{margin:0}
 .brand{display:flex;align-items:center;gap:8px;margin-inline-start:8px}
 .brand img{width:30px;height:30px;border-radius:9px;display:block}
 .brand h1{font-size:19px;font-weight:800;letter-spacing:-.2px;color:#f4f1ea;margin:0}
-.bellbtn{position:relative;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.16);font-size:18px;line-height:1;display:grid;place-items:center;flex:none;margin-inline-start:8px}
+.bellbtn{position:relative;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.16);font-size:18px;line-height:1;display:grid;place-items:center;flex:none;margin-inline-start:8px;margin-inline-end:12px}
 .bellbadge{position:absolute;top:-5px;inset-inline-start:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#d64541;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid var(--pri)}
 .plus{width:38px;height:38px;border-radius:50%;background:var(--pri);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;box-shadow:0 2px 6px rgba(20,36,59,.28)}
 /* quote */
@@ -3040,7 +3040,7 @@ function viewSettings(){
     '<button class="editbtn" data-act="upd-now">تحديث</button></div>'+
     '<div class="hint" style="margin-top:6px">لو ظهر شريط «في تحديث جديد» فوق دوس عليه. الزرار ده بيجيب آخر نسخة من السيرفر على طول.</div>'+
     '<div class="srow"><span class="srow-l">إيه الجديد؟<span class="srow-s">كل تحديث عمل إيه، بالترتيب</span></span>'+
-    '<button class="editbtn" data-act="changelog-open">افتح</button></div>'+
+    '<button class="editbtn" data-act="changelog-history">افتح</button></div>'+
   '</div>';
   return out;
 }
@@ -3870,11 +3870,13 @@ function bellBtn(){
   if(!n)return '';
   return '<button class="bellbtn" data-act="changelog-open" aria-label="إيه الجديد؟ '+n+' تحديثات جديدة">🔔<span class="bellbadge">'+n+'</span></button>';
 }
-function openChangelog(){
-  var unseen=changelogUnseen().map(function(c){return c.id;});
+function openChangelog(onlyNew){
+  var unseenList=changelogUnseen();
+  var unseen=unseenList.map(function(c){return c.id;});
+  var list=(onlyNew&&unseenList.length)?unseenList:CHANGELOG;
   changelogOpen=true;
   openSheet('<div class="sheet-title">إيه الجديد؟ 🔔</div>'+
-    CHANGELOG.map(function(c){
+    list.map(function(c){
       var isNew=unseen.indexOf(c.id)>-1;
       return '<div class="card" style="margin-bottom:10px">'+
         '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">'+esc(c.title)+'</b>'+
@@ -4637,7 +4639,8 @@ document.addEventListener('click',function(e){
     case 'inbox-menu': openInboxMenu();break;
     case 'habits-menu': openHabitsMenu();break;
     case 'app-menu': openAppMenu();break;
-    case 'changelog-open': openChangelog();break;
+    case 'changelog-open': openChangelog(true);break;
+    case 'changelog-history': openChangelog(false);break;
     case 'more-menu': openMoreMenu();break;
     case 'more-image': closeSheet();openTaskSheet();break;
     case 'more-template': openTplSheet();break;
