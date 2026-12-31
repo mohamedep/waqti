@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 03:00';</script>
+<script>var BUILD='2026-12-31 03:10';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -2119,6 +2119,7 @@ function viewGoals(){
       var n=ggoals(c.id).filter(function(g){return g.status!=='drop';}).length;
       var mg=monthGoal(c.id,mk);
       return '<button class="gcat" data-act="cat-open" data-id="'+c.id+'" style="position:relative">'+catCover(c)+
+        '<span data-act="cat-card-menu" data-id="'+c.id+'" aria-label="خيارات المجال" aria-haspopup="true" style="position:absolute;top:10px;left:10px;width:22px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:rgba(51,65,79,.5);z-index:2">⋮</span>'+
         '<span class="gcatn">'+esc(c.name)+'</span><span class="gcatp" style="padding-bottom:0">'+n+' هدف · '+catProg(c.id)+'٪</span>'+
         '<span class="gbar" style="display:block"><i style="width:'+catProg(c.id)+'%"></i></span>'+
         '<span class="gcatmon">'+(mg?'⭐ هدف الشهر: '+esc(mg.title):'لسه مفيش هدف شهر')+'</span></button>';
@@ -4848,6 +4849,17 @@ document.addEventListener('click',function(e){
       var wasGoal=(state.gview&&state.gview.s==='goal');
       if(wasGoal)navPop();else navPush();
       state.gview={s:'cat',id:id};closeSheet();render();
+      break;}
+    case 'cat-card-menu':
+      openSheet('<div class="sheet-title">'+esc((Store.get('gcats',id)||{}).name||'المجال')+'</div>'+
+        '<button class="opt" data-act="cat-edit-focus" data-id="'+id+'" data-v="name"><span style="flex:1">تعديل الاسم</span>'+ico('pencil')+'</button>'+
+        '<button class="opt" data-act="cat-edit-focus" data-id="'+id+'" data-v="icon"><span style="flex:1">تعديل الأيقونة</span><span class="muted">'+esc((Store.get('gcats',id)||{}).icon||'🎯')+'</span></button>'+
+        '<button class="opt" data-act="cat-edit-focus" data-id="'+id+'" data-v="cover"><span style="flex:1">تعديل الغلاف</span><span class="muted">🖼</span></button>'+
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
+    case 'cat-edit-focus':{
+      openCatSheet(id);
+      if(draft&&(t.dataset.v==='icon'||t.dataset.v==='cover')){draft.mode=t.dataset.v==='cover'?'img':'icon';renderCatSheet();}
+      if(t.dataset.v==='name'){var ni=document.querySelector('[data-field="name"]');if(ni){ni.focus();ni.select();}}
       break;}
     case 'cat-menu':
       openSheet('<div class="sheet-title">'+esc((Store.get('gcats',id)||{}).name||'المجال')+'</div>'+
