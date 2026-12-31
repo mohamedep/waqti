@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 20:45';</script>
+<script>var BUILD='2026-12-31 21:00';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -2090,6 +2090,7 @@ function catCoverSrc(c){
   return defaultCoverFor(c.name);
 }
 function catCover(c){
+  if(c&&c.coverText)return '';
   var src=catCoverSrc(c);
   if(src)return '<div class="gcov" style="background-image:url('+esc(src)+')"></div>';
   return '<div class="gcov" style="background:'+((c&&c.color)||'#eef0f3')+'">'+((c&&c.icon)?esc(c.icon):'◎')+'</div>';
@@ -2553,7 +2554,7 @@ function viewGoalCat(id){
     appBrand(true)+bellBtn()+
     '<button class="dots" data-act="cat-menu" data-id="'+id+'" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+='<div class="card gxhead gxfull" style="position:relative">'+catCover(c)+
-    '<span data-act="cat-card-menu" data-id="'+id+'" role="button" tabindex="0" aria-label="خيارات المجال" aria-haspopup="true" style="position:absolute;top:10px;left:10px;width:22px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45);z-index:2;cursor:pointer">⋮</span>'+
+    '<span data-act="cat-card-menu" data-id="'+id+'" role="button" tabindex="0" aria-label="خيارات المجال" aria-haspopup="true" style="position:absolute;top:10px;left:10px;width:22px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:'+(c.coverText?'rgba(51,65,79,.55)':'#fff')+';text-shadow:0 1px 3px rgba(0,0,0,.45);z-index:2;cursor:pointer">⋮</span>'+
     '<div class="gxhead-b"><div class="gxhead-n">'+esc(c.name)+'</div>'+
     '<div class="gxhead-s">'+catGoalsDeep(id).filter(function(g){return g.status!=='drop';}).length+' هدف · تقدّم المجال '+catProg(id)+'٪</div>'+
     '<div class="gbar"><i style="width:'+catProg(id)+'%"></i></div></div></div>';
@@ -2645,8 +2646,8 @@ function viewGoalPage(id){
 }
 function openCatSheet(id,parentId){
   var c=id?Store.get('gcats',id):null;
-  draft=c?{id:c.id,parentId:c.parentId||'',name:c.name,icon:c.icon||'',color:c.color||'#eef0f3',cover:c.cover||'',coverId:c.coverId||'',coverOff:c.coverOff?1:0,mode:(c.coverId||c.cover||(!c.coverOff&&defaultCoverFor(c.name)))?'img':'icon',coverSrc:((c.cover&&String(c.cover).indexOf('covers/')===0)||(!c.cover&&!c.coverId&&!c.coverOff&&defaultCoverFor(c.name)))?'lib':'phone'}
-    :{id:null,parentId:parentId||'',name:'',icon:'',color:'#eef0f3',cover:'',coverId:'',coverOff:0,mode:'icon',coverSrc:'phone'};
+  draft=c?{id:c.id,parentId:c.parentId||'',name:c.name,icon:c.icon||'',color:c.color||'#eef0f3',cover:c.cover||'',coverId:c.coverId||'',coverOff:c.coverOff?1:0,coverText:c.coverText?1:0,mode:c.coverText?'text':((c.coverId||c.cover||(!c.coverOff&&defaultCoverFor(c.name)))?'img':'icon'),coverSrc:((c.cover&&String(c.cover).indexOf('covers/')===0)||(!c.cover&&!c.coverId&&!c.coverOff&&defaultCoverFor(c.name)))?'lib':'phone'}
+    :{id:null,parentId:parentId||'',name:'',icon:'',color:'#eef0f3',cover:'',coverId:'',coverOff:0,coverText:0,mode:'icon',coverSrc:'phone'};
   if(draft.cover&&String(draft.cover).slice(0,5)==='data:'){
     var nid='im'+uid();imgPut(nid,draft.cover);draft.coverId=nid;draft.cover='';draft.mode='img';
   }
@@ -2661,9 +2662,11 @@ function renderCatSheet(){
   if(d.coverId&&!src&&!imgBusy[d.coverId]){imgBusy[d.coverId]=1;imgGet(d.coverId,function(v){if(v)renderCatSheet();});}
   openSheet('<div class="sheet-title">'+(d.id?'تعديل المجال':(d.parentId?'مجال فرعي جديد':'مجال جديد'))+'</div>'+
     '<div class="field"><label>الاسم</label><input class="inp" data-field="name" value="'+esc(d.name||'')+'" placeholder="مثال: الشغل" autofocus></div>'+
-    '<div class="field"><label>الشكل</label><div class="mini">'+
-      '<button class="'+(mode==='icon'?'on':'')+'" data-act="cat-mode" data-v="icon">أيقونة</button>'+
-      '<button class="'+(mode==='img'?'on':'')+'" data-act="cat-mode" data-v="img">صورة غلاف</button></div></div>'+
+    '<div class="field"><label>الشكل</label><div class="mini" style="flex-wrap:wrap">'+
+      '<button class="'+(mode==='img'?'on':'')+'" data-act="cat-mode" data-v="img">إضافة صورة</button>'+
+      '<button class="'+(mode==='text'?'':mode==='icon'?'on':'')+'" data-act="cat-mode" data-v="icon">إضافة أيقونة</button>'+
+      '<button class="'+(mode==='text'?'on':'')+'" data-act="cat-mode" data-v="text">إخفاء الغلاف وإظهار النص بس</button></div></div>'+
+    (mode==='text'?'<div class="field"><p class="muted" style="margin:0;line-height:1.7">الكارت هيظهر بالاسم والنص بس، من غير صورة ولا أيقونة.</p></div>':'')+
     (mode==='icon'
       ? '<div class="field"><label>الأيقونة</label><div class="mini" style="flex-wrap:wrap">'+
           CATICONS.map(function(ic){return '<button class="'+(d.icon===ic?'on':'')+'" data-act="cat-icon" data-v="'+ic+'">'+ic+'</button>';}).join('')+'</div></div>'+
@@ -4196,6 +4199,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u22',date:'2026-12-31',title:'غلاف أو أيقونة أو نص بس ✍️',items:['في تعديل المجال بقى عندك تلات اختيارات: «إضافة صورة» أو «إضافة أيقونة» أو «إخفاء الغلاف وإظهار النص بس».','النص بس بيخلي الكارت نضيف بالاسم والتقدم من غير صورة، والغلاف الافتراضي مش هيرجع لوحده.']},
  {id:'u21',date:'2026-12-31',title:'التلات نقط جوه بس ⋮',items:['شيلنا التلات نقط من كروت المجالات والأقسام من بره عشان الشكل يبقى أنضف.','هتلاقيها جوه صفحة المجال نفسه فوق على الشمال، ومنها تعديل الاسم والأيقونة والغلاف.']},
  {id:'u20',date:'2026-12-31',title:'زرار + جوه المجال ➕',items:['جوه أي مجال أو مجال فرعي، زرار + اللي تحت بقى يطلعلك اختيارين: «إضافة هدف» أو «إضافة قسم».','إضافة هدف بتفتح نفس شاشة الهدف اللي متعود عليها، وإضافة قسم بتعمل قسم فرعي جوه المجال ويظهر بنفس شكل الكارت اللي بره.','والتقسيم بيكمل لجوه زي نوشن: قسم جوه قسم جوه قسم، والرجوع بيطلعك مستوى مستوى، وعدد الأهداف والتقدم بيجمعوا اللي جوه كله من غير تكرار.']},
  {id:'u19',date:'2026-12-31',title:'مجالات فرعية جوه المجال 🗂',items:['بقى ينفع تعمل مجالات فرعية جوه أي مجال بنفس شكل الكروت اللي بره. مثال: التطوير جواه التطوير في المونتاج والتطوير في الذكاء الاصطناعي.','افتح المجال ودوس «+ مجال فرعي» وضيف اللي انت عايزه، وكل مجال فرعي له أهدافه وغلافه وهدف شهره.','وعدد أهداف المجال الرئيسي وتقدمه بيجمعوا اللي جواه، ولو حذفت مجال فرعي أهدافه بتتنقل للمجال اللي فوقه ومش بتضيع.']},
@@ -5551,18 +5555,18 @@ document.addEventListener('click',function(e){
       state.gview={s:'cat',id:id};closeSheet();render();toast('المجال اتفضّى');break;
     }
     case 'cat-edit': openCatSheet(id);break;
-    case 'cat-mode': if(draft){ draft.mode=(t.dataset.v==='img'?'img':'icon'); draft.modeTouched=1; if(draft.mode==='img')draft.coverOff=0; renderCatSheet(); }break;
-    case 'cat-icon': if(draft){draft.icon=t.dataset.v;draft.mode='icon';draft.modeTouched=1;draft.coverId='';draft.cover='';draft.coverOff=1;renderCatSheet();}break;
+    case 'cat-mode': if(draft){ draft.mode=(t.dataset.v==='img'?'img':(t.dataset.v==='text'?'text':'icon')); draft.modeTouched=1; if(draft.mode==='img'){draft.coverOff=0;draft.coverText=0;} if(draft.mode==='text'){draft.coverText=1;draft.coverOff=1;} if(draft.mode==='icon')draft.coverText=0; renderCatSheet(); }break;
+    case 'cat-icon': if(draft){draft.icon=t.dataset.v;draft.mode='icon';draft.coverText=0;draft.modeTouched=1;draft.coverId='';draft.cover='';draft.coverOff=1;renderCatSheet();}break;
     case 'cat-color': if(draft){draft.color=t.dataset.v;renderCatSheet();}break;
     case 'cat-cover-del': if(draft){if(draft.coverId)imgDel(draft.coverId);draft.coverId='';draft.cover='';draft.coverOff=1;renderCatSheet();}break;
     case 'cat-cover-src': if(draft){draft.coverSrc=(t.dataset.v==='lib'?'lib':'phone');renderCatSheet();}break;
-    case 'cat-cover-lib': if(draft){draft.cover=t.dataset.v;draft.coverId='';draft.coverOff=0;draft.mode='img';draft.coverSrc='lib';renderCatSheet();}break;
+    case 'cat-cover-lib': if(draft){draft.cover=t.dataset.v;draft.coverId='';draft.coverOff=0;draft.coverText=0;draft.mode='img';draft.coverSrc='lib';renderCatSheet();}break;
     case 'cat-save':{
       if(!draft)break;
       var cn=String(draft.name||'').trim();
       if(!cn){toast('اكتب اسم المجال');break;}
       var useImg=((draft.mode||'icon')==='img');
-      var catPl={parentId:draft.parentId||'',name:cn,icon:draft.icon||'',color:draft.color||'#eef0f3',cover:(useImg&&draft.coverId)?'':(draft.cover||''),coverId:useImg?(draft.coverId||''):'',coverOff:(draft.coverOff||(!useImg&&draft.modeTouched))?1:0};
+      var catPl={parentId:draft.parentId||'',name:cn,icon:draft.icon||'',color:draft.color||'#eef0f3',cover:(useImg&&draft.coverId)?'':(draft.cover||''),coverId:useImg?(draft.coverId||''):'',coverOff:(draft.coverOff||(!useImg&&draft.modeTouched))?1:0,coverText:(draft.mode==='text')?1:0};
       if(draft.id)Store.update('gcats',draft.id,catPl);
       else{
         var capG=gmeta().maxSpaces||7;
