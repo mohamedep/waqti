@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 14:45';</script>
+<script>var BUILD='2026-12-31 14:50';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -1181,10 +1181,19 @@ function viewInbox(){
   if(!state.listId){
     var secs=Store.readAll().sections||[];
     var vk=dayF||todayKey();
+    /* ترتيب العرض بس (من غير ما نلمس ترتيب الأقسام المتخزن):
+       القسم اللي مفيش فيه ولا مهمة في اليوم ده (0/0) ينزل تحت خالص،
+       والأقسام اللي فيها مهام — حتى لو كلها خلصت — تفضل فوق.
+       الترتيب الأصلي محفوظ جوه كل مجموعة. */
+    var secItems={};
     secs.forEach(function(sc){
+      secItems[sc.id]=tasks.filter(function(t){return t.sectionId===sc.id&&inDayView(t,dayF);});
+    });
+    var orderedSecs=secs.filter(function(sc){return secItems[sc.id].length;})
+      .concat(secs.filter(function(sc){return !secItems[sc.id].length;}));
+    orderedSecs.forEach(function(sc){
       if(secHiddenOn(vk,sc.id))return;
-      var items=tasks.filter(function(t){return t.sectionId===sc.id;});
-      items=items.filter(function(t){return inDayView(t,dayF);});
+      var items=secItems[sc.id];
       var o=items.filter(function(t){return !isDoneOn(t,dayF);}).length;
       var dn=items.length-o;
       var visItems=showDone?items:items.filter(function(t){return !isDoneOn(t,dayF);});
@@ -3288,10 +3297,11 @@ function openSecMenu(id){
   var hid=secHiddenOn(day,id);
   var subs=secSubs(id);
   openSheet('<div class="sheet-title">'+esc((sc.icon?sc.icon+' ':'')+sc.name)+'</div>'+
-    '<button class="opt" data-act="sec-hide" data-id="'+id+'" data-day="'+day+'"><span style="flex:1">'+(hid?'رجّع القسم':'امسح القسم النهاردة')+'</span><span class="muted">'+(hid?'↺':'✕')+'</span></button>'+
     '<button class="opt" data-act="sec-color-open" data-id="'+id+'"><span style="flex:1">لون القسم</span><span class="muted">'+
       '<i style="display:inline-block;width:13px;height:13px;border-radius:50%;background:'+esc(secColor(sc))+';vertical-align:-2px"></i></span></button>'+
     '<button class="opt" data-act="sec-del" data-id="'+id+'"><span style="flex:1;color:#a8483f">حذف القسم نهائي</span>'+ico('trash')+'</button>'+
+    /* حذف من اليوم بس: بيخفي القسم في اليوم ده من غير ما يمسح القسم أو مهامه */
+    '<button class="opt" data-act="sec-hide" data-id="'+id+'" data-day="'+day+'"><span style="flex:1">'+(hid?'رجّع القسم':'حذف القسم من اليوم')+'</span><span class="muted">'+(hid?'↺':'✕')+'</span></button>'+
     '<button class="opt" data-act="sub-new" data-id="'+id+'" style="color:var(--gold-d)"><span style="flex:1">+ قسم فرعي</span>'+ico('plus')+'</button>'+
     (subs.length?'<div class="gtitle" style="margin:10px 4px 2px">الأقسام الفرعية</div>'+subs.map(function(sb){
       return '<button class="opt" data-act="sub-edit" data-id="'+sb.id+'"><i style="width:12px;height:12px;border-radius:4px;background:'+esc(sb.color||'#b08a4a')+';display:block;flex:none"></i>'+
@@ -3841,6 +3851,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u5',date:'2026-12-31',title:'الأقسام الفاضية تنزل تحت 📋',items:['في صفحة المهام، القسم اللي مفيش فيه مهام النهاردة بقى ينزل تحت خالص.','كده الأقسام اللي فيها شغل تفضل فوق قدامك، وأول ما تضيف مهمة للقسم الفاضي يرجع مكانه.','وفي قائمة القسم بقى في «حذف القسم من اليوم» تحت «حذف القسم نهائي» على طول: تشيل القسم من النهاردة بس، ويرجع بكرة زي ما هو بمهامه.']},
  {id:'u4',date:'2026-12-31',title:'جرس «إيه الجديد» 🔔',items:['بقى في جرس فوق جنب علامة +، عليه عدد التحديثات اللي لسه ما شفتهاش.','دوس عليه تعرف كل تحديث عمل إيه، وبعد ما تخرج الجرس بيختفي.','وتقدر ترجع للقائمة دي أي وقت من الإعدادات.']},
  {id:'u3',date:'2026-12-31',title:'خط السنة وأهم 3 أهداف 📅',items:['في أول صفحة الأهداف بقى في خط السنة: الوقت اللي عدّى من السنة قصاد إنجاز أهدافك.','وتحته أهم 3 أهداف عندك، تدوس على أي واحد يفتحه على طول.']},
  {id:'u2',date:'2026-12-31',title:'صفحة الأهداف الجديدة 🎯',items:['الأهداف بقت بوكسات مجالات (شغل، دين، صحة…) عليها الأيقونة والاسم والتقدم.','جوه كل مجال تضيف أهداف، وتختار هدف الشهر بالنجمة ⭐، وتقسّم الهدف لخطوات تعلّم عليها.','التلات نقط ⋮ على الهدف أو المجال فيها تعديل وحذف وتغيير الاسم والأيقونة والغلاف.']},
@@ -4699,7 +4710,7 @@ document.addEventListener('click',function(e){
     case 'sec-hide':{
       var sdy=t.dataset.day||todayKey(),sid2=t.dataset.id;
       if(secHiddenOn(sdy,sid2)){unhideSecOn(sdy,sid2);toast('رجّع القسم');}
-      else{hideSecOn(sdy,sid2);toast('القسم متخفي النهاردة');}
+      else{hideSecOn(sdy,sid2);toast('اتحذف القسم من اليوم');}
       closeSheet();render(true);break;
     }
     case 'sec-unhide':{unhideSecOn(todayKey(),t.dataset.id);render();toast('رجّع القسم');break;}
