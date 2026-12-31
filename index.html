@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 20:30';</script>
+<script>var BUILD='2026-12-31 20:45';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -1852,7 +1852,6 @@ function catCardHtml(c,mk){
   var n=catGoalsDeep(c.id).filter(function(g){return g.status!=='drop';}).length;
   var mg=monthGoal(c.id,mk);
   return '<button class="gcat" data-act="cat-open" data-id="'+c.id+'" style="position:relative">'+catCover(c)+
-    '<span data-act="cat-card-menu" data-id="'+c.id+'" aria-label="خيارات المجال" aria-haspopup="true" style="position:absolute;top:10px;left:10px;width:22px;height:26px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:rgba(51,65,79,.5);z-index:2">⋮</span>'+
     '<span class="gcatn">'+esc(c.name)+'</span><span class="gcatp" style="padding-bottom:0">'+n+' هدف · '+catProg(c.id)+'٪</span>'+
     '<span class="gbar" style="display:block"><i style="width:'+catProg(c.id)+'%"></i></span>'+
     '<span class="gcatmon">'+(mg?'⭐ هدف الشهر: '+esc(mg.title):'لسه مفيش هدف شهر')+'</span></button>';
@@ -4197,6 +4196,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u21',date:'2026-12-31',title:'التلات نقط جوه بس ⋮',items:['شيلنا التلات نقط من كروت المجالات والأقسام من بره عشان الشكل يبقى أنضف.','هتلاقيها جوه صفحة المجال نفسه فوق على الشمال، ومنها تعديل الاسم والأيقونة والغلاف.']},
  {id:'u20',date:'2026-12-31',title:'زرار + جوه المجال ➕',items:['جوه أي مجال أو مجال فرعي، زرار + اللي تحت بقى يطلعلك اختيارين: «إضافة هدف» أو «إضافة قسم».','إضافة هدف بتفتح نفس شاشة الهدف اللي متعود عليها، وإضافة قسم بتعمل قسم فرعي جوه المجال ويظهر بنفس شكل الكارت اللي بره.','والتقسيم بيكمل لجوه زي نوشن: قسم جوه قسم جوه قسم، والرجوع بيطلعك مستوى مستوى، وعدد الأهداف والتقدم بيجمعوا اللي جوه كله من غير تكرار.']},
  {id:'u19',date:'2026-12-31',title:'مجالات فرعية جوه المجال 🗂',items:['بقى ينفع تعمل مجالات فرعية جوه أي مجال بنفس شكل الكروت اللي بره. مثال: التطوير جواه التطوير في المونتاج والتطوير في الذكاء الاصطناعي.','افتح المجال ودوس «+ مجال فرعي» وضيف اللي انت عايزه، وكل مجال فرعي له أهدافه وغلافه وهدف شهره.','وعدد أهداف المجال الرئيسي وتقدمه بيجمعوا اللي جواه، ولو حذفت مجال فرعي أهدافه بتتنقل للمجال اللي فوقه ومش بتضيع.']},
  {id:'u18',date:'2026-12-31',title:'نص غلافي دين ومال بقى أكبر 🖼',items:['كبّرنا نص غلاف دين «قل إن صلاتي ونسكي ومحياي ومماتي لله رب العالمين» وغلاف مال «وعن ماله فيما اكتسبه وفيما أنفقه» بنفس درجة باقي الأغلفة عشان يبان أوضح على الكارد.','الأغلفة الافتراضية والمكتبة اتحدثوا لوحدهم، واختيارك الخاص لو غيّرت غلاف أو شلته زي ما هو.']},
