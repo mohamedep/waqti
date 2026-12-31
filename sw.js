@@ -26,7 +26,7 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  var isShell = req.mode === 'navigate' ||
+  var isShell = (req.mode === 'navigate' && !url.pathname.endsWith('/privacy.html')) ||
     url.pathname.endsWith('/waqti/') ||
     url.pathname.endsWith('/index.html');
 
