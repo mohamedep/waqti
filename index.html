@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 02:40';</script>
+<script>var BUILD='2026-12-31 14:30';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -150,6 +150,22 @@ h1,h2,h3,p{margin:0}
 .gxgoal-m{font-size:11.5px;color:var(--card-muted);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
 .gxnext{font-size:12px;margin-top:5px;color:var(--card-ink)}
 .gxnext b{color:var(--gold-d)}
+/* خط السنة + أهم 3 أهداف */
+.gyear-top{display:flex;align-items:center;gap:8px}
+.gyear-t{flex:1;font-weight:800;font-size:15px}
+.gyear-bar{position:relative;height:12px;border-radius:99px;background:#ece7dc;margin-top:10px}
+.gyear-bar .fill{position:absolute;inset-inline-start:0;top:0;bottom:0;background:var(--gold);border-radius:99px}
+.gyear-bar .mark{position:absolute;top:-3px;bottom:-3px;width:3px;background:#14243b;border-radius:2px;transform:translateX(50%)}
+.gyear-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:var(--card-muted)}
+.gyear-leg b{color:var(--card-ink)}
+.gyear-leg .sw{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--gold);margin-inline-end:4px;vertical-align:-1px}
+.gyear-leg .sw2{display:inline-block;width:3px;height:11px;border-radius:2px;background:#14243b;margin-inline-end:5px;vertical-align:-1px}
+.gtop{display:flex;align-items:center;gap:10px;width:100%;background:var(--card);color:var(--card-ink);border:0;border-radius:14px;padding:11px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(20,36,59,.06);text-align:right;cursor:pointer;font-family:inherit}
+.gtop-r{flex:none;width:26px;height:26px;border-radius:50%;background:var(--gold-l);color:var(--gold-d);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.gtop-b{flex:1;min-width:0}
+.gtop-t{display:block;font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gtop-m{display:block;font-size:11.5px;color:var(--card-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gtop-p{flex:none;font-weight:800;font-size:14px;color:var(--pri)}
 .gxstep{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid var(--line)}
 .gxstep:first-of-type{border-top:0}
 .gxstep .t{flex:1;font-size:14px;min-width:0}
@@ -431,7 +447,7 @@ body.has-upd .toast{top:62px}
   button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .card,.icard,.gcard,.day,.sbtn,.chk{transition:box-shadow .15s,border-color .15s}
   .icard:hover,.gcard:hover{box-shadow:0 3px 12px rgba(20,36,59,.10)}
-  #view>.gtitle,#view>.ggrid,#view>.gmon,#view>.gxfull{grid-column:1/-1}
+  #view>.gtitle,#view>.ggrid,#view>.gmon,#view>.gxfull,#view>.gyear,#view>.gtop{grid-column:1/-1}
   .ggrid{grid-template-columns:repeat(3,1fr)}
   .gxgoal:hover{box-shadow:0 3px 12px rgba(20,36,59,.10)}
 }
@@ -1656,6 +1672,73 @@ function setMonthGoal(catId,goalId){
   if(Store.get('gmonths',mid))Store.update('gmonths',mid,{goalId:goalId,catId:catId});
   else Store.add('gmonths',{id:mid,catId:catId,goalId:goalId});
 }
+/* خط السنة: الوقت اللي عدّى من السنة مقابل إنجاز الأهداف.
+   الإنجاز = متوسط تقدم الأهداف في المجالات الشغالة، من غير المؤجلة والمتخلى عنها، والمحققة تتحسب 100٪. */
+function yearElapsedPct(now){
+  now=now||new Date();
+  var a=new Date(now.getFullYear(),0,1).getTime(),b=new Date(now.getFullYear()+1,0,1).getTime();
+  return Math.max(0,Math.min(99,Math.floor((now.getTime()-a)*100/(b-a))));
+}
+function goalsAchievement(cs){
+  var gs=[];
+  cs.forEach(function(c){ggoals(c.id).forEach(function(g){
+    if(g.status!=='drop'&&g.status!=='later')gs.push(g);
+  });});
+  if(!gs.length)return null;
+  var t=0;gs.forEach(function(g){t+=(g.status==='done'?100:goalProg(g));});
+  return Math.round(t/gs.length);
+}
+function yearLineHtml(cs){
+  var now=new Date(),el=yearElapsedPct(now),ach=goalsAchievement(cs);
+  var st,stc;
+  if(ach===null){st='لسه مفيش أهداف شغالة';stc='#7a8494';ach=0;}
+  else if(ach-el>=5){st='سابق الوقت 💪';stc='#2f5d4a';}
+  else if(ach-el>=-5){st='ماشي مع الوقت 👍';stc='#2f5d4a';}
+  else if(ach-el>=-15){st='متأخر شوية';stc='#c9a227';}
+  else{st='متأخر عن الوقت';stc='#a8483f';}
+  return '<div class="card gyear"><div class="gyear-top"><span class="gyear-t">📅 خط السنة '+now.getFullYear()+'</span>'+
+    '<span class="gchip" style="background:'+stc+'1a;color:'+stc+'">'+st+'</span></div>'+
+    '<div class="gyear-bar" role="img" aria-label="عدّى من السنة '+el+'٪ وإنجاز أهدافك '+ach+'٪">'+
+    '<i class="fill" style="width:'+ach+'%"></i><i class="mark" style="inset-inline-start:'+el+'%"></i></div>'+
+    '<div class="gyear-leg"><span><span class="sw"></span>إنجاز أهدافك <b>'+ach+'٪</b></span>'+
+    '<span><span class="sw2"></span>عدّى من السنة <b>'+el+'٪</b></span></div></div>';
+}
+/* أهم 3 أهداف: نجمة الشهر الأول، بعدها أقرب موعد، بعدها أعلى تقدم. الشغالة بس (من غير محققة/مؤجلة/متخلى عنها). */
+function topGoals(cs){
+  var mk=monKey(),list=[];
+  cs.forEach(function(c){
+    var mg=monthGoal(c.id,mk);
+    ggoals(c.id).forEach(function(g){
+      if(g.status==='drop'||g.status==='done'||g.status==='later')return;
+      list.push({g:g,cat:c,mon:!!(mg&&mg.id===g.id),pr:goalProg(g)});
+    });
+  });
+  list.sort(function(a,b){
+    if(a.mon!==b.mon)return a.mon?-1:1;
+    var da=a.g.due||'9999-99-99',db=b.g.due||'9999-99-99';
+    if(da!==db)return da<db?-1:1;
+    return b.pr-a.pr;
+  });
+  return list.slice(0,3);
+}
+function topGoalsHtml(cs){
+  var top=topGoals(cs);
+  var out='<div class="gtitle" style="margin-top:2px">🏆 أهم 3 أهداف</div>';
+  if(!top.length){
+    return out+'<div class="card"><div class="muted" style="font-size:12px">لسه مفيش أهداف شغالة. ضيف هدف في أي مجال أو علّم على هدف الشهر بالنجمة ⭐ وهيظهر هنا.</div></div>';
+  }
+  return out+top.map(function(x,i){
+    var meta=[esc(x.cat.name)];
+    if(x.mon)meta.push('⭐ هدف الشهر');
+    if(x.g.due)meta.push('الموعد '+esc(fmtDay(x.g.due)));
+    if(x.g.nextStep)meta.push('الخطوة الجاية: '+esc(x.g.nextStep));
+    return '<button class="gtop" data-act="gopen" data-id="'+x.g.id+'" aria-label="افتح هدف '+esc(x.g.title)+'">'+
+      '<span class="gtop-r">'+(i+1)+'</span>'+
+      '<span class="gtop-b"><span class="gtop-t">'+esc(x.g.title)+(x.mon?' ⭐':'')+'</span>'+
+      '<span class="gtop-m">'+meta.join(' · ')+'</span></span>'+
+      '<span class="gtop-p">'+x.pr+'٪</span></button>';
+  }).join('');
+}
 function goalStepsMeta(g){
   var st=(g&&g.steps)||[];
   return {n:st.length,done:st.filter(function(x){return x.done;}).length};
@@ -2098,6 +2181,8 @@ function viewGoals(){
     appBrand(true)+
     '<button class="dots" data-act="goals-menu" aria-label="المنيو" style="line-height:1">'+DOTS3+'</button></div>';
   out+=backupHint();
+  out+=yearLineHtml(cs);
+  out+=topGoalsHtml(cs);
   var mon=cs.filter(function(c){return monthGoal(c.id,mk);});
   out+='<div class="gtitle">أهداف شهر '+mk.split('-')[1]+'</div>';
   if(mon.length){
