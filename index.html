@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2026-12-31 23:00';</script>
+<script>var BUILD='2026-12-31 23:15';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -461,7 +461,9 @@ textarea.inp{min-height:76px;resize:vertical}
 .crs-box{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid #d8d2c6;background:#fff;display:grid;place-items:center;color:#fff;transition:.15s;padding:0}
 .crs-box .ico{width:11px;height:11px;color:inherit}.crs-box svg{width:11px;height:11px}
 .crs-box.on{background:var(--gold);border-color:var(--gold);color:var(--pri-d)}
-.crs-t{flex:1;min-width:0;font-size:13px;line-height:1.5}
+.crs-t{flex:1;min-width:0;font-size:14.5px;line-height:1.55;font-weight:600}
+.crs-dots{flex:none;width:26px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--card-muted);font-size:17px;line-height:1;opacity:.75;transition:.15s;background:none;border:0;padding:0}
+.crs-dots:hover,.crs-dots:active{opacity:1;background:var(--bg)}
 .crs-row.done .crs-t{color:var(--card-muted);text-decoration:line-through}
 .crs-next{flex:none;font-size:9.5px;font-weight:800;color:var(--gold-d);background:var(--gold-l);border-radius:99px;padding:1px 7px}
 .crs-date{flex:none;font-size:10px;color:var(--card-muted);white-space:nowrap}
@@ -474,7 +476,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .crs-add button{flex:none;padding:7px 12px;border-radius:10px;background:var(--pri);color:#fff;font-size:12.5px;font-weight:700}
 .crs-new{background:var(--card);border:1px dashed #cfc7b6;border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .crs-import{width:100%;margin-top:8px;padding:7px;border-radius:10px;background:var(--pri-l);color:var(--pri);font-size:12.5px;font-weight:700}
-@media (min-width:1024px){.crs-sec{padding:12px 14px 10px}.crs-name{font-size:14px}.crs-t{font-size:13.5px}}
+@media (min-width:1024px){.crs-sec{padding:12px 14px 10px}.crs-name{font-size:14px}.crs-t{font-size:15px}}
 @media (min-width:560px){.fab{left:calc(50% - 244px)}}
 .toast{position:fixed;top:14px;bottom:auto;inset-inline:0;margin:auto;width:max-content;max-width:80%;background:var(--pri);color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;z-index:60;opacity:0;transform:translateY(6px);transition:.2s;pointer-events:none}
 .updbar[hidden]{display:none}
@@ -1937,14 +1939,12 @@ function courseHtml(c){
       if(!x.done&&!nextFound){isNext=true;nextFound=true;}
       return '<div class="crs-row'+(x.done?' done':'')+'"><button class="crs-box'+(x.done?' on':'')+'" data-act="course-sess-toggle" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+x.id+'" aria-pressed="'+(!!x.done)+'" aria-label="'+(x.done?'إلغاء إنجاز':'إنجاز')+' '+esc(x.t)+'">'+(x.done?ico('check'):'')+'</button>'+
         '<span class="crs-t">'+esc(x.t)+'</span>'+(isNext?'<span class="crs-next">التالي</span>':'')+(x.done&&x.doneAt?'<span class="crs-date">'+esc(fmtDay(x.doneAt))+'</span>':'')+
-        '<button class="crs-act" data-act="course-sess-rename" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+x.id+'" aria-label="تعديل السيشن">'+ico('pencil')+'</button>'+
-        '<button class="crs-act" data-act="course-sess-del" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+x.id+'" aria-label="حذف السيشن">'+ico('trash')+'</button></div>';
+        '<button class="crs-dots" data-act="course-sess-menu" data-id="'+c.id+'" data-sec="'+sec.id+'" data-sess="'+x.id+'" aria-label="خيارات السيشن" aria-haspopup="true">⋮</button></div>';
     }).join('');
     return '<section class="crs-sec gxfull'+(ss.length&&dn===ss.length?' done':'')+'"><div class="crs-sh"><span class="crs-num">'+(si+1)+'</span>'+
       '<span class="crs-name">'+esc(sec.name)+'</span><span class="crs-meta">'+dn+'/'+ss.length+'</span>'+
       '<span class="crs-ring" aria-label="تقدم السكشن '+pct+'٪"><svg viewBox="0 0 30 30"><circle class="bgc" cx="15" cy="15" r="12"/><circle class="fgc" cx="15" cy="15" r="12" stroke-dasharray="'+circ+'" stroke-dashoffset="'+(circ*(1-pct/100)).toFixed(1)+'"/></svg><b>'+pct+'٪</b></span>'+
-      '<button class="crs-act" data-act="course-sec-rename" data-id="'+c.id+'" data-sec="'+sec.id+'" aria-label="تعديل اسم السكشن">'+ico('pencil')+'</button>'+
-      '<button class="crs-act" data-act="course-sec-del" data-id="'+c.id+'" data-sec="'+sec.id+'" aria-label="حذف السكشن">'+ico('trash')+'</button></div>'+
+      '<button class="crs-dots" data-act="course-sec-menu" data-id="'+c.id+'" data-sec="'+sec.id+'" aria-label="خيارات السكشن" aria-haspopup="true">⋮</button></div>'+
       '<div class="crs-bar"><i style="width:'+pct+'%"></i></div>'+
       (rows||'<div class="crs-empty">لسه مفيش سيشنز في السكشن ده</div>')+
       '<div class="crs-add"><input class="course-sess-in" data-sec="'+sec.id+'" placeholder="سيشن جديد…" aria-label="اسم سيشن جديد"><button data-act="course-sess-add" data-id="'+c.id+'" data-sec="'+sec.id+'">+ سيشن</button></div></section>';
@@ -4390,6 +4390,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u31',date:'2026-12-31',title:'قائمة التلات نقط في الكورس ⋮',items:['أسماء السيشنز بقت أكبر وأوضح في سكاشن الكورس.','وعلامات التعديل والمسح اتجمعت في تلات نقط على الشمال: تدوس عليها تلاقي تعديل وإضافة سيشن ومسح.']},
  {id:'u30',date:'2026-12-31',title:'شكل الكورس بقى احترافي وأصغر 🎓',items:['سكاشن الكورس بقت أنضف وأصغر درجة: كل سكشن برقمه ودايرة تقدم ونسبته، والسيشنز بتشيك بوكس صغير واللي خلص بيبان مشطوب.','والسيشن الجاي متعلم عليه «التالي»، وأزرار التعديل والحذف بقت أيقونات هادية بدل الإيموجي.']},
  {id:'u29',date:'2026-12-31',title:'ربط الذكاء الاصطناعي 🤖',items:['من الإعدادات بقى في «ربط الذكاء الاصطناعي»: انسخ ملخصك والصقه لأي AI فيقرأ يومك وأهدافك وكورساتك.','ولو الـAI اقترح تعديلات، الصق أوامره في البرنامج وهنعرضها عليك الأول، ولو وافقت تتنفذ من غير تكرار.']},
  {id:'u28',date:'2026-12-31',title:'قالب الكورس: سكاشن وسيشنز 🎓',items:['جوه أي مجال أو قسم بقى في «سكاشن الكورس»: تضيف سكشن، وجواه سيشنز بتشيك بوكس تعلّم على اللي خلصته.','تقدم السيشنز بيتحسب في نسبة الكورس على الكارت وفي المجال اللي فوقه.','وتقدر تستورد سكاشن وسيشنز باللصق مرة واحدة، وتعدّل أو تحذف أي سكشن أو سيشن.']},
@@ -5911,6 +5912,24 @@ document.addEventListener('click',function(e){
       if(!ggoal(id))break;
       var val=Math.max(0,parseInt((draft&&draft.gnum)||0,10)||0);
       touchGoal(id,{cur:val});toast('اتحفظ');render(true);break;
+    }
+    case 'course-sec-menu': case 'course-sess-menu':{
+      var ccm=Store.get('gcats',id);if(!ccm)break;
+      var secNm='',sessNm='';
+      courseSections(ccm).forEach(function(sec){if(sec.id!==t.dataset.sec)return;secNm=sec.name;
+        (sec.sessions||[]).forEach(function(x){if(x.id===t.dataset.sess)sessNm=x.t;});});
+      var isSess=!!t.dataset.sess;
+      openSheet('<div class="sheet-title">'+esc(isSess?sessNm:secNm)+'</div>'+
+        '<button class="opt" data-act="'+(isSess?'course-sess-rename':'course-sec-rename')+'" data-id="'+id+'" data-sec="'+t.dataset.sec+'"'+(isSess?' data-sess="'+t.dataset.sess+'"':'')+'><span style="flex:1">تعديل</span>'+ico('pencil')+'</button>'+
+        '<button class="opt" data-act="course-sess-add-focus" data-id="'+id+'" data-sec="'+t.dataset.sec+'"><span style="flex:1">إضافة سيشن</span>'+ico('plus')+'</button>'+
+        '<button class="opt" data-act="'+(isSess?'course-sess-del':'course-sec-del')+'" data-id="'+id+'" data-sec="'+t.dataset.sec+'"'+(isSess?' data-sess="'+t.dataset.sess+'"':'')+' style="color:#a8483f"><span style="flex:1">مسح</span>'+ico('trash')+'</button>'+
+        '<button class="btn sec" data-act="sheet-close">إلغاء</button>','side');break;
+    }
+    case 'course-sess-add-focus':{
+      closeSheet();
+      var inpF=document.querySelector('.course-sess-in[data-sec="'+t.dataset.sec+'"]');
+      if(inpF){inpF.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(function(){inpF.focus();},250);}
+      break;
     }
     case 'course-sec-add':{
       var cc1=Store.get('gcats',id);if(!cc1)break;
