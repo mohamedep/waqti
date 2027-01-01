@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script>var BUILD='2027-01-01 12:00';</script>
+<script>var BUILD='2027-01-01 12:30';</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://mohamedep.github.io; frame-src https://accounts.google.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self' https://accounts.google.com; object-src 'none'">
@@ -1186,13 +1186,14 @@ function isCarried(t,dayF){
 }
 /* اتعلّمت خلصت في اليوم ده؟ (يا إما خلصت وهي في يومها، يا إما اتعلّمت من صفحة اليوم ده) */
 function isDoneOn(t,dayF){
-  if(t.done)return (t.doneAt||taskDay(t))===dayF;
-  return t.doneOn===dayF;
+  /* مهمة واحدة: لو خلصت من أي يوم، بتتحسب خلصت في يومها الأصلي والنهاردة معًا */
+  if(t.done||t.doneOn)return dayF>=taskDay(t)&&dayF<=todayKey();
+  return false;
 }
 function inDayView(t,dayF){
   var d=taskDay(t);
   if(d===dayF)return true;
-  if(isDoneOn(t,dayF))return true;
+  if(t.done||t.doneOn)return (t.doneAt||t.doneOn)===dayF;
   return isCarried(t,dayF);
 }
 function carryLabel(k){
@@ -3345,6 +3346,11 @@ function nativeReminders(){
       add('i:'+it.id+':'+keyOf(d),it.name||'ورد',it.quote||'',at);
     }
   });
+  var lr=logRemPrefs();
+  if(lr.on)[lr.mid,lr.end].forEach(function(hm,idx){
+    for(var k=0;k<8;k++){var d=addDays(new Date(),k),pp=String(hm).split(':');
+      add('logrem:'+idx+':'+keyOf(d),'ما تنساش تسجل مهامك','سجّل اللي عملته واللي لسه عليك النهاردة',new Date(d.getFullYear(),d.getMonth(),d.getDate(),parseInt(pp[0],10)||0,parseInt(pp[1],10)||0,0,0).getTime());}
+  });
   return out;
 }
 var _nsync=0;
@@ -3356,6 +3362,8 @@ function nativeSyncSoon(force){
   try{window.AndroidAlarms.sync(JSON.stringify(nativeReminders()));}catch(e){}
 }
 function nativeCount(){try{return nativeReminders().length;}catch(e){return 0;}}
+function logRemPrefs(){var r=Store.get('settings','logrem');return {on:!r||r.on!==false,mid:(r&&r.mid)||'14:00',end:(r&&r.end)||'21:00'};}
+function saveLogRem(patch){var cur=logRemPrefs(),nxt={id:'logrem',on:cur.on,mid:cur.mid,end:cur.end};Object.assign(nxt,patch);if(Store.get('settings','logrem'))Store.update('settings','logrem',nxt);else Store.add('settings',nxt);nativeSyncSoon(true);}
 
 var bkText='';
 function backupCols(){return ['sections','tasks','habits','days','logs','quotes','groups','gitems','notes','settings','sleep','goals','hidden','subs','gcats','ggoals','gmonths','gpages','aims'];}
@@ -3588,8 +3596,17 @@ function viewSettings(){
       '<button class="editbtn" data-act="col-open" data-t="muted" style="display:inline-flex;align-items:center;gap:8px">'+
       '<i style="width:18px;height:18px;border-radius:5px;border:1px solid var(--line);background:'+esc(cpf.muted||(hexLum(cpf.card)<0.42?'#f4f1ea':'#7a8494'))+'"></i>'+(cpf.muted?'تغيير':'تلقائي')+'</button></div>'+
   '</div>';
+  var lrp=logRemPrefs();
+  out+='<div class="gtitle">التنبيهات</div><div class="card">'+
+    '<div class="srow"><span class="srow-l">تنبيه تسجيل المهام<span class="srow-s">«ما تنساش تسجل مهامك» في نص اليوم وآخر اليوم</span></span>'+
+    '<button class="sw'+(lrp.on?' on':'')+'" data-act="toggle-logrem" role="switch" aria-checked="'+(lrp.on?'true':'false')+'" aria-label="تنبيه تسجيل المهام"><i></i></button></div>'+
+    '<div class="row2"><div class="field" style="flex:1"><label>نص اليوم</label><input class="inp" type="time" data-logrem="mid" value="'+esc(lrp.mid)+'"></div>'+
+    '<div class="field" style="flex:1"><label>آخر اليوم</label><input class="inp" type="time" data-logrem="end" value="'+esc(lrp.end)+'"></div></div>'+
+    '<button class="btn sec" data-act="logrem-perm" style="margin-top:8px">اسمح بالإشعارات</button>'+
+    '<div class="hint" style="margin-top:8px">في تطبيق الأندرويد التنبيه بيوصلك بره البرنامج. في المتصفح بيوصلك على قد ما المتصفح يسمح والبرنامج مفتوح أو مثبّت.</div>'+
+  '</div>';
   if(inApp()){
-    out+='<div class="gtitle">التنبيهات</div><div class="card">'+
+    out+='<div class="card">'+
       '<div class="srow"><span class="srow-l">تنبيهات مجدولة<span class="srow-s">'+nativeCount()+' تنبيه جاي على الموبايل</span></span></div>'+
       '<button class="editbtn" data-act="test-alarm" style="margin-top:6px">جرّب تنبيه بعد دقيقة</button>'+
       '<div class="hint" style="margin-top:10px">لو التنبيهات مش بتوصل، دوس «إعدادات السماح» وخلي التطبيق غير مقيّد في البطارية.</div>'+
@@ -4449,6 +4466,7 @@ function appBrand(flex){return '<div class="brand"'+(flex?' style="flex:1"':'')+
    كل تحديث جديد: ضيف عنصر جديد في أول CHANGELOG (الأحدث فوق) بـ id جديد،
    والجرس هيظهر لوحده بعدد التحديثات اللي المستخدم لسه ما شافهاش. */
 var CHANGELOG=[
+ {id:'u36',date:'2027-01-01',title:'ترحيل المهام وتنبيه التسجيل 🔔',items:['المهمة اللي ما خلصتش بتفضل باينة في يومها الأصلي وبتظهر النهاردة كمان، ولو علّمتها خلصت من يومها بتختفي من النهاردة.','تنبيه «ما تنساش تسجل مهامك» في نص اليوم وآخر اليوم، وتقدر تغيّر وقته أو تقفله من الإعدادات.']},
  {id:'u35',date:'2027-01-01',title:'نجمة هدف الشهر للكورس ⭐',items:['بقى في نجمة على كارت الكورس أو القسم الفرعي وجوه صفحته، تدوسها فيبقى هو هدف الشهر في مجاله.','هدف الشهر واحد بس في كل مجال، وبيظهر في أهم الأهداف وبورد أهداف الشهور بتقدم الكورس نفسه.']},
  {id:'u34',date:'2027-01-01',title:'لون للسيشن و«التالي» جنب الاسم 🎨',items:['كلمة «التالي» بقت على نفس سطر اسم السيشن مش في سطر لوحدها.','ووانت بتضيف سيشن أو بتعدله تقدر تختار له لون، وبيظهر على الكارت بتاعه.']},
  {id:'u33',date:'2026-12-31',title:'السيشن بقى شبه المهمة بالظبط ✅',items:['سيشنز الكورس بقت بنفس بورد المهمة في صفحة المهام: نفس الكارت والتشيك بوكس والخط والمسافات.','واللي خلص بيبان مشطوب وباهت زي المهمة اللي خلصت، و«التالي» وتاريخ الإنجاز بقوا شيبس صغيرة تحت الاسم.']},
@@ -5036,6 +5054,7 @@ document.addEventListener('keydown',function(e){
   quickAddInbox();
 });
 document.addEventListener('change',onField);
+document.addEventListener('change',function(e){var f=e.target;if(!f||!f.dataset||!f.dataset.logrem||!f.value)return;var patch={};patch[f.dataset.logrem]=f.value;saveLogRem(patch);toast('اتحفظ وقت التنبيه');});
 document.addEventListener('change',function(e){
   var f=e.target;
   if(!f||!f.dataset||f.dataset.field!=='sectionId'||f.value!=='__new')return;
@@ -5305,6 +5324,8 @@ document.addEventListener('click',function(e){
       if(!dson)playDoneSound();
       render(true);break;
     }
+    case 'toggle-logrem':{var lrp2=logRemPrefs();saveLogRem({on:!lrp2.on});if(!lrp2.on&&'Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission();}catch(err){}}render(true);break;}
+    case 'logrem-perm':{if(inApp()){try{window.AndroidAlarms.askPermissions();}catch(err){}}else if('Notification' in window){try{Notification.requestPermission().then(function(){toast(Notification.permission==='granted'?'الإشعارات مفعّلة':'الإشعارات مش مفعّلة');});}catch(err){}}else toast('المتصفح ده مش بيدعم الإشعارات');break;}
     case 'rename-tab': openTabRename(t.dataset.key,t.dataset.def);break;
     case 'save-tabname':{
       var ui=Store.get('settings','ui');
@@ -5482,8 +5503,7 @@ document.addEventListener('click',function(e){
       (state.sel.ids||[]).forEach(function(x){
         var it=Store.get('tasks',x);
         if(!it)return;
-        if(taskDay(it)===vSel)Store.update('tasks',x,{done:true,doneAt:vSel,doneOn:''});
-        else Store.update('tasks',x,{done:false,doneAt:'',doneOn:vSel});
+        Store.update('tasks',x,{done:true,doneAt:vSel,doneOn:''});
       });
       playDoneSound();
       state.sel=null;render(true);toast('اتعملت');break;
@@ -6428,12 +6448,9 @@ document.addEventListener('click',function(e){
         var wasDone=isDoneOn(tk,vDay);
         if(wasDone){
           Store.update('tasks',id,{done:false,doneAt:'',doneOn:''});
-        }else if(taskDay(tk)===vDay){
-          /* واقف في يومها → بتتحسب خلصت في يومها */
-          Store.update('tasks',id,{done:true,doneAt:vDay,doneOn:''});
         }else{
-          /* واقف في يوم لاحق → بتتحسب خلصت النهاردة، وأصلها في يومه يفضل زي ما هو */
-          Store.update('tasks',id,{done:false,doneAt:'',doneOn:vDay});
+          /* خلصت من أي يوم = خلصت في الكل، فتختفي من النهاردة لو اتعلّمت من امبارح */
+          Store.update('tasks',id,{done:true,doneAt:vDay,doneOn:''});
         }
         if(!wasDone){
           playDoneSound();
@@ -6511,6 +6528,12 @@ function dueReminders(){
     if(rems.indexOf(hm)<0)return;
     add('task',tk,'t:'+tk.id);
   });
+  var lr3=logRemPrefs();
+  if(lr3.on)[lr3.mid,lr3.end].forEach(function(hm2,idx){
+    if(hm2!==hm)return;
+    var fk='logrem:'+idx+'@'+k+'@'+hm2;if(fired[fk])return;fired[fk]=1;
+    out.push({kind:'logrem',item:{id:'logrem'+idx,name:'ما تنساش تسجل مهامك',quote:'سجّل اللي عملته واللي لسه عليك النهاردة'},sk:fk});
+  });
   return out;
 }
 /* ============ notification log ============ */
@@ -6558,6 +6581,11 @@ function reminderEntries(fromMs,toMs){
       var at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),parseInt(p[0],10)||0,parseInt(p[1],10)||0,0,0).getTime();
       push('n:item:'+it.id+'@'+keyOf(d)+'@'+it.reminder,'item',it.id,it.name||'ورد',it.quote||'',at);
     }
+  });
+  var lr2=logRemPrefs();
+  if(lr2.on)[lr2.mid,lr2.end].forEach(function(hm,idx){
+    for(var k=-2;k<8;k++){var d=addDays(new Date(),k),pp=String(hm).split(':');
+      push('n:logrem:'+idx+'@'+keyOf(d)+'@'+hm,'logrem','','ما تنساش تسجل مهامك','سجّل اللي عملته واللي لسه عليك النهاردة',new Date(d.getFullYear(),d.getMonth(),d.getDate(),parseInt(pp[0],10)||0,parseInt(pp[1],10)||0,0,0).getTime());}
   });
   var mk0=monKey(),miss=[];
   topCats().forEach(function(c){if(!monthPick(c.id,mk0))miss.push(c.name);});
